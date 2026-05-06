@@ -8,6 +8,7 @@ I want to set up the project structure and minimal dependencies to have a workin
 Add the gitignore file to exclude node_modules, dist, and other build artifacts.
 Add the minimum testing dependencies and testing setup.
 Add GitHub Actions workflow for CI, to pass the tests on every push and pull request.
+Add a README.md with basic project information and setup instructions.
 
 **Acceptance Criteria**
 - Tauri app initializes successfully
@@ -39,3 +40,4 @@ So that I don’t lose changes
 - "Save As" creates new file
 - Supported file types: .txt, .md
 - Pass all unit, integration, and E2E tests for file opening.
+- Do not stop until all tests are passing.
