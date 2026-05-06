@@ -1,0 +1,174 @@
+# Book Editor - Tauri + CodeMirror 6
+
+## Project Overview
+
+- **Name**: Book Editor
+- **Type**: Desktop application for writing and editing books/manuscripts
+- **Core functionality**: A distraction-free writing environment with rich text editing powered by CodeMirror 6, wrapped in a native desktop shell via Tauri
+- **Target users**: Writers, authors, and content creators who prefer desktop applications
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Tauri (Rust Backend)                 │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐ │
+│  │   Window    │  │    File     │  │    Settings     │ │
+│  │  Management │  │   System    │  │    Storage      │ │
+│  └─────────────┘  └─────────────┘  └─────────────────┘ │
+└─────────────────────────────────────────────────────────┘
+                            ↕ IPC
+┌─────────────────────────────────────────────────────────┐
+│                  Frontend (TypeScript)                  │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐ │
+│  │  CodeMirror │  │    State    │  │      UI         │ │
+│  │      6      │  │   Manager   │  │   Components    │ │
+│  └─────────────┘  └─────────────┘  └─────────────────┘ │
+└─────────────────────────────────────────────────────────┘
+```
+
+## Technology Stack
+
+- **Desktop shell**: Tauri 2.x (Rust backend, WebView frontend)
+- **Editor engine**: CodeMirror 6
+- **Frontend framework**: Vanilla TypeScript (or minimal framework if needed)
+- **Styling**: CSS (no heavy UI frameworks)
+- **Build tool**: Vite
+- **Package manager**: npm/pnpm
+
+## Core Requirements
+
+### File Operations
+- Create new documents
+- Open existing documents (.txt, .md)
+- Save/Save As functionality
+- Recent files list
+- Auto-save with configurable interval
+
+### Editor Features
+- Plain text and Markdown editing via CodeMirror 6
+- Syntax highlighting for Markdown
+- Line numbers (optional toggle)
+- Word count display
+- Find and replace
+- Undo/Redo support
+- Customizable font family and size
+- Dark/Light theme toggle
+
+### Desktop Integration
+- Native window controls (minimize, maximize, close)
+- Native file dialogs (open, save)
+- System menu bar
+- Keyboard shortcuts (Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Q, etc.)
+
+### Settings & Preferences
+- Theme preference (system/light/dark)
+- Font size and family
+- Auto-save interval
+- Window size and position persistence
+
+## Testing Requirements
+
+### Testing Strategy
+
+**Unit Tests (Vitest)**
+- Frontend state management logic
+- Utility functions (string manipulation, date formatting)
+- CodeMirror extension configuration
+
+**Integration Tests (Vitest + @testing-library)**
+- Editor component rendering
+- File operations (mocked Tauri APIs)
+- Settings persistence flow
+
+**E2E Tests (Playwright)**
+- Full document workflow: create → write → save → reopen
+- Menu navigation and dialogs
+- Window management (minimize, maximize, restore)
+
+### Testing Dependencies
+```json
+{
+  "devDependencies": {
+    "vitest": "^1.x",
+    "@testing-library/dom": "^10.x",
+    "@playwright/test": "^1.x"
+  }
+}
+```
+
+### Test Configuration
+- Vitest for unit/integration tests with TypeScript support
+- Playwright for E2E tests with Tauri's testing infrastructure
+- Mock `@tauri-apps/api` for frontend tests
+- CI-friendly: tests run without requiring dev server (Vitest Wagner)
+
+### Coverage Targets
+- Frontend logic: 70% minimum coverage
+- Critical paths (file save/load): 100% coverage
+
+## Development Workflow
+
+### Branch & Task Requirements
+- Each task MUST be implemented in its own feature branch
+- Every task branch MUST include corresponding tests (unit, integration, or E2E as appropriate)
+- Every task branch MUST be pushed to GitHub before merging
+- Commit messages should follow conventional commits format
+- Pull requests require review before merging (when applicable)
+
+### Task Completion Criteria
+- Code implemented and passing all tests
+- Branch pushed to remote repository
+- Feature branch up to date with main branch (rebase if needed)
+
+## Project Structure
+
+```
+/
+├── docs/                     # SDD Documentation files
+├── src/                      # Frontend source
+│   ├── components/           # UI components
+│   ├── editor/               # CodeMirror setup and extensions
+│   ├── state/                # State management
+│   ├── utils/                # Utility functions
+│   └── tests/                # Unit and integration tests
+├── src-tauri/                # Rust backend source
+│   ├── src/
+│   │   ├── main.rs
+│   │   └── lib.rs
+│   ├── Cargo.toml
+│   └── tauri.conf.json
+├── e2e/                      # Playwright E2E tests
+├── package.json
+├── vite.config.ts
+├── vitest.config.ts
+└── AGENTS.md
+```
+
+## Tauri Configuration Notes
+
+- Enable devtools for debugging
+- Configure CSP appropriately for local file access
+- Set proper window defaults (min 800x600)
+- Enable system tray (optional future feature)
+
+## Non-Goals (Out of Scope)
+
+- Rich text formatting (bold, italic, etc.) - plain text/Markdown only
+- Cloud sync
+- Multiple document tabs (single document view)
+- Export to PDF/EPUB (future consideration)
+
+## Active Technologies
+- TypeScript 5.x (frontend), Rust 1.75+ (Tauri backend) + Tauri 2.x, CodeMirror 6, Vitest, Playwrigh (001-ai-writing-assistant)
+- Local file system (documents stored as .txt/.md files) (001-ai-writing-assistant)
+
+## Recent Changes
+- 001-ai-writing-assistant: Added TypeScript 5.x (frontend), Rust 1.75+ (Tauri backend) + Tauri 2.x, CodeMirror 6, Vitest, Playwrigh
+
+## Workflow:
+  1. Pick a user story from docs/user-stories.md
+  2. Create a branch for it
+  3. Implement only that story
+  4. Open PR referencing the US ID
+  5. Merge when complete
