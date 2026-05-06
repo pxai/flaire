@@ -121,6 +121,24 @@
 - Branch pushed to remote repository
 - Feature branch up to date with main branch (rebase if needed)
 
+## Verification Commands
+
+Run these on every branch before merging to ensure all tests pass:
+
+```bash
+# TypeScript type checking
+npm run typecheck
+
+# Unit & integration tests (Vitest)
+npm test
+
+# E2E tests (Playwright — auto-starts dev server)
+npm run test:e2e
+
+# Rust backend compilation
+cd src-tauri && cargo check && cargo test
+```
+
 ## Project Structure
 
 ```

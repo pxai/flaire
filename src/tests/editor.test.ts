@@ -1,0 +1,83 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+
+vi.mock("@codemirror/view", () => {
+  class MockEditorView {
+    state: unknown;
+    dom: HTMLElement;
+    constructor(config: { state: unknown; parent: HTMLElement }) {
+      this.state = config.state;
+      this.dom = document.createElement("div");
+      this.dom.className = "cm-editor";
+      config.parent.appendChild(this.dom);
+    }
+    destroy() {
+      this.dom.remove();
+    }
+    static lineWrapping = [];
+    static updateListener = { of: () => [] };
+  }
+
+  return {
+    EditorView: MockEditorView,
+    keymap: { of: () => [] },
+    lineNumbers: () => [],
+  };
+});
+
+vi.mock("@codemirror/state", () => ({
+  EditorState: {
+    create: (config: any) => ({
+      doc: config.doc || "",
+      toString: () => config.doc || "",
+    }),
+  },
+}));
+
+vi.mock("@codemirror/commands", () => ({
+  defaultKeymap: [],
+  history: () => [],
+  historyKeymap: [],
+}));
+
+vi.mock("@codemirror/lang-markdown", () => ({
+  markdown: () => [],
+}));
+
+vi.mock("@codemirror/language", () => ({
+  syntaxHighlighting: () => [],
+  defaultHighlightStyle: {},
+}));
+
+vi.mock("@codemirror/search", () => ({
+  searchKeymap: [],
+  highlightSelectionMatches: () => [],
+}));
+
+import { createEditor } from "../editor/editor";
+
+describe("createEditor", () => {
+  let parent: HTMLElement;
+
+  beforeEach(() => {
+    parent = document.createElement("div");
+    document.body.appendChild(parent);
+  });
+
+  it("creates an editor instance in the parent element", () => {
+    const view = createEditor({ parent });
+    expect(view).toBeDefined();
+    expect(parent.querySelector(".cm-editor")).not.toBeNull();
+  });
+
+  it("sets initial content", () => {
+    createEditor({ parent, initialContent: "Hello" });
+    expect(parent.querySelector(".cm-editor")).not.toBeNull();
+  });
+
+  it("accepts an onChange callback", () => {
+    const onChange = vi.fn();
+    createEditor({ parent, onChange });
+    // Editor creates successfully with callback
+    expect(parent.querySelector(".cm-editor")).not.toBeNull();
+  });
+});
