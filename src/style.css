@@ -131,6 +131,148 @@ html, body {
   background: var(--toolbar-bg);
 }
 
+.toolbar .toggle-sidebar {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 16px;
+  padding: 2px 6px;
+}
+
+/* Sidebar */
+.main-layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--toolbar-bg);
+  border-right: 1px solid var(--toolbar-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.sidebar.collapsed {
+  display: none;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--toolbar-border);
+  flex-shrink: 0;
+}
+
+.sidebar-title {
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.7;
+}
+
+.sidebar-header button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  opacity: 0.6;
+  color: var(--text-color);
+}
+
+.sidebar-header button:hover {
+  background: rgba(128, 128, 128, 0.15);
+  opacity: 1;
+}
+
+.sidebar-new-dir {
+  margin-left: auto;
+}
+
+.sidebar-entries {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sidebar-path {
+  padding: 4px 10px;
+  font-size: 11px;
+  opacity: 0.5;
+  border-bottom: 1px solid var(--toolbar-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-empty {
+  padding: 12px 10px;
+  opacity: 0.4;
+  font-style: italic;
+}
+
+.sidebar-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-entry:hover {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.sidebar-entry[data-nav="up"] {
+  opacity: 0.6;
+}
+
+.sidebar-file-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sidebar-icon {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.sidebar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-delete {
+  display: none;
+  background: none;
+  border: none;
+  color: #e74c3c;
+  cursor: pointer;
+  font-size: 13px;
+  margin-left: auto;
+  padding: 0 4px;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.sidebar-entry:hover .sidebar-delete {
+  display: block;
+}
+
+.sidebar-delete:hover {
+  background: rgba(231, 76, 60, 0.15);
+}
+
 .toolbar .word-count {
   margin-left: auto;
   font-size: 12px;
