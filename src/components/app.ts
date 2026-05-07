@@ -1,5 +1,5 @@
 import { createEditor, type EditorConfig } from "../editor/editor";
-import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind } from "../editor/editor-commands";
+import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
 import { openFileDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
 import {
@@ -28,7 +28,13 @@ let menuBarEl: HTMLElement | null = null;
 function updateWordCount(text: string): void {
   if (!wordCountEl) return;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  wordCountEl.textContent = `Words: ${words}`;
+
+  let status = `Words: ${words}`;
+  if (editorView) {
+    const { line, column } = getLineColumn(editorView);
+    status += ` — Ln ${line}, Col ${column}`;
+  }
+  wordCountEl.textContent = status;
 }
 
 function showStatus(message: string, isError: boolean = false): void {
@@ -168,6 +174,22 @@ export function createApp(root: HTMLElement): void {
       case "paste": if (editorView) pasteClipboard(editorView); break;
       case "find": if (editorView) openFind(editorView); break;
       case "find-replace": if (editorView) openFind(editorView); break;
+      case "toggle-sidebar":
+        toggleSidebar();
+        if (appRoot) {
+          const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
+          if (sidebarEl) sidebarEl.classList.toggle("collapsed", !isSidebarOpen());
+        }
+        break;
+      case "toggle-statusbar":
+        if (appRoot) {
+          const statusBar = appRoot.querySelector(".status-bar") as HTMLElement;
+          if (statusBar) statusBar.classList.toggle("hidden");
+        }
+        break;
+      case "toggle-line-numbers":
+        if (editorView) toggleLineNumbers(editorView);
+        break;
     }
   });
 

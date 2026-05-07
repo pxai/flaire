@@ -54,6 +54,15 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="find-replace">Find &amp; Replace<span class="menu-shortcut">⌘H</span></div>
         </div>
       </div>
+      <div class="menu-dropdown">
+        <button class="menu-trigger" data-menu="view">View</button>
+        <div class="menu-panel" data-panel="view">
+          <div class="menu-item" data-action="toggle-sidebar">Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
+          <div class="menu-item" data-action="toggle-statusbar">Toggle Status Bar</div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="toggle-line-numbers">Toggle Line Numbers</div>
+        </div>
+      </div>
     </div>
   `;
 

@@ -298,6 +298,7 @@ html, body {
 
 .status-bar .word-count { margin-left: auto; font-size: 12px; color: #888; }
 .status-bar .word-count.error { color: #e74c3c; }
+.status-bar.hidden { display: none; }
 
 /* ── Editor ── */
 .editor-container { flex: 1; overflow: auto; }
