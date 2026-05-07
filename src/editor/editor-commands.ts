@@ -9,3 +9,7 @@ export function setEditorContent(view: EditorView, content: string): void {
     },
   });
 }
+
+export function getEditorContent(view: EditorView): string {
+  return view.state.doc.toString();
+}

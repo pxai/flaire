@@ -1,8 +1,12 @@
-import { open } from "@tauri-apps/plugin-dialog";
-import { readTextFile } from "@tauri-apps/plugin-fs";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 
 export type OpenFileResult =
   | { ok: true; content: string; path: string }
+  | { ok: false; error: string };
+
+export type SaveFileResult =
+  | { ok: true; path: string }
   | { ok: false; error: string };
 
 const ALLOWED_EXTENSIONS = ["txt", "md"];
@@ -41,5 +45,36 @@ export async function loadFile(path: string): Promise<OpenFileResult> {
     return { ok: true, content, path };
   } catch (e) {
     return { ok: false, error: `Could not read file: ${String(e)}` };
+  }
+}
+
+export async function saveFileDialog(): Promise<string | null> {
+  try {
+    const selected = await save({
+      filters: [
+        {
+          name: "Documents",
+          extensions: ALLOWED_EXTENSIONS,
+        },
+      ],
+    });
+
+    if (!selected) return null;
+    return typeof selected === "string" ? selected : selected[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeFile(path: string, content: string): Promise<SaveFileResult> {
+  if (!isFileTypeAllowed(path)) {
+    return { ok: false, error: `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}` };
+  }
+
+  try {
+    await writeTextFile(path, content);
+    return { ok: true, path };
+  } catch (e) {
+    return { ok: false, error: `Could not save file: ${String(e)}` };
   }
 }
