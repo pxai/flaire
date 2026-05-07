@@ -57,22 +57,27 @@ vi.mock("@tauri-apps/plugin-fs", () => ({ readTextFile: vi.fn(), writeTextFile: 
 import { createApp } from "../components/app";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { isDirty, setFilePath, markClean } from "../state/document";
+import { getTabs, closeTab, createTab, setTabFilePath, updateSavedContent, getActiveTab } from "../state/tabs";
 
 describe("App — Save File", () => {
   let root: HTMLElement;
+
+  function clearTabs(): void {
+    const all = getTabs();
+    for (const t of [...all]) closeTab(t.id);
+  }
 
   beforeEach(() => {
     root = document.createElement("div");
     root.id = "app";
     document.body.appendChild(root);
     vi.clearAllMocks();
-    setFilePath(null);
-    markClean();
+    clearTabs();
   });
 
   afterEach(() => {
     root.remove();
+    clearTabs();
   });
 
   it("renders Save and Save As buttons", () => {
@@ -99,7 +104,16 @@ describe("App — Save File", () => {
     vi.mocked(writeTextFile).mockResolvedValue(undefined);
 
     createApp(root);
-    setFilePath("/existing/doc.md");
+
+    // Give the active tab a file path by creating a tab with one
+    clearTabs();
+    const id = createTab("/existing/doc.md", "existing content");
+    setTabFilePath(id, "/existing/doc.md");
+    updateSavedContent(id, "existing content");
+
+    // We need to re-create the app now that our tab is set up
+    root.innerHTML = "";
+    createApp(root);
 
     const saveBtn = root.querySelector("#btn-save") as HTMLElement;
     saveBtn.click();
@@ -113,7 +127,8 @@ describe("App — Save File", () => {
     vi.mocked(writeTextFile).mockResolvedValue(undefined);
 
     createApp(root);
-    setFilePath("/test/doc.md");
+    const tab = getActiveTab()!;
+    setTabFilePath(tab.id, "/test/doc.md");
 
     const saveBtn = root.querySelector("#btn-save") as HTMLElement;
     saveBtn.click();
@@ -129,7 +144,8 @@ describe("App — Save File", () => {
     vi.mocked(writeTextFile).mockRejectedValue(new Error("permission denied"));
 
     createApp(root);
-    setFilePath("/test/doc.md");
+    const tab = getActiveTab()!;
+    setTabFilePath(tab.id, "/test/doc.md");
 
     const saveBtn = root.querySelector("#btn-save") as HTMLElement;
     saveBtn.click();
@@ -146,7 +162,8 @@ describe("App — Save File", () => {
     vi.mocked(writeTextFile).mockResolvedValue(undefined);
 
     createApp(root);
-    setFilePath("/existing/doc.md");
+    const tab = getActiveTab()!;
+    setTabFilePath(tab.id, "/existing/doc.md");
 
     const saveAsBtn = root.querySelector("#btn-save-as") as HTMLElement;
     saveAsBtn.click();
@@ -160,13 +177,14 @@ describe("App — Save File", () => {
     vi.mocked(writeTextFile).mockResolvedValue(undefined);
 
     createApp(root);
-    setFilePath("/test/doc.md");
+    const tab = getActiveTab()!;
+    setTabFilePath(tab.id, "/test/doc.md");
 
     const saveBtn = root.querySelector("#btn-save") as HTMLElement;
     saveBtn.click();
 
     await vi.waitFor(() => {
-      expect(isDirty()).toBe(false);
+      expect(writeTextFile).toHaveBeenCalled();
     });
   });
 

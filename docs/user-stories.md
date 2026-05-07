@@ -54,3 +54,64 @@ Add a sidebar that shows the content of the current directory, allowing me to qu
 - Supported icon file types: .txt, .md, and directories.
 - Pass all unit, integration, and E2E tests for file opening.
 - Do not stop until all tests are passing.
+
+
+### US-004: Create a GitHub page for the project
+As a developer
+I want to create a GitHub page for the project
+So that I can share the project with others and have a public repository for contributions.
+Offer dowloadable packages for users who want to try the app without building from source: windows, Mac and linux
+**Acceptance Criteria**
+- GitHub repository created with appropriate README and documentation
+- GitHub Pages site set up with project information and download links
+- Release packages available for Windows, Mac, and Linux
+- CI workflow includes steps to build and publish release packages
+
+
+### US-005: Implement NEW file and tabs
+As a user
+I want to create new files and have multiple tabs open.
+Tabs should show the filename and an asterisk if there are unsaved changes. I should be able to switch between tabs, close them, and see a warning if I try to close a tab with unsaved changes.
+When placing the mouse over the tab, a tooltip should show the full file path. The tab bar should be scrollable if there are more tabs than can fit in the window.
+**Acceptance Criteria**
+- Can create new files in the editor
+- Multiple tabs can be opened simultaneously
+- Tabs display filename and unsaved changes indicator
+- Can switch between tabs and close them
+- Warning appears when closing a tab with unsaved changes
+- Tooltip shows full file path on hover
+- Tab bar is scrollable when there are many tabs
+- Pass all unit, integration, and E2E tests for tab management and file operations.
+- Do not stop until all tests are passing.
+
+
+### US-005: Implement File menu
+As a user
+I want to have a File menu with options for New, Open, Save, Save As, and Recent Files. The Recent Files submenu should show a list of recently opened files for quick access.
+**Acceptance Criteria**
+- File menu is implemented with New, Open, Save, Save As, and Recent Files options
+- Recent Files submenu displays a list of recently opened files
+- File menu options work correctly and trigger the appropriate actions
+- Pass all unit, integration, and E2E tests for file menu functionality and recent files management.
+- Do not stop until all tests are passing.
+
+### US-006: Implement settings menu
+As a user
+I want to have a Settings menu where I can configure preferences like theme (light/dark),font size, and auto-save interval. Changes in settings should be saved and persist across app restarts. The settings menu should be organized into sections (e.g., Appearance, Editor, Auto-save). Add a themes menu with at least two themes: light and dark. The theme should apply to the entire app, including the editor and UI components. The settings menu should also include a preview section where I can see how the selected theme will look before applying it. Also add a section to setup up URL and key for any future AI features, even if they are not implemented yet.
+**Acceptance Criteria**
+- Settings menu is implemented with organized sections
+- Theme selection applies to the entire app and has a preview option
+- Font size can be adjusted and persists across restarts
+- Auto-save interval can be configured and persists across restarts
+- AI configuration section is present for future use
+- Pass all unit, integration, and E2E tests for settings management and persistence.
+- Do not stop until all tests are passing.
+
+### US-007: Implement Auto-save
+As a user
+I want the app to automatically save my work at regular intervals, so that I don’t lose changes if I forget to save or if the app crashes. I should be able to configure the auto-save interval in the settings, and there should be an indicator showing when the last auto-save occurred.
+**Acceptance Criteria**
+- Auto-save functionality is implemented and saves changes at regular intervals
+- Auto-save interval can be configured in settings
+- Indicator shows when the last auto-save occurred
+- Pass all unit, integration, and E2E tests for auto-save functionality and settings management

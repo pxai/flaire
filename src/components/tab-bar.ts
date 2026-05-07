@@ -1,0 +1,117 @@
+import { getTabs, getActiveTabId, switchTab, closeTab, isTabDirty, Tab } from "../state/tabs";
+
+let container: HTMLElement | null = null;
+let onSaveTab: ((id: string) => Promise<boolean>) | null = null;
+
+export function renderTabBar(
+  parent: HTMLElement,
+  saveFn: (id: string) => Promise<boolean>,
+): void {
+  container = parent;
+  onSaveTab = saveFn;
+  refresh();
+}
+
+export function refresh(): void {
+  if (!container) return;
+  const tabs = getTabs();
+  const activeId = getActiveTabId();
+
+  container.innerHTML = `
+    <div class="tab-bar-inner">
+      ${tabs.map(tab => renderTab(tab, tab.id === activeId)).join("")}
+    </div>
+  `;
+
+  container.querySelectorAll(".tab").forEach(el => {
+    const id = el.getAttribute("data-tab-id")!;
+    el.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      if (target.classList.contains("tab-close")) {
+        e.stopPropagation();
+        handleCloseTab(id);
+      } else {
+        switchTab(id);
+        refresh();
+      }
+    });
+  });
+}
+
+function renderTab(tab: Tab, isActive: boolean): string {
+  const dirty = isTabDirty(tab.id);
+  const marker = dirty ? " *" : "";
+  const activeClass = isActive ? "active" : "";
+  const tooltip = tab.filePath ?? tab.title;
+
+  return `
+    <div class="tab ${activeClass}" data-tab-id="${tab.id}" title="${escapeAttr(tooltip)}">
+      <span class="tab-title">${escapeHtml(tab.title)}${marker}</span>
+      <button class="tab-close" title="Close">×</button>
+    </div>
+  `;
+}
+
+function handleCloseTab(id: string): void {
+  if (isTabDirty(id)) {
+    showCloseModal(id);
+  } else {
+    closeTab(id);
+    refresh();
+  }
+}
+
+function showCloseModal(id: string): void {
+  const tab = getTabs().find(t => t.id === id);
+  const name = tab?.title ?? "this tab";
+
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+
+  overlay.innerHTML = `
+    <div class="modal">
+      <p>Save changes to <strong>${escapeHtml(name)}</strong> before closing?</p>
+      <div class="modal-actions">
+        <button class="danger" data-action="close">Don't Save</button>
+        <button data-action="cancel">Cancel</button>
+        <button class="primary" data-action="save">Save</button>
+      </div>
+    </div>
+  `;
+
+  overlay.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      const action = (e.target as HTMLElement).getAttribute("data-action");
+      overlay.remove();
+
+      if (action === "save" && onSaveTab) {
+        const saved = await onSaveTab(id);
+        if (saved) {
+          closeTab(id);
+          refresh();
+        }
+      } else if (action === "close") {
+        closeTab(id);
+        refresh();
+      }
+      // "cancel" — do nothing
+    });
+  });
+
+  // Close on backdrop click
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
+
+  document.body.appendChild(overlay);
+}
+
+function escapeHtml(str: string): string {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function escapeAttr(str: string): string {
+  return str.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
