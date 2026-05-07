@@ -1,6 +1,11 @@
 import { EditorView } from "codemirror";
+import { lineNumbers } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
+import { Compartment } from "@codemirror/state";
+
+export const lineNumbersCompartment = new Compartment();
+let lineNumbersVisible = true;
 
 export function setEditorContent(view: EditorView, content: string): void {
   view.dispatch({
@@ -14,6 +19,12 @@ export function setEditorContent(view: EditorView, content: string): void {
 
 export function getEditorContent(view: EditorView): string {
   return view.state.doc.toString();
+}
+
+export function getLineColumn(view: EditorView): { line: number; column: number } {
+  const pos = view.state.selection.main.head;
+  const line = view.state.doc.lineAt(pos);
+  return { line: line.number, column: pos - line.from + 1 };
 }
 
 export function undoChange(view: EditorView): void {
@@ -45,4 +56,14 @@ export function openFind(view: EditorView): void {
 
 export function closeFind(view: EditorView): void {
   closeSearchPanel(view);
+}
+
+export function toggleLineNumbers(view: EditorView): void {
+  lineNumbersVisible = !lineNumbersVisible;
+  view.dispatch({
+    effects: lineNumbersCompartment.reconfigure(
+      lineNumbersVisible ? lineNumbers() : [],
+    ),
+  });
+  view.focus();
 }

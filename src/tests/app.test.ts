@@ -3,7 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("@codemirror/view", () => {
   function makeState(content: string) {
     return {
-      doc: { toString: () => content, length: content.length },
+      doc: {
+        toString: () => content,
+        length: content.length,
+        lineAt: () => ({ number: 1, from: 0 }),
+      },
+      selection: { main: { head: 0 } },
     };
   }
 
@@ -47,10 +52,21 @@ vi.mock("@codemirror/view", () => {
 
 vi.mock("@codemirror/state", () => ({
   EditorState: {
-    create: (config: Record<string, unknown>) => ({
-      doc: config.doc || "",
-      toString: () => config.doc || "",
-    }),
+    create: (config: Record<string, unknown>) => {
+      const content = (config.doc as string) || "";
+      return {
+        doc: {
+          toString: () => content,
+          length: content.length,
+          lineAt: () => ({ number: 1, from: 0 }),
+        },
+        selection: { main: { head: 0 } },
+      };
+    },
+  },
+  Compartment: class {
+    of(ext: unknown) { return ext; }
+    reconfigure(ext: unknown) { return { type: "reconfigure", value: ext }; }
   },
 }));
 

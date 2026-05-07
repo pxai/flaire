@@ -4,6 +4,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import { lineNumbersCompartment } from "./editor-commands";
 
 export interface EditorConfig {
   parent: HTMLElement;
@@ -23,7 +24,7 @@ export function createEditor(config: EditorConfig): EditorView {
   const state = EditorState.create({
     doc: initialContent,
     extensions: [
-      lineNumbers(),
+      lineNumbersCompartment.of(lineNumbers()),
       history(),
       markdown(),
       syntaxHighlighting(defaultHighlightStyle),
