@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flaire — AI-powered Book Editor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 60px 20px;
+    }
+    h1 {
+      font-size: 48px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #4a90d9, #7c5ce7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.tagline {
+      font-size: 18px;
+      opacity: 0.6;
+      margin-bottom: 40px;
+    }
+    .downloads {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 40px;
+    }
+    .download-card {
+      background: #2a2a2a;
+      border: 1px solid #3e3e3e;
+      border-radius: 12px;
+      padding: 24px;
+      width: 200px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .download-card:hover {
+      border-color: #4a90d9;
+    }
+    .download-card .icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+    .download-card h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .download-card a {
+      display: inline-block;
+      padding: 8px 20px;
+      background: #4a90d9;
+      color: #fff;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    .download-card a:hover {
+      background: #3a7bc8;
+    }
+    .features {
+      max-width: 600px;
+      text-align: center;
+      opacity: 0.6;
+      line-height: 1.6;
+    }
+    .features ul {
+      list-style: none;
+      margin-top: 12px;
+    }
+    .features li::before {
+      content: "✦ ";
+    }
+    footer {
+      margin-top: auto;
+      padding-top: 40px;
+      opacity: 0.3;
+      font-size: 13px;
+    }
+    footer a {
+      color: inherit;
+    }
+  </style>
+</head>
+<body>
+  <h1>Flaire</h1>
+  <p class="tagline">A distraction-free writing environment for authors.</p>
+
+  <div class="downloads">
+    <div class="download-card">
+      <div class="icon">🍎</div>
+      <h3>macOS</h3>
+      <a href="https://github.com/pxai/flaire/releases/latest/download/Flaire.dmg">Download .dmg</a>
+    </div>
+    <div class="download-card">
+      <div class="icon">🪟</div>
+      <h3>Windows</h3>
+      <a href="https://github.com/pxai/flaire/releases/latest/download/Flaire.msi">Download .msi</a>
+    </div>
+    <div class="download-card">
+      <div class="icon">🐧</div>
+      <h3>Linux</h3>
+      <a href="https://github.com/pxai/flaire/releases/latest/download/Flaire.deb">Download .deb</a>
+    </div>
+  </div>
+
+  <div class="features">
+    <p>Flaire is a desktop book editor built with Tauri and CodeMirror 6.</p>
+    <ul>
+      <li>Markdown editing with syntax highlighting</li>
+      <li>Multiple tabs with unsaved change indicators</li>
+      <li>Collapsible file browser sidebar</li>
+      <li>Native file dialogs and file system access</li>
+      <li>Keyboard shortcuts for fast workflows</li>
+      <li>Dark mode support</li>
+    </ul>
+  </div>
+
+  <footer>
+    <a href="https://github.com/pxai/flaire">View on GitHub</a>
+  </footer>
+</body>
+</html>

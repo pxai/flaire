@@ -192,6 +192,25 @@ Key technologies and skills for this project:
 - **ESLint** — Linting with TypeScript ESLint rules (flat config)
 - **CSS** — Styling without heavy UI frameworks
 
+## Release Process
+
+To create a release:
+
+```bash
+# 1. Ensure all tests pass on master
+npm run lint && npm run typecheck && npm test && npm run test:e2e
+
+# 2. Tag the release
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The CI workflow in `.github/workflows/release.yml` builds for Windows, macOS, and Linux,
+then publishes the artifacts to a GitHub Release automatically.
+
+The project homepage is at `docs/index.html` — served via GitHub Pages.
+Set up Pages in the repo settings: Settings → Pages → Source: `main` branch, `/docs` folder.
+
 ## Non-Goals (Out of Scope)
 
 - Rich text formatting (bold, italic, etc.) - plain text/Markdown only
