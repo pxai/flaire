@@ -82,6 +82,10 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
   readTextFile: vi.fn(),
 }));
 
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(() => Promise.resolve(() => {})),
+}));
+
 import { createApp } from "../components/app";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
@@ -100,11 +104,11 @@ describe("App — Open File", () => {
     root.remove();
   });
 
-  it("renders toolbar with Open button", () => {
+  it("renders menu bar", () => {
     createApp(root);
-    const btn = root.querySelector("#btn-open");
-    expect(btn).not.toBeNull();
-    expect(btn?.textContent).toBe("Open");
+    const menu = root.querySelector(".menu-bar");
+    expect(menu).not.toBeNull();
+    expect(menu?.textContent).toContain("File");
   });
 
   it("renders editor on load", () => {
@@ -124,8 +128,7 @@ describe("App — Open File", () => {
 
     createApp(root);
 
-    const btn = root.querySelector("#btn-open") as HTMLElement;
-    btn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");
@@ -138,8 +141,7 @@ describe("App — Open File", () => {
 
     vi.mocked(open).mockResolvedValue("/test/image.png");
 
-    const btn = root.querySelector("#btn-open") as HTMLElement;
-    btn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");
@@ -154,8 +156,7 @@ describe("App — Open File", () => {
     vi.mocked(open).mockResolvedValue("/test/missing.md");
     vi.mocked(readTextFile).mockRejectedValue(new Error("not found"));
 
-    const btn = root.querySelector("#btn-open") as HTMLElement;
-    btn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");
@@ -170,8 +171,7 @@ describe("App — Open File", () => {
 
     createApp(root);
 
-    const btn = root.querySelector("#btn-open") as HTMLElement;
-    btn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const tabTitle = root.querySelector(".tab.active .tab-title");
@@ -184,8 +184,7 @@ describe("App — Open File", () => {
 
     createApp(root);
 
-    const btn = root.querySelector("#btn-open") as HTMLElement;
-    btn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");

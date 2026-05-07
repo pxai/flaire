@@ -54,6 +54,10 @@ vi.mock("@codemirror/search", () => ({ searchKeymap: [], highlightSelectionMatch
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), save: vi.fn() }));
 vi.mock("@tauri-apps/plugin-fs", () => ({ readTextFile: vi.fn(), writeTextFile: vi.fn() }));
 
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(() => Promise.resolve(() => {})),
+}));
+
 import { createApp } from "../components/app";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
@@ -80,10 +84,9 @@ describe("App — Save File", () => {
     clearTabs();
   });
 
-  it("renders Save and Save As buttons", () => {
+  it("renders menu bar", () => {
     createApp(root);
-    expect(root.querySelector("#btn-save")?.textContent).toBe("Save");
-    expect(root.querySelector("#btn-save-as")?.textContent).toBe("Save As");
+    expect(root.querySelector(".menu-bar")).not.toBeNull();
   });
 
   it("shows Save As dialog when saving without a file path", async () => {
@@ -92,8 +95,7 @@ describe("App — Save File", () => {
 
     createApp(root);
 
-    const saveBtn = root.querySelector("#btn-save") as HTMLElement;
-    saveBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true }));
 
     await vi.waitFor(() => {
       expect(save).toHaveBeenCalled();
@@ -105,18 +107,15 @@ describe("App — Save File", () => {
 
     createApp(root);
 
-    // Give the active tab a file path by creating a tab with one
     clearTabs();
     const id = createTab("/existing/doc.md", "existing content");
     setTabFilePath(id, "/existing/doc.md");
     updateSavedContent(id, "existing content");
 
-    // We need to re-create the app now that our tab is set up
     root.innerHTML = "";
     createApp(root);
 
-    const saveBtn = root.querySelector("#btn-save") as HTMLElement;
-    saveBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true }));
 
     await vi.waitFor(() => {
       expect(writeTextFile).toHaveBeenCalledWith("/existing/doc.md", expect.any(String));
@@ -130,8 +129,7 @@ describe("App — Save File", () => {
     const tab = getActiveTab()!;
     setTabFilePath(tab.id, "/test/doc.md");
 
-    const saveBtn = root.querySelector("#btn-save") as HTMLElement;
-    saveBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");
@@ -147,8 +145,7 @@ describe("App — Save File", () => {
     const tab = getActiveTab()!;
     setTabFilePath(tab.id, "/test/doc.md");
 
-    const saveBtn = root.querySelector("#btn-save") as HTMLElement;
-    saveBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true }));
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");
@@ -165,8 +162,7 @@ describe("App — Save File", () => {
     const tab = getActiveTab()!;
     setTabFilePath(tab.id, "/existing/doc.md");
 
-    const saveAsBtn = root.querySelector("#btn-save-as") as HTMLElement;
-    saveAsBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, shiftKey: true }));
 
     await vi.waitFor(() => {
       expect(save).toHaveBeenCalled();
@@ -180,8 +176,7 @@ describe("App — Save File", () => {
     const tab = getActiveTab()!;
     setTabFilePath(tab.id, "/test/doc.md");
 
-    const saveBtn = root.querySelector("#btn-save") as HTMLElement;
-    saveBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true }));
 
     await vi.waitFor(() => {
       expect(writeTextFile).toHaveBeenCalled();
@@ -193,8 +188,7 @@ describe("App — Save File", () => {
 
     createApp(root);
 
-    const saveAsBtn = root.querySelector("#btn-save-as") as HTMLElement;
-    saveAsBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, shiftKey: true }));
 
     await vi.waitFor(() => {
       expect(writeTextFile).not.toHaveBeenCalled();

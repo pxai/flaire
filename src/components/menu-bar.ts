@@ -1,0 +1,90 @@
+import { getRecentFiles } from "../state/recent-files";
+
+let onAction: ((action: string, payload?: string) => void) | null = null;
+
+export function renderMenuBar(
+  container: HTMLElement,
+  actionHandler: (action: string, payload?: string) => void,
+): void {
+  onAction = actionHandler;
+  refresh(container);
+}
+
+function refresh(container: HTMLElement): void {
+  const recent = getRecentFiles();
+
+  const recentItems = recent.length > 0
+    ? recent.map((p, i) => `
+        <div class="menu-item" data-action="open-recent" data-path="${escapeAttr(p)}">
+          ${i + 1}. ${escapeHtml(p.split("/").pop() || p)}
+        </div>
+      `).join("")
+    : '<div class="menu-item menu-item-disabled">No recent files</div>';
+
+  container.innerHTML = `
+    <div class="menu-bar-inner">
+      <div class="menu-dropdown">
+        <button class="menu-trigger" data-menu="file">File</button>
+        <div class="menu-panel" data-panel="file">
+          <div class="menu-item" data-action="new">New<span class="menu-shortcut">⌘N</span></div>
+          <div class="menu-item" data-action="open">Open...<span class="menu-shortcut">⌘O</span></div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="save">Save<span class="menu-shortcut">⌘S</span></div>
+          <div class="menu-item" data-action="save-as">Save As...<span class="menu-shortcut">⇧⌘S</span></div>
+          <div class="menu-separator"></div>
+          <div class="menu-item-label">Recent Files</div>
+          ${recentItems}
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="quit">Quit<span class="menu-shortcut">⌘Q</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Menu toggle
+  container.querySelectorAll(".menu-trigger").forEach(trigger => {
+    trigger.addEventListener("click", () => {
+      const panel = container.querySelector(`[data-panel="file"]`) as HTMLElement;
+      if (panel) {
+        const isOpen = panel.style.display === "block";
+        panel.style.display = isOpen ? "none" : "block";
+      }
+    });
+  });
+
+  // Menu item clicks
+  container.querySelectorAll(".menu-item[data-action]").forEach(item => {
+    item.addEventListener("click", () => {
+      const action = item.getAttribute("data-action")!;
+      const path = item.getAttribute("data-path") || undefined;
+
+      // Close panel
+      const panel = container.querySelector(".menu-panel") as HTMLElement;
+      if (panel) panel.style.display = "none";
+
+      if (onAction) onAction(action, path);
+    });
+  });
+
+  // Close on outside click
+  document.addEventListener("click", (e) => {
+    if (!container.contains(e.target as Node)) {
+      const panel = container.querySelector(".menu-panel") as HTMLElement;
+      if (panel) panel.style.display = "none";
+    }
+  });
+}
+
+export function refreshMenuBar(container: HTMLElement): void {
+  refresh(container);
+}
+
+function escapeHtml(str: string): string {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function escapeAttr(str: string): string {
+  return str.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}

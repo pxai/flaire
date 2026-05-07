@@ -5,19 +5,24 @@ import { openFileDialog, loadFile, saveFileDialog, writeFile } from "../utils/fi
 import {
   createTab,
   getActiveTab,
+  getTabs,
   updateSavedContent,
   setTabFilePath,
   setTabEditorContent,
+  isTabDirty,
   hasAnyTab,
   Tab,
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
 import { isSidebarOpen, toggleSidebar, navigateTo } from "../state/sidebar";
+import { addRecentFile } from "../state/recent-files";
+import { renderMenuBar, refreshMenuBar } from "./menu-bar";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
 let appRoot: HTMLElement | null = null;
+let menuBarEl: HTMLElement | null = null;
 
 function updateWordCount(text: string): void {
   if (!wordCountEl) return;
@@ -53,13 +58,7 @@ function loadTabIntoEditor(tab: Tab): void {
 export function createApp(root: HTMLElement): void {
   appRoot = root;
   root.innerHTML = `
-    <div class="toolbar">
-      <button id="btn-new">New</button>
-      <button id="btn-open">Open</button>
-      <button id="btn-save">Save</button>
-      <button id="btn-save-as">Save As</button>
-      <button class="toggle-sidebar" id="btn-toggle-sidebar" title="Toggle Sidebar">☰</button>
-    </div>
+    <div class="menu-bar" id="menu-bar"></div>
     <div class="tab-bar" id="tab-bar"></div>
     <div class="main-layout">
       <div class="sidebar collapsed" id="sidebar"></div>
@@ -70,6 +69,8 @@ export function createApp(root: HTMLElement): void {
     </div>
   `;
 
+  const menuEl = root.querySelector("#menu-bar") as HTMLElement;
+  menuBarEl = menuEl;
   const tabBarEl = root.querySelector("#tab-bar") as HTMLElement;
   const editorContainer = root.querySelector("#editor-container") as HTMLElement;
   wordCountEl = root.querySelector("#word-count") as HTMLElement;
@@ -130,20 +131,34 @@ export function createApp(root: HTMLElement): void {
       showStatus(result.error, true);
       return false;
     },
+    () => {
+      if (editorView) {
+        syncTabContent();
+        createTab();
+        loadTabIntoEditor(getActiveTab()!);
+        refreshTabBar();
+        clearStatus();
+      }
+    },
   );
 
   renderSidebar(sidebarEl);
 
-  // Toggle sidebar button
-  root.querySelector("#btn-toggle-sidebar")?.addEventListener("click", () => {
-    toggleSidebar();
-    sidebarEl.classList.toggle("collapsed", !isSidebarOpen());
+  // HTML menu bar with File dropdown
+  renderMenuBar(menuEl, (action, payload) => {
+    switch (action) {
+      case "new": handleNew(); break;
+      case "open": handleOpen(); break;
+      case "save": handleSave(); break;
+      case "save-as": handleSaveAs(); break;
+      case "open-recent":
+        if (payload) handleOpenRecent(payload);
+        break;
+      case "quit":
+        handleQuit();
+        break;
+    }
   });
-
-  root.querySelector("#btn-new")?.addEventListener("click", handleNew);
-  root.querySelector("#btn-open")?.addEventListener("click", handleOpen);
-  root.querySelector("#btn-save")?.addEventListener("click", handleSave);
-  root.querySelector("#btn-save-as")?.addEventListener("click", handleSaveAs);
 
   document.addEventListener("keydown", handleKeyboard);
 }
@@ -175,6 +190,9 @@ async function handleOpen(): Promise<void> {
   loadTabIntoEditor(getActiveTab()!);
   refreshTabBar();
   clearStatus();
+
+  addRecentFile(result.path);
+  if (menuBarEl) refreshMenuBar(menuBarEl);
 
   // Show sidebar with the file's parent directory
   const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
@@ -237,14 +255,57 @@ async function handleSaveAs(): Promise<void> {
 function handleKeyboard(e: KeyboardEvent): void {
   const mod = e.metaKey || e.ctrlKey;
 
-  if (mod && e.key === "s") {
+  if (!mod) return;
+
+  if (e.key === "s") {
     e.preventDefault();
-    if (e.shiftKey) {
-      handleSaveAs();
-    } else {
-      handleSave();
-    }
+    if (e.shiftKey) handleSaveAs();
+    else handleSave();
+  } else if (e.key === "n") {
+    e.preventDefault();
+    handleNew();
+  } else if (e.key === "o") {
+    e.preventDefault();
+    handleOpen();
+  } else if (e.key === "q") {
+    e.preventDefault();
+    handleQuit();
   }
+}
+
+async function handleOpenRecent(path: string): Promise<void> {
+  if (!editorView) return;
+
+  const result = await loadFile(path);
+  if (!result.ok) {
+    showStatus(result.error, true);
+    return;
+  }
+
+  syncTabContent();
+  const newId = createTab(result.path, result.content);
+  setTabFilePath(newId, result.path);
+  loadTabIntoEditor(getActiveTab()!);
+  refreshTabBar();
+  clearStatus();
+  updateWordCount(getEditorContent(editorView));
+
+  if (menuBarEl) refreshMenuBar(menuBarEl);
+}
+
+function handleQuit(): void {
+  const allTabs = getTabs();
+  const dirtyTabs = allTabs.filter(t => isTabDirty(t.id));
+
+  if (dirtyTabs.length > 0) {
+    const names = dirtyTabs.map(t => t.title).join(", ");
+    const ok = confirm(
+      `Unsaved changes in: ${names}\n\nQuit anyway?`,
+    );
+    if (!ok) return;
+  }
+
+  window.close();
 }
 
 export function getEditorView(): EditorView | null {
