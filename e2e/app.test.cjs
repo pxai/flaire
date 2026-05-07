@@ -6,10 +6,11 @@ test("app loads and shows editor", async ({ page }) => {
   await expect(page.locator(".cm-editor")).toBeVisible();
 });
 
-test("menu bar is visible with File dropdown", async ({ page }) => {
+test("menu bar is visible with File and Edit dropdowns", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".menu-bar")).toBeVisible();
-  await expect(page.locator(".menu-trigger")).toHaveText("File");
+  await expect(page.locator(".menu-trigger").first()).toHaveText("File");
+  await expect(page.locator(".menu-trigger").nth(1)).toHaveText("Edit");
 });
 
 test("word count displays on load", async ({ page }) => {
@@ -105,4 +106,11 @@ test("toggle sidebar opens and closes it", async ({ page }) => {
 
   await page.locator("#tab-bar-toggle").click();
   await expect(page.locator(".sidebar")).toHaveClass(/collapsed/);
+});
+
+test("Edit menu has Find option", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".menu-trigger").nth(1).click();
+  await expect(page.locator("[data-action=\"find\"]")).toBeVisible();
+  await expect(page.locator("[data-action=\"find-replace\"]")).toBeVisible();
 });

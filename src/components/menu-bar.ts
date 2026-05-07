@@ -40,14 +40,33 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="quit">Quit<span class="menu-shortcut">⌘Q</span></div>
         </div>
       </div>
+      <div class="menu-dropdown">
+        <button class="menu-trigger" data-menu="edit">Edit</button>
+        <div class="menu-panel" data-panel="edit">
+          <div class="menu-item" data-action="undo">Undo<span class="menu-shortcut">⌘Z</span></div>
+          <div class="menu-item" data-action="redo">Redo<span class="menu-shortcut">⇧⌘Z</span></div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="cut">Cut<span class="menu-shortcut">⌘X</span></div>
+          <div class="menu-item" data-action="copy">Copy<span class="menu-shortcut">⌘C</span></div>
+          <div class="menu-item" data-action="paste">Paste<span class="menu-shortcut">⌘V</span></div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="find">Find<span class="menu-shortcut">⌘F</span></div>
+          <div class="menu-item" data-action="find-replace">Find &amp; Replace<span class="menu-shortcut">⌘H</span></div>
+        </div>
+      </div>
     </div>
   `;
 
   // Menu toggle
   container.querySelectorAll(".menu-trigger").forEach(trigger => {
-    trigger.addEventListener("click", () => {
-      const panel = container.querySelector(`[data-panel="file"]`) as HTMLElement;
+    trigger.addEventListener("click", (e) => {
+      const menuName = (e.currentTarget as HTMLElement).getAttribute("data-menu");
+      const panel = container.querySelector(`[data-panel="${menuName}"]`) as HTMLElement;
       if (panel) {
+        // Close all other panels
+        container.querySelectorAll(".menu-panel").forEach(p => {
+          if (p !== panel) (p as HTMLElement).style.display = "none";
+        });
         const isOpen = panel.style.display === "block";
         panel.style.display = isOpen ? "none" : "block";
       }

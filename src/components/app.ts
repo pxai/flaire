@@ -1,5 +1,5 @@
 import { createEditor, type EditorConfig } from "../editor/editor";
-import { setEditorContent, getEditorContent } from "../editor/editor-commands";
+import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
 import { openFileDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
 import {
@@ -161,6 +161,13 @@ export function createApp(root: HTMLElement): void {
       case "settings":
         openSettingsModal();
         break;
+      case "undo": if (editorView) undoChange(editorView); break;
+      case "redo": if (editorView) redoChange(editorView); break;
+      case "cut": if (editorView) cutSelection(editorView); break;
+      case "copy": if (editorView) copySelection(editorView); break;
+      case "paste": if (editorView) pasteClipboard(editorView); break;
+      case "find": if (editorView) openFind(editorView); break;
+      case "find-replace": if (editorView) openFind(editorView); break;
     }
   });
 
