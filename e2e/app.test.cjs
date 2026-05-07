@@ -6,12 +6,10 @@ test("app loads and shows editor", async ({ page }) => {
   await expect(page.locator(".cm-editor")).toBeVisible();
 });
 
-test("toolbar shows all buttons", async ({ page }) => {
+test("menu bar is visible with File dropdown", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#btn-open")).toHaveText("Open");
-  await expect(page.locator("#btn-save")).toHaveText("Save");
-  await expect(page.locator("#btn-save-as")).toHaveText("Save As");
-  await expect(page.locator("#btn-new")).toHaveText("New");
+  await expect(page.locator(".menu-bar")).toBeVisible();
+  await expect(page.locator(".menu-trigger")).toHaveText("File");
 });
 
 test("word count displays on load", async ({ page }) => {
@@ -32,21 +30,17 @@ test("tab bar is visible with initial tab", async ({ page }) => {
   await expect(tabs).toHaveCount(1);
 });
 
-test("New button creates a new tab", async ({ page }) => {
+test("+ button creates a new tab", async ({ page }) => {
   await page.goto("/");
-
-  await page.locator("#btn-new").click();
-
-  const tabs = page.locator(".tab");
-  await expect(tabs).toHaveCount(2);
+  await page.locator(".tab-bar-add").click();
+  await expect(page.locator(".tab")).toHaveCount(2);
 });
 
 test("clicking a tab switches to it", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#btn-new").click();
-  await page.locator("#btn-new").click();
+  await page.locator(".tab-bar-add").click();
+  await page.locator(".tab-bar-add").click();
 
-  // Click the second tab — it should become active
   const tabs = page.locator(".tab");
   await tabs.nth(1).click();
 
@@ -55,7 +49,7 @@ test("clicking a tab switches to it", async ({ page }) => {
 
 test("close button removes tab", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#btn-new").click();
+  await page.locator(".tab-bar-add").click();
 
   const countBefore = await page.locator(".tab").count();
   await page.locator(".tab-close").first().click();
@@ -95,7 +89,7 @@ test("Ctrl+S is handled without browser save dialog", async ({ page }) => {
 
 test("sidebar toggle button is visible", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#btn-toggle-sidebar")).toBeVisible();
+  await expect(page.locator("#tab-bar-toggle")).toBeVisible();
 });
 
 test("sidebar is collapsed by default", async ({ page }) => {
@@ -106,9 +100,9 @@ test("sidebar is collapsed by default", async ({ page }) => {
 
 test("toggle sidebar opens and closes it", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#btn-toggle-sidebar").click();
+  await page.locator("#tab-bar-toggle").click();
   await expect(page.locator(".sidebar")).not.toHaveClass(/collapsed/);
 
-  await page.locator("#btn-toggle-sidebar").click();
+  await page.locator("#tab-bar-toggle").click();
   await expect(page.locator(".sidebar")).toHaveClass(/collapsed/);
 });

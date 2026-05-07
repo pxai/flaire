@@ -1,14 +1,18 @@
 import { getTabs, getActiveTabId, switchTab, closeTab, isTabDirty, Tab } from "../state/tabs";
+import { isSidebarOpen, toggleSidebar } from "../state/sidebar";
 
 let container: HTMLElement | null = null;
 let onSaveTab: ((id: string) => Promise<boolean>) | null = null;
+let onNewTab: (() => void) | null = null;
 
 export function renderTabBar(
   parent: HTMLElement,
   saveFn: (id: string) => Promise<boolean>,
+  newTabFn: () => void,
 ): void {
   container = parent;
   onSaveTab = saveFn;
+  onNewTab = newTabFn;
   refresh();
 }
 
@@ -18,10 +22,22 @@ export function refresh(): void {
   const activeId = getActiveTabId();
 
   container.innerHTML = `
+    <button class="tab-bar-toggle" id="tab-bar-toggle" title="Toggle Sidebar">☰</button>
     <div class="tab-bar-inner">
       ${tabs.map(tab => renderTab(tab, tab.id === activeId)).join("")}
+      <button class="tab-bar-add" id="tab-bar-add" title="New Tab">+</button>
     </div>
   `;
+
+  container.querySelector("#tab-bar-add")?.addEventListener("click", () => {
+    if (onNewTab) onNewTab();
+  });
+
+  container.querySelector("#tab-bar-toggle")?.addEventListener("click", () => {
+    toggleSidebar();
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.toggle("collapsed", !isSidebarOpen());
+  });
 
   container.querySelectorAll(".tab").forEach(el => {
     const id = el.getAttribute("data-tab-id")!;
@@ -94,11 +110,9 @@ function showCloseModal(id: string): void {
         closeTab(id);
         refresh();
       }
-      // "cancel" — do nothing
     });
   });
 
-  // Close on backdrop click
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) overlay.remove();
   });

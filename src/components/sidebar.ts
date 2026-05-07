@@ -2,6 +2,7 @@ import { getEntries, getCurrentDir, navigateTo, refreshCurrentDir, onChange } fr
 import { createFile, createDirectory, renameEntry, deleteEntry } from "../utils/directory-commands";
 import { createTab, setTabFilePath } from "../state/tabs";
 import { loadFile } from "../utils/file-commands";
+import { addRecentFile } from "../state/recent-files";
 
 const OPENABLE_EXTENSIONS = ["txt", "md"];
 
@@ -115,6 +116,7 @@ async function handleOpenEntry(path: string): Promise<void> {
   if (result.ok) {
     const id = createTab(result.path, result.content);
     setTabFilePath(id, result.path);
+    addRecentFile(result.path);
   }
 }
 
