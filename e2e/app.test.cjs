@@ -92,3 +92,23 @@ test("Ctrl+S is handled without browser save dialog", async ({ page }) => {
   await page.keyboard.press("Control+s");
   await expect(page.locator("#app")).toBeVisible();
 });
+
+test("sidebar toggle button is visible", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#btn-toggle-sidebar")).toBeVisible();
+});
+
+test("sidebar is collapsed by default", async ({ page }) => {
+  await page.goto("/");
+  const sidebar = page.locator(".sidebar");
+  await expect(sidebar).toHaveClass(/collapsed/);
+});
+
+test("toggle sidebar opens and closes it", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#btn-toggle-sidebar").click();
+  await expect(page.locator(".sidebar")).not.toHaveClass(/collapsed/);
+
+  await page.locator("#btn-toggle-sidebar").click();
+  await expect(page.locator(".sidebar")).toHaveClass(/collapsed/);
+});

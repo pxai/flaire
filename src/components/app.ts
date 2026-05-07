@@ -12,9 +12,12 @@ import {
   Tab,
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
+import { renderSidebar } from "./sidebar";
+import { isSidebarOpen, toggleSidebar, navigateTo } from "../state/sidebar";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
+let appRoot: HTMLElement | null = null;
 
 function updateWordCount(text: string): void {
   if (!wordCountEl) return;
@@ -48,15 +51,20 @@ function loadTabIntoEditor(tab: Tab): void {
 }
 
 export function createApp(root: HTMLElement): void {
+  appRoot = root;
   root.innerHTML = `
     <div class="toolbar">
       <button id="btn-new">New</button>
       <button id="btn-open">Open</button>
       <button id="btn-save">Save</button>
       <button id="btn-save-as">Save As</button>
+      <button class="toggle-sidebar" id="btn-toggle-sidebar" title="Toggle Sidebar">☰</button>
     </div>
     <div class="tab-bar" id="tab-bar"></div>
-    <div class="editor-container" id="editor-container"></div>
+    <div class="main-layout">
+      <div class="sidebar collapsed" id="sidebar"></div>
+      <div class="editor-container" id="editor-container"></div>
+    </div>
     <div class="status-bar">
       <span class="word-count" id="word-count">Words: 0</span>
     </div>
@@ -65,6 +73,7 @@ export function createApp(root: HTMLElement): void {
   const tabBarEl = root.querySelector("#tab-bar") as HTMLElement;
   const editorContainer = root.querySelector("#editor-container") as HTMLElement;
   wordCountEl = root.querySelector("#word-count") as HTMLElement;
+  const sidebarEl = root.querySelector("#sidebar") as HTMLElement;
 
   const config: EditorConfig = {
     parent: editorContainer,
@@ -123,6 +132,14 @@ export function createApp(root: HTMLElement): void {
     },
   );
 
+  renderSidebar(sidebarEl);
+
+  // Toggle sidebar button
+  root.querySelector("#btn-toggle-sidebar")?.addEventListener("click", () => {
+    toggleSidebar();
+    sidebarEl.classList.toggle("collapsed", !isSidebarOpen());
+  });
+
   root.querySelector("#btn-new")?.addEventListener("click", handleNew);
   root.querySelector("#btn-open")?.addEventListener("click", handleOpen);
   root.querySelector("#btn-save")?.addEventListener("click", handleSave);
@@ -158,6 +175,15 @@ async function handleOpen(): Promise<void> {
   loadTabIntoEditor(getActiveTab()!);
   refreshTabBar();
   clearStatus();
+
+  // Show sidebar with the file's parent directory
+  const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
+  navigateTo(parentDir);
+  if (!isSidebarOpen() && appRoot) {
+    toggleSidebar();
+    const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
+    if (sidebarEl) sidebarEl.classList.remove("collapsed");
+  }
 }
 
 async function handleSave(): Promise<void> {
