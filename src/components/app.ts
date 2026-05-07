@@ -16,8 +16,10 @@ import {
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
 import { isSidebarOpen, toggleSidebar, navigateTo } from "../state/sidebar";
+import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
+import { renderAiSidebar } from "./ai-sidebar";
 import { openSettingsModal } from "./settings-modal";
 
 let editorView: EditorView | null = null;
@@ -70,6 +72,7 @@ export function createApp(root: HTMLElement): void {
     <div class="main-layout">
       <div class="sidebar collapsed" id="sidebar"></div>
       <div class="editor-container" id="editor-container"></div>
+      <div class="ai-sidebar collapsed" id="ai-sidebar"></div>
     </div>
     <div class="status-bar">
       <span class="word-count" id="word-count">Words: 0</span>
@@ -82,6 +85,7 @@ export function createApp(root: HTMLElement): void {
   const editorContainer = root.querySelector("#editor-container") as HTMLElement;
   wordCountEl = root.querySelector("#word-count") as HTMLElement;
   const sidebarEl = root.querySelector("#sidebar") as HTMLElement;
+  const aiSidebarEl = root.querySelector("#ai-sidebar") as HTMLElement;
 
   const config: EditorConfig = {
     parent: editorContainer,
@@ -151,6 +155,8 @@ export function createApp(root: HTMLElement): void {
 
   renderSidebar(sidebarEl);
 
+  renderAiSidebar(aiSidebarEl, () => editorView ? getEditorContent(editorView) : "");
+
   // HTML menu bar with File dropdown
   renderMenuBar(menuEl, (action, payload) => {
     switch (action) {
@@ -177,8 +183,15 @@ export function createApp(root: HTMLElement): void {
       case "toggle-sidebar":
         toggleSidebar();
         if (appRoot) {
-          const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
-          if (sidebarEl) sidebarEl.classList.toggle("collapsed", !isSidebarOpen());
+          const sEl = appRoot.querySelector("#sidebar") as HTMLElement;
+          if (sEl) sEl.classList.toggle("collapsed", !isSidebarOpen());
+        }
+        break;
+      case "toggle-ai-sidebar":
+        toggleAiSidebar();
+        if (appRoot) {
+          const aEl = appRoot.querySelector("#ai-sidebar") as HTMLElement;
+          if (aEl) aEl.classList.toggle("collapsed", !isAiSidebarOpen());
         }
         break;
       case "toggle-statusbar":

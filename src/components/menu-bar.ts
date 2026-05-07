@@ -1,12 +1,20 @@
 import { getRecentFiles } from "../state/recent-files";
+import { isSidebarOpen } from "../state/sidebar";
+import { isAiSidebarOpen } from "../state/ai-sidebar";
 
 let onAction: ((action: string, payload?: string) => void) | null = null;
+let lineNumbersVisible = true;
+let statusBarVisible = true;
 
 export function renderMenuBar(
   container: HTMLElement,
   actionHandler: (action: string, payload?: string) => void,
+  lnVisible?: boolean,
+  sbVisible?: boolean,
 ): void {
   onAction = actionHandler;
+  if (lnVisible !== undefined) lineNumbersVisible = lnVisible;
+  if (sbVisible !== undefined) statusBarVisible = sbVisible;
   refresh(container);
 }
 
@@ -57,10 +65,11 @@ function refresh(container: HTMLElement): void {
       <div class="menu-dropdown">
         <button class="menu-trigger" data-menu="view">View</button>
         <div class="menu-panel" data-panel="view">
-          <div class="menu-item" data-action="toggle-sidebar">Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
-          <div class="menu-item" data-action="toggle-statusbar">Toggle Status Bar</div>
+          <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
+          <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}Toggle AI Tools</div>
+          <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="toggle-line-numbers">Toggle Line Numbers</div>
+          <div class="menu-item" data-action="toggle-line-numbers">${lineNumbersVisible ? "✓ " : ""}Toggle Line Numbers</div>
         </div>
       </div>
     </div>

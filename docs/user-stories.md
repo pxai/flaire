@@ -138,3 +138,21 @@ Add a View menu with options to toggle the visibility of the sidebar and status 
 - Option to toggle line numbers in the editor
 - Pass all unit, integration, and E2E tests for view menu functionality and UI component visibility management.
 - Do not stop until all tests are passing.
+
+### US-010: Implement AI Tooling sidebar
+As a user
+Add a sidebar for AI tools that can be used to enhance the writing experience. This sidebar should be on the right with a toggle button on the far right  and on the view menu. All options on the view menu should have a checkmark when active.
+The AI tooling sidebr should have these buttons on top: "Grammar check", "Show dont Tell", "Character development", "Conflict development", "Engagement". Each tool should send a query to the AI API with the current document content and display the results in the same sidebar. The sidebar should be collapsible to maximize editing space when needed. The AI tools should provide actionable feedback that can be easily applied to the document.
+Do not go too deep into the implementation of the AI tools themselves, just make sure the sidebar is set up and can send queries to a mock API endpoint, and display results in a user-friendly way. The actual AI functionality can be implemented in future user stories.
+
+**Acceptance Criteria**
+- AI Tooling sidebar is implemented and can be toggled from the view menu
+- Sidebar contains buttons for Grammar Check, Show Don't Tell, Character Development, Conflict Development, and
+Engagement
+- Each tool sends a query to the AI API with the current document content and displays results in
+the sidebar
+- Sidebar is collapsible to maximize editing space
+- AI tools provide actionable feedback that can be easily applied to the document
+- Pass all unit, integration, and E2E tests for AI tooling sidebar functionality and API
+integration.
+- Do not stop until all tests are passing.

@@ -1,5 +1,7 @@
 import { getTabs, getActiveTabId, switchTab, closeTab, isTabDirty, Tab } from "../state/tabs";
 import { isSidebarOpen, toggleSidebar } from "../state/sidebar";
+import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
+import { menuIcon, botIcon, refreshIcons } from "../utils/icons";
 
 let container: HTMLElement | null = null;
 let onSaveTab: ((id: string) => Promise<boolean>) | null = null;
@@ -22,11 +24,12 @@ export function refresh(): void {
   const activeId = getActiveTabId();
 
   container.innerHTML = `
-    <button class="tab-bar-toggle" id="tab-bar-toggle" title="Toggle Sidebar">☰</button>
+    <button class="tab-bar-toggle" id="tab-bar-toggle" title="Toggle Sidebar">${menuIcon()}</button>
     <div class="tab-bar-inner">
       ${tabs.map(tab => renderTab(tab, tab.id === activeId)).join("")}
       <button class="tab-bar-add" id="tab-bar-add" title="New Tab">+</button>
     </div>
+    <button class="tab-bar-toggle" id="tab-bar-ai-toggle" title="Toggle AI Tools">${botIcon()}</button>
   `;
 
   container.querySelector("#tab-bar-add")?.addEventListener("click", () => {
@@ -37,6 +40,12 @@ export function refresh(): void {
     toggleSidebar();
     const sidebar = document.getElementById("sidebar");
     if (sidebar) sidebar.classList.toggle("collapsed", !isSidebarOpen());
+  });
+
+  container.querySelector("#tab-bar-ai-toggle")?.addEventListener("click", () => {
+    toggleAiSidebar();
+    const aiSidebar = document.getElementById("ai-sidebar");
+    if (aiSidebar) aiSidebar.classList.toggle("collapsed", !isAiSidebarOpen());
   });
 
   container.querySelectorAll(".tab").forEach(el => {
@@ -52,6 +61,8 @@ export function refresh(): void {
       }
     });
   });
+
+  refreshIcons();
 }
 
 function renderTab(tab: Tab, isActive: boolean): string {

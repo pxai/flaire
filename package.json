@@ -25,7 +25,8 @@
     "@codemirror/view": "^6.36.0",
     "@tauri-apps/plugin-dialog": "^2.7.1",
     "@tauri-apps/plugin-fs": "^2.5.1",
-    "codemirror": "^6.0.1"
+    "codemirror": "^6.0.1",
+    "lucide": "^1.14.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
