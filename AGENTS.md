@@ -120,6 +120,8 @@
 - Code implemented and passing all tests
 - Branch pushed to remote repository
 - Feature branch up to date with main branch (rebase if needed)
+- All CI checks pass before merge (branch protection enforces this)
+- Dependabot keeps npm and Cargo dependencies updated weekly
 
 ## Verification Commands
 
