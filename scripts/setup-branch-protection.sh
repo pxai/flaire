@@ -9,7 +9,8 @@ gh api /repos/pxai/flaire/branches/master/protection \
   "required_status_checks": {
     "strict": true,
     "contexts": [
-      "CI / test-frontend",
+      "CI / lint",
+      "CI / test",
       "CI / test-backend"
     ]
   },

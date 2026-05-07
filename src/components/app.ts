@@ -1,8 +1,8 @@
 import { createEditor, type EditorConfig } from "../editor/editor";
-import { setEditorContent } from "../editor/editor-commands";
+import { setEditorContent, getEditorContent } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
-import { openFileDialog, loadFile } from "../utils/file-commands";
-import { getFilePath, setFilePath } from "../state/document";
+import { openFileDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
+import { getFilePath, setFilePath, isDirty, markClean, markDirty } from "../state/document";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -14,23 +14,27 @@ function updateWordCount(text: string): void {
   wordCountEl.textContent = `Words: ${words}`;
 }
 
-function showError(message: string): void {
-  if (wordCountEl) {
-    wordCountEl.textContent = message;
+function showStatus(message: string, isError: boolean = false): void {
+  if (!wordCountEl) return;
+  wordCountEl.textContent = message;
+  if (isError) {
     wordCountEl.classList.add("error");
+  } else {
+    wordCountEl.classList.remove("error");
   }
 }
 
-function clearError(): void {
-  if (wordCountEl) {
-    wordCountEl.classList.remove("error");
-  }
+function clearStatus(): void {
+  if (!wordCountEl) return;
+  wordCountEl.classList.remove("error");
 }
 
 function updateDocumentTitle(): void {
   if (!docTitleEl) return;
   const path = getFilePath();
-  docTitleEl.textContent = path ? path.split("/").pop() || path : "";
+  const name = path ? path.split("/").pop() || path : "";
+  const marker = isDirty() ? " *" : "";
+  docTitleEl.textContent = name + marker;
 }
 
 export function createApp(root: HTMLElement): void {
@@ -39,6 +43,7 @@ export function createApp(root: HTMLElement): void {
       <button id="btn-new">New</button>
       <button id="btn-open">Open</button>
       <button id="btn-save">Save</button>
+      <button id="btn-save-as">Save As</button>
       <span class="doc-title" id="doc-title"></span>
       <span class="word-count" id="word-count">Words: 0</span>
     </div>
@@ -52,16 +57,26 @@ export function createApp(root: HTMLElement): void {
   const config: EditorConfig = {
     parent: editorContainer,
     initialContent: "# Welcome to Flaire\n\nStart writing your book...\n",
-    onChange: (text) => {
-      clearError();
-      updateWordCount(text);
+    onChange: () => {
+      clearStatus();
+      markDirty();
+      if (editorView) updateWordCount(getEditorContent(editorView));
+      updateDocumentTitle();
     },
   };
 
   editorView = createEditor(config);
-  updateWordCount(editorView.state.doc.toString());
+  updateWordCount(getEditorContent(editorView));
 
   root.querySelector("#btn-open")?.addEventListener("click", handleOpen);
+  root.querySelector("#btn-save")?.addEventListener("click", handleSave);
+  root.querySelector("#btn-save-as")?.addEventListener("click", handleSaveAs);
+
+  document.addEventListener("keydown", handleKeyboard);
+}
+
+function getCurrentPath(): string | null {
+  return getFilePath();
 }
 
 async function handleOpen(): Promise<void> {
@@ -70,7 +85,7 @@ async function handleOpen(): Promise<void> {
 
   const result = await loadFile(path);
   if (!result.ok) {
-    showError(result.error);
+    showStatus(result.error, true);
     return;
   }
 
@@ -79,7 +94,63 @@ async function handleOpen(): Promise<void> {
   setEditorContent(editorView, result.content);
   setFilePath(result.path);
   updateDocumentTitle();
-  clearError();
+  updateWordCount(getEditorContent(editorView));
+  clearStatus();
+}
+
+async function handleSave(): Promise<void> {
+  if (!editorView) return;
+
+  const path = getCurrentPath();
+  if (!path) {
+    await handleSaveAs();
+    return;
+  }
+
+  const content = getEditorContent(editorView);
+  const result = await writeFile(path, content);
+
+  if (!result.ok) {
+    showStatus(result.error, true);
+    return;
+  }
+
+  markClean();
+  updateDocumentTitle();
+  showStatus("Saved");
+}
+
+async function handleSaveAs(): Promise<void> {
+  if (!editorView) return;
+
+  const path = await saveFileDialog();
+  if (!path) return;
+
+  const content = getEditorContent(editorView);
+  const result = await writeFile(path, content);
+
+  if (!result.ok) {
+    showStatus(result.error, true);
+    return;
+  }
+
+  setFilePath(result.path);
+  markClean();
+  updateDocumentTitle();
+  showStatus("Saved");
+}
+
+function handleKeyboard(e: KeyboardEvent): void {
+  const mod = e.metaKey || e.ctrlKey;
+
+  if (mod && e.key === "s") {
+    e.preventDefault();
+    if (e.shiftKey) {
+      handleSaveAs();
+    } else {
+      handleSave();
+    }
+  }
 }
 
 export function getEditorView(): EditorView | null {

@@ -29,7 +29,6 @@ So that I can edit it
 - Pass all unit, integration, and E2E tests for file opening.
 
 
-
 ### US-002: Save file
 As a user
 I want to save my work
@@ -39,5 +38,19 @@ So that I don’t lose changes
 - Save overwrites existing file
 - "Save As" creates new file
 - Supported file types: .txt, .md
+- Pass all unit, integration, and E2E tests for file opening.
+- Do not stop until all tests are passing.
+
+
+### US-003: Show current directory content.
+As a user
+Add a sidebar that shows the content of the current directory, allowing me to quickly open other files without leaving the app. The sidebar must be collapsible to maximize editing space when needed. For files and directories add specific icons to easily distinguish them. The sidebar should also support basic file operations like creating new files/directories, renaming, and deleting.
+
+**Acceptance Criteria**
+- Sidebar displays current directory content
+- Collapsible sidebar functionality
+- Icons for files and directories
+- Basic file operations (create, rename, delete) work correctly
+- Supported icon file types: .txt, .md, and directories.
 - Pass all unit, integration, and E2E tests for file opening.
 - Do not stop until all tests are passing.
