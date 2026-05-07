@@ -26,7 +26,7 @@ vi.mock("@codemirror/view", () => {
 
 vi.mock("@codemirror/state", () => ({
   EditorState: {
-    create: (config: any) => ({
+    create: (config: Record<string, unknown>) => ({
       doc: config.doc || "",
       toString: () => config.doc || "",
     }),

@@ -120,12 +120,17 @@
 - Code implemented and passing all tests
 - Branch pushed to remote repository
 - Feature branch up to date with main branch (rebase if needed)
+- All CI checks pass before merge (branch protection enforces this)
+- Dependabot keeps npm and Cargo dependencies updated weekly
 
 ## Verification Commands
 
 Run these on every branch before merging to ensure all tests pass:
 
 ```bash
+# Lint (ESLint)
+npm run lint
+
 # TypeScript type checking
 npm run typecheck
 
@@ -169,6 +174,20 @@ cd src-tauri && cargo check && cargo test
 - Configure CSP appropriately for local file access
 - Set proper window defaults (min 800x600)
 - Enable system tray (optional future feature)
+
+## Skills
+
+Key technologies and skills for this project:
+
+- **TypeScript 5.x** — Frontend logic and editor integration
+- **Rust 1.75+** — Tauri backend, file system operations, window management
+- **Tauri 2.x** — Desktop shell with IPC between Rust backend and WebView frontend
+- **CodeMirror 6** — Extensible code/text editor with Markdown support
+- **Vite 6.x** — Frontend build tool and dev server
+- **Vitest** — Unit and integration testing framework
+- **Playwright** — End-to-end testing for web UI flows
+- **ESLint** — Linting with TypeScript ESLint rules (flat config)
+- **CSS** — Styling without heavy UI frameworks
 
 ## Non-Goals (Out of Scope)
 
