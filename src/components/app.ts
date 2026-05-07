@@ -18,6 +18,7 @@ import { renderSidebar } from "./sidebar";
 import { isSidebarOpen, toggleSidebar, navigateTo } from "../state/sidebar";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
+import { openSettingsModal } from "./settings-modal";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -156,6 +157,9 @@ export function createApp(root: HTMLElement): void {
         break;
       case "quit":
         handleQuit();
+        break;
+      case "settings":
+        openSettingsModal();
         break;
     }
   });

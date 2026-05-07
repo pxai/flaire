@@ -115,3 +115,26 @@ I want the app to automatically save my work at regular intervals, so that I don
 - Auto-save interval can be configured in settings
 - Indicator shows when the last auto-save occurred
 - Pass all unit, integration, and E2E tests for auto-save functionality and settings management
+
+### US-008: Implement Edit menu option Find and Replace
+As a user
+Add Edit menu option for: copy, cut, paste, find and replace. The find and replace feature should support basic search functionality, including case sensitivity and whole word matching. I should be able to replace individual occurrences or all occurrences at once. The find and replace interface should be intuitive and easy to use, with clear options for search and replace actions.
+**Acceptance Criteria**
+- Find and replace functionality is implemented in the editor
+- Supports case sensitivity and whole word matching
+- Can replace individual occurrences or all occurrences at once
+- User interface for find and replace is intuitive and easy to use
+- Pass all unit, integration, and E2E tests for find and replace functionality in the editor.
+- Do not stop until all tests are passing.
+
+### US-009: Implement View menu option
+As a user
+Add a View menu with options to toggle the visibility of the sidebar and status bar. The sidebar should show the file explorer and the status bar should display information like word count and current line/column. It should offer toggle for number of lines.
+
+**Acceptance Criteria**
+- View menu is implemented with options to toggle sidebar and status bar visibility
+- Sidebar displays file explorer when visible
+- Status bar shows word count and current line/column when visible
+- Option to toggle line numbers in the editor
+- Pass all unit, integration, and E2E tests for view menu functionality and UI component visibility management.
+- Do not stop until all tests are passing.
