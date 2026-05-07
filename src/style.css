@@ -128,7 +128,11 @@ html, body {
   padding: 4px 8px;
   flex-shrink: 0;
   opacity: 0.6;
+  display: flex;
+  align-items: center;
 }
+
+.tab-bar-toggle svg { stroke: currentColor; }
 
 .tab-bar-toggle:hover { opacity: 1; background: rgba(128, 128, 128, 0.1); }
 
@@ -284,6 +288,87 @@ html, body {
 
 .sidebar-entry:hover .sidebar-delete { display: block; }
 .sidebar-delete:hover { background: rgba(231, 76, 60, 0.15); }
+
+/* ── AI Sidebar ── */
+.ai-sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--toolbar-bg);
+  border-left: 1px solid var(--toolbar-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.ai-sidebar.collapsed { display: none; }
+
+.ai-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--toolbar-border);
+  flex-shrink: 0;
+}
+
+.ai-sidebar-title {
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.7;
+}
+
+.ai-sidebar-close {
+  background: none;
+  border: none;
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0 2px;
+  opacity: 0.5;
+}
+
+.ai-sidebar-close:hover { opacity: 1; }
+
+.ai-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-bottom: 1px solid var(--toolbar-border);
+  flex-shrink: 0;
+}
+
+.ai-tool-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 4px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  font-family: var(--font-family);
+}
+
+.ai-tool-btn:hover { background: var(--toolbar-bg); }
+.ai-tool-btn.active { border-color: #4a90d9; background: rgba(74, 144, 217, 0.1); }
+.ai-tool-icon { display: inline-flex; align-items: center; vertical-align: middle; margin-right: 4px; }
+.ai-tool-icon svg { stroke: currentColor; flex-shrink: 0; }
+
+.ai-results {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  line-height: 1.6;
+}
+
+.ai-placeholder { opacity: 0.4; font-style: italic; }
+.ai-loading { opacity: 0.6; }
+.ai-error { color: #e74c3c; }
+.ai-feedback { white-space: pre-wrap; }
 
 /* ── Status bar ── */
 .status-bar {
