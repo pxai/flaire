@@ -111,13 +111,16 @@
 
 ### Branch & Task Requirements
 - Each task MUST be implemented in its own feature branch
+- Before creating a new branch, run `git pull origin master` to start from the latest code
 - Every task branch MUST include corresponding tests (unit, integration, or E2E as appropriate)
 - Every task branch MUST be pushed to GitHub before merging
+- Before pushing, squash all commits into a single conventional-commit message
 - Commit messages should follow conventional commits format
 - Pull requests require review before merging (when applicable)
 
 ### Task Completion Criteria
 - Code implemented and passing all tests
+- Squash all commits into a single conventional-commit message, then push the branch
 - Branch pushed to remote repository
 - Feature branch up to date with main branch (rebase if needed)
 - All CI checks pass before merge (branch protection enforces this)
