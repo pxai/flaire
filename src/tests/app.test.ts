@@ -164,7 +164,7 @@ describe("App — Open File", () => {
     });
   });
 
-  it("shows document title after opening file", async () => {
+  it("shows document title in tab after opening file", async () => {
     vi.mocked(open).mockResolvedValue("/test/chapter1.md");
     vi.mocked(readTextFile).mockResolvedValue("Chapter 1 content");
 
@@ -174,8 +174,8 @@ describe("App — Open File", () => {
     btn.click();
 
     await vi.waitFor(() => {
-      const title = root.querySelector("#doc-title");
-      expect(title?.textContent).toBe("chapter1.md");
+      const tabTitle = root.querySelector(".tab.active .tab-title");
+      expect(tabTitle?.textContent).toBe("chapter1.md");
     });
   });
 

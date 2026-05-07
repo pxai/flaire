@@ -2,11 +2,19 @@ import { createEditor, type EditorConfig } from "../editor/editor";
 import { setEditorContent, getEditorContent } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
 import { openFileDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
-import { getFilePath, setFilePath, isDirty, markClean, markDirty } from "../state/document";
+import {
+  createTab,
+  getActiveTab,
+  updateSavedContent,
+  setTabFilePath,
+  setTabEditorContent,
+  hasAnyTab,
+  Tab,
+} from "../state/tabs";
+import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
-let docTitleEl: HTMLElement | null = null;
 
 function updateWordCount(text: string): void {
   if (!wordCountEl) return;
@@ -17,11 +25,7 @@ function updateWordCount(text: string): void {
 function showStatus(message: string, isError: boolean = false): void {
   if (!wordCountEl) return;
   wordCountEl.textContent = message;
-  if (isError) {
-    wordCountEl.classList.add("error");
-  } else {
-    wordCountEl.classList.remove("error");
-  }
+  wordCountEl.classList.toggle("error", isError);
 }
 
 function clearStatus(): void {
@@ -29,12 +33,18 @@ function clearStatus(): void {
   wordCountEl.classList.remove("error");
 }
 
-function updateDocumentTitle(): void {
-  if (!docTitleEl) return;
-  const path = getFilePath();
-  const name = path ? path.split("/").pop() || path : "";
-  const marker = isDirty() ? " *" : "";
-  docTitleEl.textContent = name + marker;
+function syncTabContent(): void {
+  if (!editorView) return;
+  const tab = getActiveTab();
+  if (tab) {
+    setTabEditorContent(tab.id, getEditorContent(editorView));
+  }
+}
+
+function loadTabIntoEditor(tab: Tab): void {
+  if (!editorView) return;
+  setEditorContent(editorView, tab.editorContent);
+  updateWordCount(tab.editorContent);
 }
 
 export function createApp(root: HTMLElement): void {
@@ -44,30 +54,76 @@ export function createApp(root: HTMLElement): void {
       <button id="btn-open">Open</button>
       <button id="btn-save">Save</button>
       <button id="btn-save-as">Save As</button>
-      <span class="doc-title" id="doc-title"></span>
+    </div>
+    <div class="tab-bar" id="tab-bar"></div>
+    <div class="editor-container" id="editor-container"></div>
+    <div class="status-bar">
       <span class="word-count" id="word-count">Words: 0</span>
     </div>
-    <div class="editor-container" id="editor-container"></div>
   `;
 
+  const tabBarEl = root.querySelector("#tab-bar") as HTMLElement;
   const editorContainer = root.querySelector("#editor-container") as HTMLElement;
   wordCountEl = root.querySelector("#word-count") as HTMLElement;
-  docTitleEl = root.querySelector("#doc-title") as HTMLElement;
 
   const config: EditorConfig = {
     parent: editorContainer,
-    initialContent: "# Welcome to Flaire\n\nStart writing your book...\n",
+    initialContent: "",
     onChange: () => {
       clearStatus();
-      markDirty();
+      syncTabContent();
       if (editorView) updateWordCount(getEditorContent(editorView));
-      updateDocumentTitle();
+      refreshTabBar();
     },
   };
 
   editorView = createEditor(config);
-  updateWordCount(getEditorContent(editorView));
 
+  if (!hasAnyTab()) {
+    createTab(null, "# Welcome to Flaire\n\nStart writing your book...\n");
+  }
+
+  loadTabIntoEditor(getActiveTab()!);
+  refreshTabBar();
+
+  renderTabBar(
+    tabBarEl,
+    async (id: string) => {
+      // Save the given tab (used by close modal)
+      const tab = getActiveTab();
+      if (!tab || !editorView) return false;
+
+      const content = getEditorContent(editorView);
+      const path = tab.filePath;
+
+      if (path) {
+        const result = await writeFile(path, content);
+        if (result.ok) {
+          updateSavedContent(id, content);
+          showStatus("Saved");
+          return true;
+        }
+        showStatus(result.error, true);
+        return false;
+      }
+
+      // No path — need save dialog
+      const savePath = await saveFileDialog();
+      if (!savePath) return false;
+
+      const result = await writeFile(savePath, content);
+      if (result.ok) {
+        setTabFilePath(id, result.path);
+        updateSavedContent(id, content);
+        showStatus("Saved");
+        return true;
+      }
+      showStatus(result.error, true);
+      return false;
+    },
+  );
+
+  root.querySelector("#btn-new")?.addEventListener("click", handleNew);
   root.querySelector("#btn-open")?.addEventListener("click", handleOpen);
   root.querySelector("#btn-save")?.addEventListener("click", handleSave);
   root.querySelector("#btn-save-as")?.addEventListener("click", handleSaveAs);
@@ -75,8 +131,13 @@ export function createApp(root: HTMLElement): void {
   document.addEventListener("keydown", handleKeyboard);
 }
 
-function getCurrentPath(): string | null {
-  return getFilePath();
+async function handleNew(): Promise<void> {
+  if (!editorView) return;
+  syncTabContent();
+  createTab();
+  loadTabIntoEditor(getActiveTab()!);
+  refreshTabBar();
+  clearStatus();
 }
 
 async function handleOpen(): Promise<void> {
@@ -91,17 +152,21 @@ async function handleOpen(): Promise<void> {
 
   if (!editorView) return;
 
-  setEditorContent(editorView, result.content);
-  setFilePath(result.path);
-  updateDocumentTitle();
-  updateWordCount(getEditorContent(editorView));
+  syncTabContent();
+  const newId = createTab(result.path, result.content);
+  setTabFilePath(newId, result.path);
+  loadTabIntoEditor(getActiveTab()!);
+  refreshTabBar();
   clearStatus();
 }
 
 async function handleSave(): Promise<void> {
   if (!editorView) return;
 
-  const path = getCurrentPath();
+  const tab = getActiveTab();
+  if (!tab) return;
+
+  const path = tab.filePath;
   if (!path) {
     await handleSaveAs();
     return;
@@ -115,13 +180,16 @@ async function handleSave(): Promise<void> {
     return;
   }
 
-  markClean();
-  updateDocumentTitle();
+  updateSavedContent(tab.id, content);
+  refreshTabBar();
   showStatus("Saved");
 }
 
 async function handleSaveAs(): Promise<void> {
   if (!editorView) return;
+
+  const tab = getActiveTab();
+  if (!tab) return;
 
   const path = await saveFileDialog();
   if (!path) return;
@@ -134,9 +202,9 @@ async function handleSaveAs(): Promise<void> {
     return;
   }
 
-  setFilePath(result.path);
-  markClean();
-  updateDocumentTitle();
+  setTabFilePath(tab.id, result.path);
+  updateSavedContent(tab.id, content);
+  refreshTabBar();
   showStatus("Saved");
 }
 

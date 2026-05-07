@@ -1,3 +1,4 @@
+import "./style.css";
 import { createApp } from "./components/app";
 
 document.addEventListener("DOMContentLoaded", () => {
