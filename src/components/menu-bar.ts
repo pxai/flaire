@@ -35,6 +35,8 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item-label">Recent Files</div>
           ${recentItems}
           <div class="menu-separator"></div>
+          <div class="menu-item" data-action="settings">Settings...</div>
+          <div class="menu-separator"></div>
           <div class="menu-item" data-action="quit">Quit<span class="menu-shortcut">⌘Q</span></div>
         </div>
       </div>
