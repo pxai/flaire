@@ -1,48 +1,75 @@
-# Rust 1.75+
+# Rust Standards
 
-## Role in Project
-Backend language for the Tauri desktop shell — file system operations, window management, and native IPC.
+## Philosophy: thin backend
 
-## Version
-`1.75+` (edition 2021)
+The Rust layer exists only to do what the browser can't: file I/O, native dialogs, window management. All logic lives in the frontend. Keep the Rust side under 500 lines as long as possible.
 
-## Key Files
-- `src-tauri/Cargo.toml` — crate manifest and dependencies
-- `src-tauri/src/lib.rs` — application entry point (`run()`)
-- `src-tauri/src/main.rs` — binary entry point
-- `src-tauri/build.rs` — Tauri build script
+## Project structure
+
+```
+src-tauri/
+  src/
+    lib.rs        # tauri::Builder, register commands
+    main.rs       # calls flaire::run()
+    commands/     # one file per IPC command group
+      file.rs     # open, save, save_as
+  Cargo.toml
+  build.rs        # tauri_build::build()
+  tauri.conf.json
+  capabilities/
+    default.json  # permission declarations
+```
+
+## IPC commands
+
+Each command is a standalone `async fn` with a `Result` return type. No panics in commands.
+
+```rust
+#[tauri::command]
+async fn read_file(path: String) -> Result<String, String> {
+    std::fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+```
+
+Register commands in `lib.rs`:
+
+```rust
+tauri::Builder::default()
+    .invoke_handler(tauri::generate_handler![
+        commands::file::read_file,
+        commands::file::write_file,
+    ])
+    .run(tauri::generate_context!())
+    .expect("error while running tauri application");
+```
+
+Error messages returned to the frontend must be user-readable strings, not debug dumps.
 
 ## Dependencies
+
+Add dependencies only when there's a feature that truly needs them. Current minimum:
+
 ```toml
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-[build-dependencies]
-tauri-build = { version = "2", features = [] }
 ```
 
-## Patterns
-- `lib.rs` declares `#[cfg_attr(mobile, tauri::mobile_entry_point)] pub fn run()`
-- `main.rs` calls `flaire::run()`
-- `build.rs` calls `tauri_build::build()`
-- Use `#[tauri::command]` for IPC commands exposed to the frontend
+## Testing
 
-## Commands
-```bash
-cargo check                # type-check only (fast)
-cargo test                 # run Rust tests
-cargo build                # debug build
-cargo build --release      # release build (for Tauri production)
+All command functions must have at least one test. Use `#[cfg(test)]` modules:
+
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+    // tempfile for file I/O tests
+}
 ```
 
-## Tauri Context
-- `tauri::generate_context!()` macro reads `tauri.conf.json` at compile time
-- Capabilities defined in `src-tauri/capabilities/default.json`
-- Generated schemas in `src-tauri/gen/schemas/` (auto-generated, do not edit)
+## AI-specific rules
 
-## Gotchas
-- Tauri 2 `icon.png` must be RGBA PNG
-- `cargo check` is preferred over `cargo build` for quick feedback in CI
-- System deps required on Linux: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, etc.
+1. Never `.unwrap()` or `.expect()` in command code — return `Result`
+2. No `mod` files unless a directory has 3+ submodules
+3. Keep `lib.rs` under 30 lines — it's a registry, not logic

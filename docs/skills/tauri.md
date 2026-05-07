@@ -1,19 +1,9 @@
-# Tauri 2.x
+# Tauri Standards
 
-## Role in Project
-Desktop application shell — wraps the web frontend in a native OS window with IPC for file dialogs, file I/O, and window management.
+## Config (`tauri.conf.json`)
 
-## Version
-`^2.0.0` (npm CLI), `2.x` (Rust crate)
+Minimal, no speculative fields:
 
-## Key Files
-- `src-tauri/tauri.conf.json` — app metadata, window config, build commands
-- `src-tauri/Cargo.toml` — Rust dependencies
-- `src-tauri/capabilities/default.json` — permission declarations
-- `src-tauri/src/lib.rs` — Rust application entry
-- `vite.config.ts` — Vite config adapted for Tauri's dev server
-
-## Configuration
 ```json
 {
   "productName": "Flaire",
@@ -27,47 +17,61 @@ Desktop application shell — wraps the web frontend in a native OS window with 
   "app": {
     "windows": [{
       "title": "Flaire",
-      "width": 900,
-      "height": 700,
-      "minWidth": 800,
-      "minHeight": 600
-    }]
+      "width": 900, "height": 700,
+      "minWidth": 800, "minHeight": 600
+    }],
+    "security": { "csp": null }
   }
 }
 ```
 
-## Capabilities (Tauri 2)
-- `core:default` — basic window and app functionality
-- `dialog:default` — native file open/save dialogs
-- `fs:default` — file system read/write access
+- `csp: null` because this is a local desktop app, not a web page
+- Port 1420 is fixed — never change it without updating `vite.config.ts`
+- No tray, no menu bar, no splash screen until a user story asks for them
 
-Permissions are declared in `src-tauri/capabilities/default.json`, not in `tauri.conf.json`.
+## Capabilities
 
-## Commands
-```bash
-npm run tauri dev           # dev mode (hot reload)
-npm run tauri build         # production build
-npm run tauri icon <file>   # generate app icons
+Declare only what the app actually uses. Current minimum:
+
+```json
+{
+  "identifier": "default",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
 ```
 
-## IPC Commands (Rust → Frontend)
-```rust
-#[tauri::command]
-fn read_file(path: String) -> Result<String, String> { ... }
+Add `dialog:default` when file open/save dialogs are implemented. Add `fs:default` when reading/writing files. Never add permissions speculatively.
 
-// In lib.rs:
-tauri::Builder::default()
-    .invoke_handler(tauri::generate_handler![read_file])
-```
+## Frontend API calls
 
-## Frontend API
+Always import from the specific API module, not a barrel:
+
 ```typescript
 import { invoke } from "@tauri-apps/api/core";
-const content = await invoke<string>("read_file", { path: "/path/to/file" });
+import { open } from "@tauri-apps/plugin-dialog";
+import { readTextFile } from "@tauri-apps/plugin-fs";
 ```
 
-## Gotchas
-- Dev server runs on port 1420 by convention
-- `TAURI_DEV_HOST` env var is set during `tauri dev`, used to distinguish Tauri from browser dev
-- Vite `server.open` should be `false` during Tauri dev (opens desktop window instead)
-- `csp: null` in config disables CSP for local development
+Wrap Tauri calls in thin functions inside `src/utils/` — never call `invoke()` directly from a component.
+
+## Dev vs production
+
+The `TAURI_DEV_HOST` env var is set only during `tauri dev`. Use it to:
+- Disable browser auto-open in Vite
+- Enable devtools in dev windows only
+- Skip TLS/security checks in dev
+
+```typescript
+const isTauri = !!process.env.TAURI_DEV_HOST;
+```
+
+## Icon
+
+32×32 RGBA PNG at `src-tauri/icons/icon.png`. Use `npm run tauri icon <source>` to generate all required sizes from a 1024×1024 source.
+
+## AI-specific rules
+
+1. Never edit `src-tauri/gen/schemas/` — those are auto-generated
+2. When adding a plugin, add its capability permission, npm package, and Rust crate in the same commit
+3. The `identifier` must be reverse-domain (e.g., `com.flaire.app`) — never change it after first release

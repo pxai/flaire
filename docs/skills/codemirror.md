@@ -1,76 +1,62 @@
-# CodeMirror 6
+# CodeMirror Standards
 
-## Role in Project
-Core text editor engine — provides Markdown editing, syntax highlighting, search, undo/redo, and line numbers.
+## Single editor instance
 
-## Packages
-| Package | Purpose |
-|---------|---------|
-| `codemirror` | Re-export of core modules |
-| `@codemirror/state` | Editor state management |
-| `@codemirror/view` | Editor DOM rendering |
-| `@codemirror/commands` | Default keybindings, history |
-| `@codemirror/lang-markdown` | Markdown syntax support |
-| `@codemirror/language` | Syntax highlighting |
-| `@codemirror/search` | Find/replace |
+The app has exactly one CodeMirror editor. The `createEditor()` factory in `src/editor/editor.ts` is the only place `EditorState` and `EditorView` are constructed. Components read content via `view.state.doc.toString()`, never by reaching into internals.
 
-## Key Files
-- `src/editor/editor.ts` — `createEditor()` factory function
+## Extension composition
 
-## Editor Setup Pattern
+Extensions go in this order inside `EditorState.create()`:
+
 ```typescript
-import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
+extensions: [
+  // 1. Core behavior
+  lineNumbers(),
+  EditorView.lineWrapping,
 
-const state = EditorState.create({
-  doc: initialContent,
-  extensions: [
-    lineNumbers(),
-    history(),
-    markdown(),
-    syntaxHighlighting(defaultHighlightStyle),
-    keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
-    EditorView.lineWrapping,
-  ],
-});
+  // 2. Language support
+  markdown(),
+  syntaxHighlighting(defaultHighlightStyle),
 
-const view = new EditorView({ state, parent: containerElement });
+  // 3. Interactions
+  history(),
+  keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+
+  // 4. App-specific listeners
+  EditorView.updateListener.of((update) => { ... }),
+]
 ```
+
+Never put app logic (onChange handlers, word count updates) inside extension definitions. Wire those via the `onChange` callback passed to `createEditor()`.
 
 ## Content API
-```typescript
-// Get content
-view.state.doc.toString()
 
-// Update content
-view.dispatch({
-  changes: { from: 0, to: view.state.doc.length, insert: "new text" }
-});
+| Operation | Code |
+|-----------|------|
+| Read all | `view.state.doc.toString()` |
+| Replace all | `view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }})` |
+| Get selection | `view.state.selection.main` |
+| Undo/redo | Built-in via `history()` extension |
 
-// Listen for changes
-EditorView.updateListener.of((update) => {
-  if (update.docChanged) {
-    const content = update.state.doc.toString();
-  }
-});
+## Markdown support
+
+Use `@codemirror/lang-markdown` only. No additional Markdown plugins (GFM tables, task lists) until a user story requires them.
+
+## Styling the editor
+
+Control editor appearance through CSS targeting `.cm-editor` and `.cm-scroller` inside `.editor-container`. Never set styles via CodeMirror theme extensions — keep styling in `src/style.css`.
+
+```css
+.editor-container .cm-editor { height: 100%; }
+.editor-container .cm-scroller { overflow: auto; }
 ```
 
-## Key Extensions
-- `lineNumbers()` — gutter line numbers
-- `history()` — undo/redo history
-- `keymap.of([])` — keyboard shortcuts
-- `EditorView.lineWrapping` — soft wrap long lines
-- `highlightSelectionMatches()` — highlight all matches
-- `markdown()` — Markdown syntax highlighting
-- `syntaxHighlighting(defaultHighlightStyle)` — theme colors
+## Testing
 
-## Testing with Mocks
-Vitest can mock all `@codemirror/*` modules. Mock `EditorView` as a class that appends `.cm-editor` to the parent element. Mock `EditorState.create()` to return a state object with the expected `doc` property.
+Mock all `@codemirror/*` imports in tests. See `testing.md` for the mock pattern.
 
-## Gotchas
-- Imports from `@codemirror/view` not `codemirror` for `EditorView`
-- The chunk size is ~500KB minified — expect Vite bundle warnings
-- Mobile support is optional (`#[cfg_attr(mobile, ...)]` in Rust)
+## AI-specific rules
+
+1. Never destructure `EditorView` internals — use the public API only
+2. When adding a feature like word count or line highlight, write it as a separate function that reads from the editor state — don't modify `createEditor()` directly
+3. The `.cm-editor` DOM element is owned by CodeMirror — never append children to it

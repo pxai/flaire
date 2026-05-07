@@ -1,45 +1,61 @@
-# TypeScript 5.x
+# TypeScript Standards
 
-## Role in Project
-Core language for all frontend logic, editor integration, and component code.
+## Compiler options
 
-## Version
-`^5.7.0`
-
-## Key Files
-- `tsconfig.json` — project-wide TS configuration
-- `src/` — all `.ts` source files
-
-## Configuration
 ```json
-{
-  "compilerOptions": {
-    "target": "ES2021",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "esModuleInterop": true,
-    "noEmit": true
-  }
-}
+{ "strict": true, "noEmit": true, "moduleResolution": "bundler" }
 ```
 
-## Patterns
-- Use `strict: true` — no implicit `any`, strict null checks, etc.
-- Prefer `interface` for object shapes, `type` for unions/primitives
-- Use `Record<string, unknown>` instead of `any` in mocks/tests
-- All imports use ES module syntax (`import`/`export`)
+`noEmit` because Vite transpiles. `bundler` because Vite resolves modules.
 
-## Commands
-```bash
-npm run typecheck          # tsc --noEmit
+## Naming
+
+| Thing | Convention | Example |
+|-------|-----------|---------|
+| Files | kebab-case | `word-count.ts` |
+| Functions | camelCase | `createEditor()` |
+| Types/interfaces | PascalCase | `EditorConfig` |
+| Constants | UPPER_SNAKE | `MAX_FILE_SIZE` |
+
+## Types
+
+Always explicit return types on exported functions. Inferred everywhere else.
+
+```typescript
+// Exported — explicit
+export function createEditor(config: EditorConfig): EditorView { ... }
+
+// Internal — inferred
+function updateWordCount(text: string) { ... }
 ```
 
-## Testing with TypeScript
-- Test files live in `src/tests/` with `.test.ts` extension
-- Mock external modules with `vi.mock()` in Vitest
-- Use `tsconfig.json` `types: ["vitest/globals"]` for global test APIs
+Never use `any`. For tests, use `unknown` or `Record<string, unknown>`.
 
-## Gotchas
-- `moduleResolution: "bundler"` required for Vite compatibility
-- `noEmit: true` because Vite handles transpilation; tsc is only for type checking
+## Imports
+
+Order imports: external packages → internal modules → side effects.
+
+```typescript
+import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { createApp } from "./components/app";
+import "./style.css";
+```
+
+## File organization
+
+```
+src/
+  components/   # DOM-rendering functions, one per file
+  editor/       # CodeMirror setup, extensions
+  utils/        # Pure functions, no DOM
+  tests/        # Mirrors src/ structure, .test.ts suffix
+  main.ts       # Entry point, calls createApp()
+```
+
+## AI-specific rules
+
+1. No JSDoc on exported functions unless the behavior is surprising
+2. No `// comment` lines in production code — let the code speak for itself
+3. No barrel files (`index.ts` re-exports) — import directly from the source file
+4. When adding a feature, put types at the top of the file, then functions, then exports

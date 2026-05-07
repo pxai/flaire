@@ -1,68 +1,55 @@
-# Playwright
+# Playwright Standards
 
-## Role in Project
-End-to-end testing framework — simulates real browser interactions against the running dev server.
+## Config
 
-## Version
-`^1.52.0`
-
-## Key Files
-- `playwright.config.ts` — test runner configuration
-- `e2e/` — end-to-end test files
-
-## Configuration
 ```typescript
-import { defineConfig } from "@playwright/test";
-
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30000,
-  retries: 0,
-  use: {
-    baseURL: "http://localhost:1420",
-  },
+  use: { baseURL: "http://localhost:1420" },
   webServer: {
     command: "npm run dev",
     url: "http://localhost:1420",
     reuseExistingServer: !process.env.CI,
-    timeout: 10000,
   },
 });
 ```
 
-## Test Pattern
+The `webServer` block is non-negotiable — tests must start the dev server themselves. No pre-start required.
+
+## Writing tests
+
+One test file per user flow. Name the file after the flow: `open-file.test.ts`, `save-file.test.ts`.
+
 ```typescript
 import { test, expect } from "@playwright/test";
 
-test("app loads and shows editor", async ({ page }) => {
+test("opens a .md file and displays content", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#app")).toBeVisible();
-  await expect(page.locator(".cm-editor")).toBeVisible();
 });
 ```
 
-## WebServer Auto-Start
-- `webServer.command` starts `npm run dev` before tests
-- `webServer.url` waits for the server to be ready
-- `reuseExistingServer: !process.env.CI` — reuses running server locally, fresh in CI
+## Selectors
 
-## Commands
-```bash
-npm run test:e2e                 # playwright test
-npx playwright install chromium  # install browsers (first time)
-npx playwright test --ui         # interactive UI mode
-```
+Prefer, in order:
+1. `#id` (`#app`, `#word-count`)
+2. `.cm-editor`, `.cm-scroller` (CodeMirror-owned)
+3. `[data-testid="..."]` for everything else
 
-## CI Setup
+Never use: text content selectors, `:nth-child()`, deeply chained CSS paths.
+
+## CI
+
 ```yaml
 - run: npx playwright install --with-deps chromium
 - run: npm run test:e2e
 ```
 
-`--with-deps` installs system deps required by Chromium on Linux (needed in CI).
+`--with-deps` installs OS libraries needed by Chromium on Linux runners.
 
-## Gotchas
-- Playwright browsers must be installed separately (`npx playwright install`)
-- macOS: `chrome-headless-shell` path varies by architecture
-- The `webServer` config handles starting/stopping the dev server automatically
-- Tests use `page.goto("/")` with `baseURL` from config — no hardcoded URLs
+## AI-specific rules
+
+1. Every new user-facing feature gets an E2E test
+2. If a selector breaks after a refactor, add `data-testid` — don't chain more CSS classes
+3. Never call `page.waitForTimeout()` — use `expect(...).toBeVisible()` instead

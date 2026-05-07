@@ -1,19 +1,8 @@
-# Vitest
+# Testing Standards (Vitest)
 
-## Role in Project
-Unit and integration testing framework for the frontend — tests utility functions, editor logic, and components.
+## Config
 
-## Version
-`^3.0.0`
-
-## Key Files
-- `vitest.config.ts` — test configuration
-- `src/tests/` — all test files
-
-## Configuration
 ```typescript
-import { defineConfig } from "vitest/config";
-
 export default defineConfig({
   test: {
     environment: "jsdom",
@@ -23,51 +12,51 @@ export default defineConfig({
 });
 ```
 
-## Patterns
-```typescript
-import { describe, it, expect, vi } from "vitest";
+`globals: true` avoids importing `describe`/`it`/`expect` in every file. `jsdom` provides DOM APIs for component tests.
 
-// Unit test
-describe("countWords", () => {
-  it("returns 0 for empty string", () => {
-    expect(countWords("")).toBe(0);
-  });
-});
+## Unit tests
 
-// Mock external modules
-vi.mock("@codemirror/view", () => ({
-  EditorView: MockEditorView,
-  keymap: { of: () => [] },
-}));
-```
-
-## Key Features
-- **`globals: true`** — `describe`, `it`, `expect` available without imports
-- **`environment: "jsdom"`** — DOM APIs available in tests
-- **`vi.mock()`** — hoisted module mocks (no top-level variables inside factory)
-- **`vi.fn()`** — mock function for callbacks
-
-## Mocking Gotcha
-`vi.mock()` calls are hoisted to the top of the file. Any variables referenced in the factory must be defined inside the factory function or use `vi.hoisted()`:
+Test pure functions in `src/utils/`. Three cases minimum: empty input, typical input, edge case.
 
 ```typescript
-// WRONG — ReferenceError
-const MyMock = class { ... };
-vi.mock("module", () => ({ default: MyMock }));
-
-// RIGHT — define inside factory
-vi.mock("module", () => {
-  class MyMock { ... }
-  return { default: MyMock };
+it("counts words in a sentence", () => {
+  expect(countWords("hello world")).toBe(2);
 });
 ```
 
-## Commands
-```bash
-npm test                   # vitest run (single pass)
-npm run test:watch         # vitest (watch mode)
+## Integration tests (CodeMirror mocks)
+
+Mock all `@codemirror/*` modules. The mock class must be defined inside the `vi.mock()` factory (hoisting requirement).
+
+```typescript
+vi.mock("@codemirror/view", () => {
+  class MockEditorView {
+    dom: HTMLElement;
+    constructor(config: { parent: HTMLElement }) {
+      this.dom = document.createElement("div");
+      this.dom.className = "cm-editor";
+      config.parent.appendChild(this.dom);
+    }
+    destroy() { this.dom.remove(); }
+    static lineWrapping = [];
+    static updateListener = { of: () => [] };
+  }
+  return {
+    EditorView: MockEditorView,
+    keymap: { of: () => [] },
+    lineNumbers: () => [],
+  };
+});
 ```
 
-## To Be Added
-- `@vitest/coverage-v8` for coverage reports
-- `@testing-library/dom` for component testing
+Three rules for mocks:
+1. Append `.cm-editor` to parent (verifiable render occurred)
+2. `destroy()` removes the DOM node (cleanup works)
+3. Class defined inside factory (Vitest hoists `vi.mock` calls)
+
+## AI-specific rules
+
+1. `src/utils/wordcount.ts` → `src/tests/utils.test.ts` — one test file per source file
+2. Mock CodeMirror, never instantiate real CodeMirror in Vitest
+3. No snapshot tests
+4. Tests run in `jsdom`, not `node` — DOM APIs are available

@@ -1,15 +1,11 @@
-# CSS
-
-## Role in Project
-Styling for the entire frontend — editor chrome, toolbar, theming, and layout.
-
-## Key Files
-- `src/style.css` — global styles and CSS custom properties
+# CSS Standards
 
 ## Architecture
-Plain CSS (no preprocessors, no CSS-in-JS, no utility frameworks). All styles live in a single `src/style.css` imported by the TypeScript entry point.
 
-## CSS Custom Properties (Design Tokens)
+Single file: `src/style.css`. No preprocessors, no CSS modules, no utility classes. CSS custom properties handle theming; cascade handles layout.
+
+## Custom properties (theming)
+
 ```css
 :root {
   --bg-color: #ffffff;
@@ -17,74 +13,61 @@ Plain CSS (no preprocessors, no CSS-in-JS, no utility frameworks). All styles li
   --toolbar-bg: #f5f5f5;
   --toolbar-border: #e0e0e0;
   --font-family: system-ui, -apple-system, sans-serif;
-  --editor-font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
+  --editor-font-family: "SF Mono", "Fira Code", monospace;
   --editor-font-size: 14px;
 }
-```
 
-## Dark Mode
-```css
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg-color: #1e1e1e;
-    --text-color: #d4d4d4;
-    --toolbar-bg: #252526;
-    --toolbar-border: #3e3e3e;
-  }
+  :root { /* override colors, never fonts */ }
 }
 ```
-Dark mode follows the OS preference via `prefers-color-scheme`. A manual toggle can be added later by switching CSS classes.
+
+Rules for custom properties:
+1. Prefix with the element or role: `--toolbar-`, `--editor-`, `--app-`
+2. Never define a property without both light and dark values
+3. Colors only. No custom properties for layout values (margin, padding)
 
 ## Layout
+
+Full-viewport vertical flex layout:
+
 ```css
-#app {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-}
-
-.toolbar {
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--toolbar-border);
-}
-
-.editor-container {
-  flex: 1;
-  overflow: auto;
-}
+#app { display: flex; flex-direction: column; height: 100vh; }
+.toolbar { flex-shrink: 0; }
+.editor-container { flex: 1; overflow: auto; }
 ```
 
-## CodeMirror Integration
+This gives the toolbar a fixed height and the editor all remaining space. Never use `calc()` for layout — flexbox handles it.
+
+## CodeMirror integration
+
 ```css
-.editor-container .cm-editor {
-  height: 100%;
-}
-
-.editor-container .cm-editor .cm-scroller {
-  overflow: auto;
-}
+.editor-container .cm-editor { height: 100%; }
+.editor-container .cm-scroller { overflow: auto; }
 ```
-CodeMirror's `.cm-editor` and `.cm-scroller` must expand to fill the container for a full-height editing experience.
 
-## Toolbar Styling
+These two rules are load-bearing. Without them, the editor collapses to 0 height. Never remove them.
+
+## Naming
+
+Class names in kebab-case, scoped by component:
+
 ```css
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-}
-
-.toolbar .word-count {
-  margin-left: auto;
-  font-size: 12px;
-  color: #888;
-}
+.toolbar { }
+.toolbar button { }
+.word-count { }
+.editor-container { }
 ```
-The word count is pushed to the right with `margin-left: auto`.
 
-## Conventions
-- No class name conventions (BEM, SMACSS) required — simple selectors are sufficient
-- Use CSS custom properties for colors and fonts (no hardcoded values)
-- `box-sizing: border-box` is applied globally
-- Minimal selectors, no unnecessary nesting
+No BEM. No nested selectors deeper than 2 levels. No ID selectors except `#app`.
+
+## Responsive and dark mode
+
+Dark mode uses `prefers-color-scheme: dark`. A manual toggle (when added) should toggle a class on `<html>` and duplicate the dark block as `html.dark :root { ... }`.
+
+## AI-specific rules
+
+1. All new CSS goes in `src/style.css` — no per-component stylesheets
+2. Never use `!important`
+3. Never set `height: 100vh` on anything except `#app`
+4. Custom properties must have both light and dark definitions committed in the same PR
