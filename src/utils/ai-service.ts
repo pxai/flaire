@@ -1,4 +1,4 @@
-export type AiTool = "grammar" | "show-dont-tell" | "character" | "conflict" | "engagement";
+export type AiTool = "story" | "character" | "immersion" | "dialogue" | "pacing" | "style" | "grammar";
 
 export type AiResult = { ok: true; feedback: string } | { ok: false; error: string };
 
@@ -14,11 +14,19 @@ export async function queryAiTool(
 
   const wordCount = content.trim().split(/\s+/).length;
   const responses: Record<AiTool, string> = {
-    grammar: `Grammar analysis (${wordCount} words):\n\n• Check subject-verb agreement in long sentences\n• Review punctuation consistency\n• Consider active voice for stronger prose`,
-    "show-dont-tell": `Show Don't Tell analysis (${wordCount} words):\n\n• Look for abstract adjectives that could be replaced with sensory details\n• Identify "telling" phrases like "he was angry" → show physical cues\n• Add concrete imagery to describe emotions`,
-    character: `Character Development analysis (${wordCount} words):\n\n• Define each character's motivation more clearly\n• Show character growth through actions, not exposition\n• Add internal conflict to deepen characterization`,
-    conflict: `Conflict Development analysis (${wordCount} words):\n\n• Ensure the central conflict is introduced early\n• Raise stakes progressively through the middle\n• Add subplots that challenge different aspects of the protagonist`,
-    engagement: `Engagement analysis (${wordCount} words):\n\n• Vary sentence length for rhythm\n• Use questions or cliffhangers at chapter ends\n• Add sensory details to immerse the reader`,
+    story: `Story analysis (${wordCount} words):\n\n• Stakes: Are the consequences of failure clear and meaningful?\n• Tension: Does each scene escalate or release pressure intentionally?\n• Purpose: Does every scene advance character, plot, or theme?\n• Progression: Do events build logically toward the climax?`,
+
+    character: `Character analysis (${wordCount} words):\n\n• Desire: What does each character want, and why now?\n• Conflict: What internal and external forces oppose them?\n• Change: How do characters evolve across the arc?\n• Emotion: Are emotional beats shown through action and reaction?`,
+
+    immersion: `Immersion analysis (${wordCount} words):\n\n• Show vs Tell: Replace abstract descriptions with sensory evidence\n• Sensory Detail: Engage sight, sound, smell, touch, and taste\n• Dramatization: Convert summary into scene with action and dialogue`,
+
+    dialogue: `Dialogue analysis (${wordCount} words):\n\n• Voice: Does each character have a distinct speech pattern?\n• Subtext: What is unsaid but implied beneath the words?\n• Conflict: Does dialogue reveal tension between characters?`,
+
+    pacing: `Pacing analysis (${wordCount} words):\n\n• Rhythm: Vary sentence and paragraph length for flow\n• Hooks: Do chapter and scene openings grab attention?\n• Momentum: Does each scene drive the reader forward?`,
+
+    style: `Style analysis (${wordCount} words):\n\n• Clarity: Remove jargon, clichés, and vague language\n• Concision: Cut redundant words and tighten phrasing\n• Voice: Is the narrative voice consistent and distinctive?\n• Readability: Ensure sentence variety and clear structure`,
+
+    grammar: `Grammar analysis (${wordCount} words):\n\n• Polish: Check spelling, punctuation, and subject-verb agreement\n• Consistency: Verify tense, point of view, and formatting\n• Correctness: Flag misplaced modifiers and common errors`,
   };
 
   return { ok: true, feedback: responses[tool] };

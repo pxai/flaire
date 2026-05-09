@@ -1,15 +1,17 @@
 import { onChange } from "../state/ai-sidebar";
 import { queryAiTool, AiTool } from "../utils/ai-service";
-import { grammarIcon, showDontTellIcon, characterIcon, conflictIcon, engagementIcon, refreshIcons } from "../utils/icons";
+import { storyIcon, characterIcon, immersionIcon, dialogueIcon, pacingIcon, styleIcon, grammarIcon, refreshIcons } from "../utils/icons";
 
 let getEditorContent: (() => string) | null = null;
 
 const TOOLS: { id: AiTool; label: string; icon: () => string }[] = [
-  { id: "grammar", label: "Grammar Check", icon: grammarIcon },
-  { id: "show-dont-tell", label: "Show Don't Tell", icon: showDontTellIcon },
-  { id: "character", label: "Character Development", icon: characterIcon },
-  { id: "conflict", label: "Conflict Development", icon: conflictIcon },
-  { id: "engagement", label: "Engagement", icon: engagementIcon },
+  { id: "story", label: "Story", icon: storyIcon },
+  { id: "character", label: "Character", icon: characterIcon },
+  { id: "immersion", label: "Immersion", icon: immersionIcon },
+  { id: "dialogue", label: "Dialogue", icon: dialogueIcon },
+  { id: "pacing", label: "Pacing", icon: pacingIcon },
+  { id: "style", label: "Style", icon: styleIcon },
+  { id: "grammar", label: "Grammar", icon: grammarIcon },
 ];
 
 export function renderAiSidebar(
@@ -44,11 +46,9 @@ function refresh(container: HTMLElement): void {
       const content = getEditorContent();
       const resultsEl = container.querySelector("#ai-results") as HTMLElement;
 
-      // Show loading
       const toolLabel = TOOLS.find(t => t.id === tool)?.label || tool;
       resultsEl.innerHTML = `<div class="ai-loading">Analyzing with ${escapeHtml(toolLabel)}...</div>`;
 
-      // Highlight active tool
       container.querySelectorAll(".ai-tool-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
 

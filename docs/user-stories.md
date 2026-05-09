@@ -60,6 +60,7 @@ Add a sidebar that shows the content of the current directory, allowing me to qu
 As a developer
 I want to create a GitHub page for the project
 So that I can share the project with others and have a public repository for contributions.
+With gitHub action generate release packages for Windows, Mac, and Linux and publish them to the GitHub page, so that users can easily download and try the app without needing to build it from source.
 Offer dowloadable packages for users who want to try the app without building from source: windows, Mac and linux
 **Acceptance Criteria**
 - GitHub repository created with appropriate README and documentation
@@ -155,4 +156,40 @@ the sidebar
 - AI tools provide actionable feedback that can be easily applied to the document
 - Pass all unit, integration, and E2E tests for AI tooling sidebar functionality and API
 integration.
+- Do not stop until all tests are passing.
+
+### US-011 Improve AI Tooling sidebar with
+As a user
+I want the following buttons on the AI tooling sidebar:
+1. Story: stakes, tension, purpose, progression
+2. Character: desire, conflict, change, emotion
+3. Immersion:  show vs tell, sensory detail, dramatization
+4. Dialogue: voice, subtext, conflict
+5. Pacing: rhythm, hooks, momentum
+6. Style: clarity, concision, voice, readability
+7. Grammar: polish, consistency, correctness
+The actual AI functionality can be implemented in future user stories.
+Acceptance Criteria
+- AI Tooling sidebar is updated with new buttons for Story, Character, Immersion, Dialogue, Pacing, Style, and Grammar
+- Each button sends a query to the AI API with the current document content and displays results in the sidebar
+- Sidebar remains collapsible to maximize editing space
+- AI tools continue to provide actionable feedback that can be easily applied to the document
+- Pass all unit, integration, and E2E tests for updated AI tooling sidebar functionality and API integration.
+- Do not stop until all tests are passing.
+
+### US-012: Add Open Folder option to File menu
+As a user
+I want to be able to open an entire folder from the File menu, so that I can easily access and edit multiple files within that folder. When I open a folder, the sidebar should display the folder structure, allowing me to navigate between files and subfolders. I should be able to open files from the sidebar and have them open in new tabs in the editor. The app should remember the last opened folder and automatically load it on startup for quick access to my work. Also change the emojis for files and folders in the sidebar to icons as we already have in other parts of the app. Also, I would like to be able to open the app indicating a specific file or folder from the command line, so that I can quickly jump into editing without having to navigate through the UI.
+**Acceptance Criteria**
+- Open Folder option is added to the File menu
+- Sidebar displays folder structure when a folder is opened
+- Can navigate between files and subfolders in the sidebar
+- Files opened from the sidebar open in new tabs in the editor
+- Files and dirs can be renamed
+- Files and dirs can be deleted
+- Files and dirs can be moved
+- App remembers the last opened folder and loads it on startup
+- Can open the app with a specific file or folder from the command line
+- Pass all unit, integration, and E2E tests for folder opening, sidebar navigation,
+and command line file/folder opening functionality.
 - Do not stop until all tests are passing.
