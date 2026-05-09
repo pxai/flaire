@@ -182,6 +182,11 @@ html, body {
 
 .tab-title { overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 
+.editor-container.read-only .cm-editor .cm-content {
+  opacity: 0.85;
+  cursor: default;
+}
+
 .tab-close {
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 import { createEditor, type EditorConfig } from "../editor/editor";
-import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers } from "../editor/editor-commands";
+import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers, setReadOnly } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
 import { openFileDialog, openFolderDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
 import {
@@ -23,6 +23,7 @@ import { renderMenuBar, refreshMenuBar } from "./menu-bar";
 import { renderAiSidebar } from "./ai-sidebar";
 import { openSettingsModal } from "./settings-modal";
 import { listen } from "@tauri-apps/api/event";
+import { AI_PROMPTS } from "../data/ai-prompts";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -63,6 +64,7 @@ function syncTabContent(): void {
 function loadTabIntoEditor(tab: Tab): void {
   if (!editorView) return;
   setEditorContent(editorView, tab.editorContent);
+  setReadOnly(editorView, tab.readOnly);
   updateWordCount(tab.editorContent);
 }
 
@@ -195,6 +197,9 @@ export function createApp(root: HTMLElement): void {
       case "save-as": handleSaveAs(); break;
       case "open-recent":
         if (payload) handleOpenRecent(payload);
+        break;
+      case "open-prompt":
+        if (payload) handleOpenPrompt(payload);
         break;
       case "quit":
         handleQuit();
@@ -420,6 +425,20 @@ async function handleOpenRecent(path: string): Promise<void> {
   updateWordCount(getEditorContent(editorView));
 
   if (menuBarEl) refreshMenuBar(menuBarEl);
+}
+
+function handleOpenPrompt(name: string): void {
+  if (!editorView) return;
+
+  const prompt = AI_PROMPTS.find(p => p.name === name);
+  if (!prompt) return;
+
+  syncTabContent();
+  const newId = createTab(null, prompt.content, true);
+  setTabEditorContent(newId, prompt.content);
+  loadTabIntoEditor(getActiveTab()!);
+  refreshTabBar();
+  clearStatus();
 }
 
 function handleQuit(): void {

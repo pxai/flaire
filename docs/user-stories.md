@@ -193,3 +193,17 @@ I want to be able to open an entire folder from the File menu, so that I can eas
 - Pass all unit, integration, and E2E tests for folder opening, sidebar navigation,
 and command line file/folder opening functionality.
 - Do not stop until all tests are passing.
+
+### US-013: Add files with prompts for AI tools.
+The APP should contain some preloaded files with prompts for the AI tools, so that users can quickly get started and see how the AI features work. These files should be accessible from the File menu under a new submenu called "AI Prompts".
+The files will be: AGENT_EDITOR.md, STORY.md, CHARACTER.md, IMMERSION.md, DIALOGUE.md, PACING.md, STYLE.md, GRAMMAR.md. Each file will contain specific prompts related to its topic that users can use to test the AI tools and see how they can enhance their writing. The files should be read-only to prevent accidental modifications, but users should be able to copy content from them to use in their own documents.
+Get these files from the current docs/flaire directory.
+We should store these files in a specific general config folder that is not meant to be edited by users, and make sure they are included in the app package when building for distribution.
+**Acceptance Criteria**
+- Preloaded AI prompt files are added to the app package in a config folder
+- AI Prompts submenu is added to the File menu
+- Each prompt file is accessible from the AI Prompts submenu
+- Prompt files are read-only but allow content to be copied
+- Pass all unit, integration, and E2E tests for AI prompt file accessibility and read
+-only functionality.
+- Do not stop until all tests are passing.
