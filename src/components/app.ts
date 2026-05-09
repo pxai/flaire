@@ -1,11 +1,12 @@
 import { createEditor, type EditorConfig } from "../editor/editor";
 import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
-import { openFileDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
+import { openFileDialog, openFolderDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
 import {
   createTab,
   getActiveTab,
   getTabs,
+  switchTab,
   updateSavedContent,
   setTabFilePath,
   setTabEditorContent,
@@ -15,12 +16,13 @@ import {
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
-import { isSidebarOpen, toggleSidebar, navigateTo } from "../state/sidebar";
+import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder } from "../state/sidebar";
 import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
 import { renderAiSidebar } from "./ai-sidebar";
 import { openSettingsModal } from "./settings-modal";
+import { listen } from "@tauri-apps/api/event";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -68,10 +70,12 @@ export function createApp(root: HTMLElement): void {
   appRoot = root;
   root.innerHTML = `
     <div class="menu-bar" id="menu-bar"></div>
-    <div class="tab-bar" id="tab-bar"></div>
     <div class="main-layout">
       <div class="sidebar collapsed" id="sidebar"></div>
-      <div class="editor-container" id="editor-container"></div>
+      <div class="main-content">
+        <div class="tab-bar" id="tab-bar"></div>
+        <div class="editor-container" id="editor-container"></div>
+      </div>
       <div class="ai-sidebar collapsed" id="ai-sidebar"></div>
     </div>
     <div class="status-bar">
@@ -153,7 +157,31 @@ export function createApp(root: HTMLElement): void {
     },
   );
 
-  renderSidebar(sidebarEl);
+  renderSidebar(sidebarEl, (path: string) => {
+    if (!editorView) return;
+
+    // Check if this file is already open in a tab
+    const existing = getTabs().find(t => t.filePath === path);
+    if (existing) {
+      syncTabContent();
+      switchTab(existing.id);
+      loadTabIntoEditor(existing);
+      refreshTabBar();
+      return;
+    }
+
+    loadFile(path).then(result => {
+      if (result.ok) {
+        syncTabContent();
+        const newId = createTab(result.path, result.content);
+        setTabFilePath(newId, result.path);
+        loadTabIntoEditor(getActiveTab()!);
+        refreshTabBar();
+        clearStatus();
+        addRecentFile(result.path);
+      }
+    });
+  });
 
   renderAiSidebar(aiSidebarEl, () => editorView ? getEditorContent(editorView) : "");
 
@@ -162,6 +190,7 @@ export function createApp(root: HTMLElement): void {
     switch (action) {
       case "new": handleNew(); break;
       case "open": handleOpen(); break;
+      case "open-folder": handleOpenFolder(); break;
       case "save": handleSave(); break;
       case "save-as": handleSaveAs(); break;
       case "open-recent":
@@ -207,7 +236,49 @@ export function createApp(root: HTMLElement): void {
   });
 
   document.addEventListener("keydown", handleKeyboard);
+
+  // Auto-load last opened folder on startup
+  loadLastFolder().then(loaded => {
+    if (loaded && appRoot) {
+      toggleSidebar();
+      const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
+      if (sidebarEl) sidebarEl.classList.remove("collapsed");
+    }
+  });
+
+  // Listen for CLI file/folder open
+  listen<string>("cli-open", (event) => {
+    const path = event.payload;
+    if (!path) return;
+
+    // Check if path is a file or folder by extension
+    const ext = path.split(".").pop()?.toLowerCase();
+    if (ext && OPENABLE_EXTENSIONS.includes(ext)) {
+      // Open as file
+      loadFile(path).then(result => {
+        if (result.ok && editorView) {
+          syncTabContent();
+          const newId = createTab(result.path, result.content);
+          setTabFilePath(newId, result.path);
+          loadTabIntoEditor(getActiveTab()!);
+          refreshTabBar();
+          const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
+          navigateTo(parentDir);
+        }
+      });
+    } else {
+      // Open as folder
+      navigateTo(path);
+      if (!isSidebarOpen() && appRoot) {
+        toggleSidebar();
+        const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
+        if (sidebarEl) sidebarEl.classList.remove("collapsed");
+      }
+    }
+  });
 }
+
+const OPENABLE_EXTENSIONS = ["txt", "md"];
 
 async function handleNew(): Promise<void> {
   if (!editorView) return;
@@ -243,6 +314,18 @@ async function handleOpen(): Promise<void> {
   // Show sidebar with the file's parent directory
   const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
   navigateTo(parentDir);
+  if (!isSidebarOpen() && appRoot) {
+    toggleSidebar();
+    const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
+    if (sidebarEl) sidebarEl.classList.remove("collapsed");
+  }
+}
+
+async function handleOpenFolder(): Promise<void> {
+  const path = await openFolderDialog();
+  if (!path) return;
+
+  navigateTo(path);
   if (!isSidebarOpen() && appRoot) {
     toggleSidebar();
     const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;

@@ -22,11 +22,31 @@ export function getEntries(): DirEntry[] {
   return entries;
 }
 
+const LAST_FOLDER_KEY = "flaire-last-folder";
+
+export function getLastFolder(): string | null {
+  return localStorage.getItem(LAST_FOLDER_KEY);
+}
+
+export function setLastFolder(path: string): void {
+  localStorage.setItem(LAST_FOLDER_KEY, path);
+}
+
+export async function loadLastFolder(): Promise<boolean> {
+  const last = getLastFolder();
+  if (last) {
+    await navigateTo(last);
+    return true;
+  }
+  return false;
+}
+
 export async function navigateTo(dirPath: string): Promise<void> {
   const result = await listDirectory(dirPath);
   if (result.ok) {
     currentDir = dirPath;
     entries = result.entries;
+    setLastFolder(dirPath);
     notify();
   }
 }

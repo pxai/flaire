@@ -1,10 +1,11 @@
-import { createIcons, Bot, PenLine, BookOpen, UserRound, Sparkles, MessageCircle, Gauge, Palette, Menu } from "lucide";
+import { createIcons, Bot, PenLine, BookOpen, UserRound, Sparkles, MessageCircle, Gauge, Palette, Menu, Folder, FileText, File, FolderUp, FilePlus, FolderPlus } from "lucide";
 
 export function refreshIcons(): void {
   createIcons({
     icons: {
       Bot, PenLine, BookOpen, UserRound, Sparkles,
       MessageCircle, Gauge, Palette, Menu,
+      Folder, FileText, File, FolderUp, FilePlus, FolderPlus,
     },
   });
 }

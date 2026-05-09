@@ -204,6 +204,14 @@ html, body {
 /* ── Sidebar ── */
 .main-layout { display: flex; flex: 1; overflow: hidden; }
 
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
 .sidebar {
   width: 220px;
   min-width: 220px;
@@ -271,6 +279,8 @@ html, body {
 .sidebar-file-disabled { opacity: 0.4; cursor: default; }
 
 .sidebar-icon { font-size: 13px; flex-shrink: 0; }
+.sidebar-icon-svg { width: 14px; height: 14px; stroke: currentColor; display: inline-flex; align-items: center; }
+.sidebar-icon-svg svg { width: 14px; height: 14px; stroke: currentColor; flex-shrink: 0; }
 .sidebar-name { overflow: hidden; text-overflow: ellipsis; }
 
 .sidebar-delete {
