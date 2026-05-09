@@ -1,4 +1,17 @@
 use tauri::Emitter;
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct InitFlairePayload {
+    base_dir: String,
+    prompts: Vec<Prompt>,
+}
+
+#[derive(Deserialize)]
+struct Prompt {
+    name: String,
+    content: String,
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -17,6 +30,23 @@ pub fn run() {
             }
             Ok(())
         })
+        .invoke_handler(tauri::generate_handler![init_flaire_folder])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[tauri::command]
+fn init_flaire_folder(payload: InitFlairePayload) -> Result<(), String> {
+    let base_dir = payload.base_dir.trim_end_matches('/');
+    let flaire_dir = format!("{}/.flaire", base_dir);
+
+    std::fs::create_dir_all(&flaire_dir).map_err(|e| format!("Could not create .flaire: {}", e))?;
+
+    for prompt in &payload.prompts {
+        let file_path = format!("{}/{}.md", flaire_dir, prompt.name);
+        std::fs::write(&file_path, &prompt.content)
+            .map_err(|e| format!("Could not write {}: {}", prompt.name, e))?;
+    }
+
+    Ok(())
 }

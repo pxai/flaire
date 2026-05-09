@@ -105,15 +105,23 @@ vi.mock("@tauri-apps/api/event", () => ({
 import { createApp } from "../components/app";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
+import { getTabs, closeTab, createTab } from "../state/tabs";
 
 describe("App — Open File", () => {
   let root: HTMLElement;
+
+  function clearTabs(): void {
+    const all = getTabs();
+    for (const t of [...all]) closeTab(t.id);
+  }
 
   beforeEach(() => {
     root = document.createElement("div");
     root.id = "app";
     document.body.appendChild(root);
     vi.clearAllMocks();
+    clearTabs();
+    createTab(null, "");
   });
 
   afterEach(() => {

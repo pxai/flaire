@@ -370,6 +370,8 @@ html, body {
 
 .ai-tool-btn:hover { background: var(--toolbar-bg); }
 .ai-tool-btn.active { border-color: #4a90d9; background: rgba(74, 144, 217, 0.1); }
+.ai-tool-btn.disabled { opacity: 0.4; cursor: default; }
+.ai-tool-btn.disabled:hover { background: var(--bg-color); }
 .ai-tool-icon { display: inline-flex; align-items: center; vertical-align: middle; margin-right: 4px; }
 .ai-tool-icon svg { stroke: currentColor; flex-shrink: 0; }
 
@@ -384,6 +386,83 @@ html, body {
 .ai-loading { opacity: 0.6; }
 .ai-error { color: #e74c3c; }
 .ai-feedback { white-space: pre-wrap; }
+
+.ai-init-btn {
+  margin: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 4px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  font-family: var(--font-family);
+}
+
+.ai-init-btn:hover { background: var(--toolbar-bg); }
+
+.ai-init-btn:disabled { opacity: 0.5; cursor: default; }
+
+.ai-tool-desc { margin-bottom: 8px; color: var(--text-color); opacity: 0.8; }
+
+.ai-start-btn {
+  margin-top: 8px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 4px;
+  background: #4a90d9;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--font-family);
+}
+
+.ai-start-btn:hover { background: #3a7bc8; }
+
+/* Welcome screen */
+.welcome-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  opacity: 0.7;
+}
+
+.welcome-screen h2 {
+  font-size: 24px;
+  font-weight: 300;
+}
+
+.welcome-screen p {
+  font-size: 14px;
+  max-width: 400px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.welcome-screen .welcome-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.welcome-screen .welcome-actions button {
+  padding: 8px 20px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 14px;
+  font-family: var(--font-family);
+}
+
+.welcome-screen .welcome-actions button:hover {
+  background: var(--toolbar-bg);
+}
 
 /* ── Status bar ── */
 .status-bar {
