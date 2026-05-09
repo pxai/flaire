@@ -207,3 +207,39 @@ We should store these files in a specific general config folder that is not mean
 - Pass all unit, integration, and E2E tests for AI prompt file accessibility and read
 -only functionality.
 - Do not stop until all tests are passing.
+
+### US-014: Init functionality for AI tools
+As a user
+when you open the editor, if no directory is opened it should show a welcome screen with options to open a file or folder, and the AI Tooling sidebar should be disabled. Once I open a directory, the welcome screen should disappear, and the AI Tooling sidebar should become active with an "Init" button for each AI tool.
+When the init button is clicked it should generate a folder called .flaire in the root of the opened directory, and inside that folder it should copy 7 files: AGENT_EDITOR.md, STORY.md, CHARACTER.md, IMMERSION.md, DIALOGUE.md, PACING.md, STYLE.md, GRAMMAR.md from the config folder. Also, the user should indicate in what folder reside the files of the book and file extensions (checkboxes for .txt, .md, etc).
+Once the folders of the book and the AI files are set up, the AI tools should be enabled and the init file should be disabled. The Init file should be enabled again if the .flaire directory is missing. Each time you click on the AI tools buttons, it should show a shor description of purpose and a START button. Dont go further. The actual AI functionality can be implemented in future user stories.
+**Acceptance Criteria**
+- Welcome screen is shown when no directory is opened
+- AI Tooling sidebar is disabled when no directory is opened
+- Welcome screen disappears when a directory is opened
+- AI Tooling sidebar becomes active with "Init" button for each AI tool when a directory
+is opened
+- Clicking "Init" generates a .flaire folder in the root of the opened directory
+- The 7 AI prompt files are copied into the .flaire folder from the config
+- User can indicate the folder where the book files reside and file extensions.
+- AI tools are enabled and "Init" button is disabled after initialization
+- "Init" button is enabled again if the .flaire directory is missing
+- Each AI tool button shows a short description and a START button when clicked
+- Pass all unit, integration, and E2E tests for AI tool initialization functionality and file
+management.
+- Do not stop until all tests are passing.
+
+### US-015 Themes
+As a user
+Inside view there should be an option called themes. When I click on it it should open a TAB with the options to set a new theme. Each theme should have a name, a preview, and a select button. When I click on the select button it should apply the theme to the entire app. The themes should be stored in a specific folder in the config directory, and users should be able to add their own themes by adding new files to that folder. Each theme file should contain the necessary information to apply the theme, such as colors, fonts, and other styling options. The app should automatically load all themes from the config folder and display them in the themes tab.
+**Acceptance Criteria**
+- Themes option is added to the View menu
+- Clicking on Themes opens a new tab with theme options
+- Each theme has a name, preview, and select button
+- Clicking the select button applies the theme to the entire app
+- Themes are stored in a specific folder in the config directory
+- Users can add their own themes by adding files to the config folder
+- App automatically loads themes from the config folder and displays them in the themes tab
+- Pass all unit, integration, and E2E tests for theme management and application functionality.
+- Do not stop until all tests are passing.
+

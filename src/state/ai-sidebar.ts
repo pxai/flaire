@@ -1,4 +1,7 @@
+export type InitState = "disabled" | "init" | "active";
+
 let isOpen: boolean = false;
+let initState: InitState = "disabled";
 let listeners: Array<() => void> = [];
 
 export function isAiSidebarOpen(): boolean {
@@ -7,6 +10,15 @@ export function isAiSidebarOpen(): boolean {
 
 export function toggleAiSidebar(): void {
   isOpen = !isOpen;
+  notify();
+}
+
+export function getInitState(): InitState {
+  return initState;
+}
+
+export function setInitState(state: InitState): void {
+  initState = state;
   notify();
 }
 

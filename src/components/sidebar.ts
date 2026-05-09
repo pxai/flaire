@@ -43,7 +43,7 @@ function renderEntries(): string {
            data-name="${escapeAttr(entry.name)}">
         <span class="sidebar-icon">${icon}</span>
         <span class="sidebar-name">${escapeHtml(entry.name)}</span>
-        ${!entry.isDirectory ? `<button class="sidebar-action sidebar-delete" title="Delete">×</button>` : ""}
+        ${`<button class="sidebar-action sidebar-delete" title="Delete">×</button>`}
       </div>`;
   }
 
@@ -95,7 +95,7 @@ export function renderSidebar(
 
       el.addEventListener("click", (e) => {
         const target = e.target as HTMLElement;
-        if (target.classList.contains("sidebar-delete")) {
+        if (target.closest(".sidebar-delete")) {
           e.stopPropagation();
           handleDelete(path, name);
           return;

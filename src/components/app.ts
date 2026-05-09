@@ -13,17 +13,19 @@ import {
   isTabDirty,
   hasAnyTab,
   Tab,
+  onChange as onTabsChange,
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
-import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder } from "../state/sidebar";
-import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
+import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir } from "../state/sidebar";
+import { isAiSidebarOpen, toggleAiSidebar, setInitState, getInitState } from "../state/ai-sidebar";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
 import { renderAiSidebar } from "./ai-sidebar";
 import { openSettingsModal } from "./settings-modal";
 import { listen } from "@tauri-apps/api/event";
 import { AI_PROMPTS } from "../data/ai-prompts";
+import { initFlaireFolder } from "../utils/init-service";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -76,6 +78,14 @@ export function createApp(root: HTMLElement): void {
       <div class="sidebar collapsed" id="sidebar"></div>
       <div class="main-content">
         <div class="tab-bar" id="tab-bar"></div>
+        <div class="welcome-screen" id="welcome-screen">
+          <h2>Welcome to Flaire</h2>
+          <p>Open a folder to get started with AI-powered writing tools.</p>
+          <div class="welcome-actions">
+            <button id="welcome-open-file">Open File</button>
+            <button id="welcome-open-folder">Open Folder</button>
+          </div>
+        </div>
         <div class="editor-container" id="editor-container"></div>
       </div>
       <div class="ai-sidebar collapsed" id="ai-sidebar"></div>
@@ -106,11 +116,6 @@ export function createApp(root: HTMLElement): void {
 
   editorView = createEditor(config);
 
-  if (!hasAnyTab()) {
-    createTab(null, "# Welcome to Flaire\n\nStart writing your book...\n");
-  }
-
-  loadTabIntoEditor(getActiveTab()!);
   refreshTabBar();
 
   renderTabBar(
@@ -185,7 +190,25 @@ export function createApp(root: HTMLElement): void {
     });
   });
 
-  renderAiSidebar(aiSidebarEl, () => editorView ? getEditorContent(editorView) : "");
+  renderAiSidebar(aiSidebarEl, () => editorView ? getEditorContent(editorView) : "", async () => {
+    const dir = getCurrentDir();
+    if (!dir) return { ok: false, error: "No directory opened" };
+    const result = await initFlaireFolder(dir);
+    if (result.ok) {
+      setInitState("active");
+    }
+    return result;
+  });
+
+  // Welcome screen buttons
+  root.querySelector("#welcome-open-file")?.addEventListener("click", handleOpen);
+  root.querySelector("#welcome-open-folder")?.addEventListener("click", handleOpenFolder);
+
+  // Update directory-dependent state
+  updateDirectoryState();
+
+  // Re-check welcome/editor when tabs change
+  onTabsChange(() => updateDirectoryState());
 
   // HTML menu bar with File dropdown
   renderMenuBar(menuEl, (action, payload) => {
@@ -248,6 +271,7 @@ export function createApp(root: HTMLElement): void {
       toggleSidebar();
       const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
       if (sidebarEl) sidebarEl.classList.remove("collapsed");
+      updateDirectoryState();
     }
   });
 
@@ -269,11 +293,12 @@ export function createApp(root: HTMLElement): void {
           refreshTabBar();
           const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
           navigateTo(parentDir);
+          updateDirectoryState();
         }
       });
     } else {
-      // Open as folder
       navigateTo(path);
+      updateDirectoryState();
       if (!isSidebarOpen() && appRoot) {
         toggleSidebar();
         const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
@@ -284,6 +309,23 @@ export function createApp(root: HTMLElement): void {
 }
 
 const OPENABLE_EXTENSIONS = ["txt", "md"];
+
+function updateDirectoryState(): void {
+  const dir = getCurrentDir();
+  const hasTabs = hasAnyTab();
+  const welcome = document.getElementById("welcome-screen") as HTMLElement;
+  const editor = document.getElementById("editor-container") as HTMLElement;
+
+  if (dir || hasTabs) {
+    if (welcome) welcome.style.display = "none";
+    if (editor) editor.style.display = "";
+    if (dir && getInitState() === "disabled") setInitState("init");
+  } else {
+    if (welcome) welcome.style.display = "";
+    if (editor) editor.style.display = "none";
+    setInitState("disabled");
+  }
+}
 
 async function handleNew(): Promise<void> {
   if (!editorView) return;
@@ -316,9 +358,9 @@ async function handleOpen(): Promise<void> {
   addRecentFile(result.path);
   if (menuBarEl) refreshMenuBar(menuBarEl);
 
-  // Show sidebar with the file's parent directory
   const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
-  navigateTo(parentDir);
+  await navigateTo(parentDir);
+  updateDirectoryState();
   if (!isSidebarOpen() && appRoot) {
     toggleSidebar();
     const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
@@ -330,7 +372,8 @@ async function handleOpenFolder(): Promise<void> {
   const path = await openFolderDialog();
   if (!path) return;
 
-  navigateTo(path);
+  await navigateTo(path);
+  updateDirectoryState();
   if (!isSidebarOpen() && appRoot) {
     toggleSidebar();
     const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;

@@ -95,6 +95,7 @@ describe("App — Save File", () => {
     document.body.appendChild(root);
     vi.clearAllMocks();
     clearTabs();
+    createTab(null, "");
   });
 
   afterEach(() => {

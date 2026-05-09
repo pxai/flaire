@@ -1,11 +1,11 @@
-import { createIcons, Bot, PenLine, BookOpen, UserRound, Sparkles, MessageCircle, Gauge, Palette, Menu, Folder, FileText, File, FolderUp, FilePlus, FolderPlus } from "lucide";
+import { createIcons, Bot, PenLine, BookOpen, UserRound, Sparkles, MessageCircle, Gauge, Palette, Menu, Folder, FileText, File, FolderUp, FilePlus, FolderPlus, Wand } from "lucide";
 
 export function refreshIcons(): void {
   createIcons({
     icons: {
       Bot, PenLine, BookOpen, UserRound, Sparkles,
       MessageCircle, Gauge, Palette, Menu,
-      Folder, FileText, File, FolderUp, FilePlus, FolderPlus,
+      Folder, FileText, File, FolderUp, FilePlus, FolderPlus, Wand,
     },
   });
 }
@@ -44,4 +44,8 @@ export function styleIcon(): string {
 
 export function grammarIcon(): string {
   return `<i data-lucide="pen-line" class="lucide-icon"></i>`;
+}
+
+export function initIcon(): string {
+  return `<i data-lucide="wand" class="lucide-icon"></i>`;
 }
