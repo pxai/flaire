@@ -3,6 +3,7 @@ import { createFile, createDirectory, renameEntry, deleteEntry } from "../utils/
 import { createTab, setTabFilePath } from "../state/tabs";
 import { loadFile } from "../utils/file-commands";
 import { addRecentFile } from "../state/recent-files";
+import { refreshIcons } from "../utils/icons";
 
 const OPENABLE_EXTENSIONS = ["txt", "md"];
 
@@ -12,9 +13,9 @@ function isOpenableFile(name: string): boolean {
 }
 
 function getIcon(name: string, isDir: boolean): string {
-  if (isDir) return "📁";
-  if (name.endsWith(".md")) return "📝";
-  return "📄";
+  if (isDir) return `<i data-lucide="folder" class="lucide-icon sidebar-icon-svg"></i>`;
+  if (name.endsWith(".md")) return `<i data-lucide="file-text" class="lucide-icon sidebar-icon-svg"></i>`;
+  return `<i data-lucide="file" class="lucide-icon sidebar-icon-svg"></i>`;
 }
 
 function renderEntries(): string {
@@ -25,7 +26,7 @@ function renderEntries(): string {
   let html = `<div class="sidebar-path" title="${escapeAttr(currentDir)}">${escapeHtml(displayPath(currentDir))}</div>`;
 
   if (currentDir !== "/") {
-    html += `<div class="sidebar-entry" data-nav="up">📂 ..</div>`;
+    html += `<div class="sidebar-entry" data-nav="up"><span class="sidebar-icon"><i data-lucide="folder-up" class="lucide-icon sidebar-icon-svg"></i></span> ..</div>`;
   }
 
   if (entries.length === 0) {
@@ -55,13 +56,19 @@ function displayPath(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
-export function renderSidebar(container: HTMLElement): void {
+let onOpenFile: ((path: string) => void) | null = null;
+
+export function renderSidebar(
+  container: HTMLElement,
+  openFileCb: (path: string) => void,
+): void {
+  onOpenFile = openFileCb;
   function refresh(): void {
     container.innerHTML = `
       <div class="sidebar-header">
         <span class="sidebar-title">Explorer</span>
-        <button class="sidebar-new-file" title="New File">+📄</button>
-        <button class="sidebar-new-dir" title="New Folder">+📁</button>
+        <button class="sidebar-new-file" title="New File"><i data-lucide="file-plus" class="lucide-icon sidebar-icon-svg"></i></button>
+        <button class="sidebar-new-dir" title="New Folder"><i data-lucide="folder-plus" class="lucide-icon sidebar-icon-svg"></i></button>
       </div>
       <div class="sidebar-entries">
         ${renderEntries()}
@@ -109,9 +116,14 @@ export function renderSidebar(container: HTMLElement): void {
 
   onChange(refresh);
   refresh();
+  refreshIcons();
 }
 
 async function handleOpenEntry(path: string): Promise<void> {
+  if (onOpenFile) {
+    onOpenFile(path);
+    return;
+  }
   const result = await loadFile(path);
   if (result.ok) {
     const id = createTab(result.path, result.content);

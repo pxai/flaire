@@ -36,6 +36,7 @@ function refresh(container: HTMLElement): void {
         <div class="menu-panel" data-panel="file">
           <div class="menu-item" data-action="new">New<span class="menu-shortcut">⌘N</span></div>
           <div class="menu-item" data-action="open">Open...<span class="menu-shortcut">⌘O</span></div>
+          <div class="menu-item" data-action="open-folder">Open Folder...</div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="save">Save<span class="menu-shortcut">⌘S</span></div>
           <div class="menu-item" data-action="save-as">Save As...<span class="menu-shortcut">⇧⌘S</span></div>

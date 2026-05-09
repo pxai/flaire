@@ -35,6 +35,20 @@ export async function openFileDialog(): Promise<string | null> {
   }
 }
 
+export async function openFolderDialog(): Promise<string | null> {
+  try {
+    const selected = await open({
+      directory: true,
+      multiple: false,
+    });
+
+    if (!selected) return null;
+    return typeof selected === "string" ? selected : selected[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadFile(path: string): Promise<OpenFileResult> {
   if (!isFileTypeAllowed(path)) {
     return { ok: false, error: `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}` };
