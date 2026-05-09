@@ -2,9 +2,10 @@ import { EditorView } from "codemirror";
 import { lineNumbers } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
-import { Compartment } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 
 export const lineNumbersCompartment = new Compartment();
+export const readOnlyCompartment = new Compartment();
 let lineNumbersVisible = true;
 
 export function setEditorContent(view: EditorView, content: string): void {
@@ -56,6 +57,16 @@ export function openFind(view: EditorView): void {
 
 export function closeFind(view: EditorView): void {
   closeSearchPanel(view);
+}
+
+export function setReadOnly(view: EditorView, readOnly: boolean): void {
+  view.dispatch({
+    effects: readOnlyCompartment.reconfigure(
+      readOnly ? EditorState.readOnly.of(true) : [],
+    ),
+  });
+  const container = view.dom.closest(".editor-container");
+  if (container) container.classList.toggle("read-only", readOnly);
 }
 
 export function toggleLineNumbers(view: EditorView): void {

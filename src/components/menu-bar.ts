@@ -44,6 +44,16 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item-label">Recent Files</div>
           ${recentItems}
           <div class="menu-separator"></div>
+          <div class="menu-item-label">AI Prompts</div>
+          <div class="menu-item" data-action="open-prompt" data-path="AGENT_EDITOR">Agent Editor</div>
+          <div class="menu-item" data-action="open-prompt" data-path="STORY">Story</div>
+          <div class="menu-item" data-action="open-prompt" data-path="CHARACTER">Character</div>
+          <div class="menu-item" data-action="open-prompt" data-path="IMMERSION">Immersion</div>
+          <div class="menu-item" data-action="open-prompt" data-path="DIALOGUE">Dialogue</div>
+          <div class="menu-item" data-action="open-prompt" data-path="PACING">Pacing</div>
+          <div class="menu-item" data-action="open-prompt" data-path="STYLE">Style</div>
+          <div class="menu-item" data-action="open-prompt" data-path="GRAMMAR">Grammar</div>
+          <div class="menu-separator"></div>
           <div class="menu-item" data-action="settings">Settings...</div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="quit">Quit<span class="menu-shortcut">⌘Q</span></div>

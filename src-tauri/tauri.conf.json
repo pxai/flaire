@@ -22,5 +22,10 @@
     "security": {
       "csp": null
     }
+  },
+  "bundle": {
+    "resources": {
+      "../docs/flaire/*": "./flaire-prompts/"
+    }
   }
 }

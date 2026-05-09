@@ -4,6 +4,7 @@ export interface Tab {
   title: string;
   savedContent: string;
   editorContent: string;
+  readOnly: boolean;
 }
 
 const tabs: Tab[] = [];
@@ -33,10 +34,10 @@ export function getActiveTab(): Tab | null {
   return tabs.find(t => t.id === activeTabId) ?? null;
 }
 
-export function createTab(filePath: string | null = null, content: string = ""): string {
+export function createTab(filePath: string | null = null, content: string = "", readOnly: boolean = false): string {
   const id = generateId();
   const title = filePath ? filePath.split("/").pop() || filePath : generateTitle();
-  tabs.push({ id, filePath, title, savedContent: content, editorContent: content });
+  tabs.push({ id, filePath, title, savedContent: content, editorContent: content, readOnly });
   activeTabId = id;
   notify();
   return id;
