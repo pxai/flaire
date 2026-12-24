@@ -226,3 +226,6 @@ I want to show or hide line numbers (hidden by default), and to write on a "page
 - Page width can be changed from the View menu (50%–Full Width) and Settings
 - Changes persist across restarts
 - Pass all unit, integration, and E2E tests.
+
+### US-016: Book project
+As a User, I want to create a project for a book where I get a folder and a layout of the book elements including these folders: Chapters with chapter001.md, chapter002.md,... Characters: character01.md, character02.md, Plot: main.md, subplot01.md,.. Locations: location01.md,ARCHIVE.Create those sample files but let the user rename them.

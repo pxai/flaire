@@ -16,7 +16,8 @@ import {
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
-import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder } from "../state/sidebar";
+import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir } from "../state/sidebar";
+import { openNewProjectModal } from "./new-project-modal";
 import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
@@ -205,6 +206,7 @@ export function createApp(root: HTMLElement): void {
       case "new": handleNew(); break;
       case "open": handleOpen(); break;
       case "open-folder": handleOpenFolder(); break;
+      case "new-project": handleNewProject(); break;
       case "save": handleSave(); break;
       case "save-as": handleSaveAs(); break;
       case "open-recent":
@@ -354,6 +356,35 @@ async function handleOpenFolder(): Promise<void> {
     const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
     if (sidebarEl) sidebarEl.classList.remove("collapsed");
   }
+}
+
+function showSidebar(): void {
+  if (!isSidebarOpen() && appRoot) {
+    toggleSidebar();
+    const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
+    if (sidebarEl) sidebarEl.classList.remove("collapsed");
+  }
+}
+
+function handleNewProject(): void {
+  openNewProjectModal({
+    defaultLocation: getCurrentDir(),
+    onCreated: async ({ projectDir, firstFile }) => {
+      await navigateTo(projectDir);
+      showSidebar();
+      const result = await loadFile(firstFile);
+      if (result.ok && editorView) {
+        syncTabContent();
+        const id = createTab(result.path, result.content);
+        setTabFilePath(id, result.path);
+        loadTabIntoEditor(getActiveTab()!);
+        refreshTabBar();
+        addRecentFile(result.path);
+        if (menuBarEl) refreshMenuBar(menuBarEl);
+      }
+      showStatus(`Created book project ${projectDir}`);
+    },
+  });
 }
 
 async function handleSave(): Promise<void> {
