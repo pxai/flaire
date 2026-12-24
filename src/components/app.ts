@@ -37,6 +37,10 @@ import {
   getResolvedEditorBackground,
 } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
+import { setSpellcheck } from "../state/settings";
+import { spellcheckCompartment, spellcheck, recheckSpelling, type SpellcheckContext } from "../spellcheck/extension";
+import { isProjectDictionary, reloadDictionaries } from "../spellcheck/dictionaries";
+import { openLintPanel } from "@codemirror/lint";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -109,6 +113,7 @@ export function createApp(root: HTMLElement): void {
   const config: EditorConfig = {
     parent: editorContainer,
     initialContent: "",
+    spellcheck: { enabled: getSettings().spellcheck, context: spellcheckContext },
     onChange: () => {
       clearStatus();
       syncTabContent();
@@ -140,6 +145,7 @@ export function createApp(root: HTMLElement): void {
         const result = await writeFile(path, content);
         if (result.ok) {
           updateSavedContent(id, content);
+        onFileSaved(getTabs().find(t => t.id === id)?.filePath ?? null);
           showStatus("Saved");
           return true;
         }
@@ -155,6 +161,7 @@ export function createApp(root: HTMLElement): void {
       if (result.ok) {
         setTabFilePath(id, result.path);
         updateSavedContent(id, content);
+        onFileSaved(getTabs().find(t => t.id === id)?.filePath ?? null);
         showStatus("Saved");
         return true;
       }
@@ -221,6 +228,8 @@ export function createApp(root: HTMLElement): void {
       case "settings":
         openSettingsModal(() => {
           if (editorView) setLineNumbers(editorView, getSettings().showLineNumbers);
+          setSpellcheckEnabled(getSettings().spellcheck);
+          if (editorView && getSettings().spellcheck) recheckSpelling(editorView);
           if (menuBarEl) refreshMenuBar(menuBarEl);
         });
         break;
@@ -249,6 +258,15 @@ export function createApp(root: HTMLElement): void {
         if (appRoot) {
           const statusBar = appRoot.querySelector(".status-bar") as HTMLElement;
           if (statusBar) statusBar.classList.toggle("hidden");
+        }
+        break;
+      case "toggle-spellcheck":
+        setSpellcheckEnabled(!getSettings().spellcheck);
+        break;
+      case "open-problems":
+        if (editorView) {
+          if (!getSettings().spellcheck) setSpellcheckEnabled(true);
+          openLintPanel(editorView);
         }
         break;
       case "toggle-line-numbers":
@@ -408,6 +426,7 @@ async function handleSave(): Promise<void> {
   }
 
   updateSavedContent(tab.id, content);
+  onFileSaved(getActiveTab()?.filePath ?? null);
   refreshTabBar();
   showStatus("Saved");
 }
@@ -431,8 +450,28 @@ async function handleSaveAs(): Promise<void> {
 
   setTabFilePath(tab.id, result.path);
   updateSavedContent(tab.id, content);
+  onFileSaved(getActiveTab()?.filePath ?? null);
   refreshTabBar();
   showStatus("Saved");
+}
+
+/** A hand-edited project dictionary takes effect as soon as it is saved. */
+function onFileSaved(path: string | null): void {
+  if (isProjectDictionary(path)) reloadDictionaries();
+}
+
+/** What the spell checker needs to know about the document in the editor. */
+function spellcheckContext(): SpellcheckContext {
+  const tab = getActiveTab();
+  return { filePath: tab?.filePath ?? null, readOnly: !!tab?.readOnly, language: getSettings().spellLanguage };
+}
+
+export function setSpellcheckEnabled(enabled: boolean): void {
+  setSpellcheck(enabled);
+  editorView?.dispatch({
+    effects: spellcheckCompartment.reconfigure(enabled ? spellcheck(spellcheckContext) : []),
+  });
+  if (menuBarEl) refreshMenuBar(menuBarEl);
 }
 
 /** View-menu appearance actions: theme, font and background. Returns true if handled. */

@@ -61,12 +61,14 @@ describe("createBookProject", () => {
       "/books/The Novel/Plot",
       "/books/The Novel/Locations",
       "/books/The Novel/ARCHIVE",
+      "/books/The Novel/.flaire",
     ]);
     const files = vi.mocked(writeTextFile).mock.calls.map(c => c[0]);
     expect(files).toContain("/books/The Novel/Chapters/chapter001.md");
     expect(files).toContain("/books/The Novel/Plot/main.md");
     expect(files).toContain("/books/The Novel/Locations/location01.md");
-    expect(files).toHaveLength(8);
+    expect(files).toContain("/books/The Novel/.flaire/dictionary.txt");
+    expect(files).toHaveLength(9);
   });
 
   it("does not write anything if the project folder already exists", async () => {

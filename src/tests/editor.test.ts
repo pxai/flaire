@@ -1,5 +1,18 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
+vi.mock("@codemirror/lint", () => ({
+  linter: () => [],
+  lintKeymap: [],
+  forceLinting: vi.fn(),
+  openLintPanel: vi.fn(),
+}));
+
+vi.mock("../spellcheck/extension", () => ({
+  spellcheckCompartment: { of: (ext: unknown) => ext, reconfigure: (ext: unknown) => ({ type: "reconfigure", value: ext }) },
+  spellcheck: () => [],
+  recheckSpelling: vi.fn(),
+}));
+
 vi.mock("@codemirror/view", () => {
   class MockEditorView {
     state: unknown;

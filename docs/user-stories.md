@@ -235,3 +235,12 @@ We create a home page with a single page where we show a screenshot, title descr
 
 ### US-018: syntax/grammar correction
 We should apply a basic syntax/grammar correction using some npm library that we can apply here. Problems should be highlighted (toggle option on view), and mechanism to whitelist words that will be saved as part of project or in general.
+
+### US-019 apply AI revision on content
+When we open a chapter or any file, we should be able to click on AI analisis tools. These tools should use the connection to the configured AI api and ask for review on that matter. So, we need to support different AI tools detected by the API url: opencode, openrouter, claude, openai, etc. For each of the flaire skills, it should add the context of docs/flaire.
+The feedback should be asked to be formatted so the editor can show issues with a underline and a feedback bubble on the AI tools bar.
+
+### US-xxx i18n for editor and website
+
+### US-xxx Add grammarly account/integration
+The editor should have inside settings and option to configure grammarly on the editor so we can apply it while editing. Grammarly, once configured should be toggled, and problems should be highlighted on a right sidebar.

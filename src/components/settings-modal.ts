@@ -8,6 +8,8 @@ import {
   setShowLineNumbers,
   clampPageWidth,
   setAutoSaveInterval,
+  setSpellcheck,
+  setSpellLanguage,
   setAiUrl,
   setAiKey,
   applyTheme,
@@ -18,6 +20,8 @@ import {
   type Settings,
   type Theme,
 } from "../state/settings";
+import { SPELL_LANGUAGES, type SpellLanguage } from "../spellcheck/dictionary";
+import { getUserWords, setUserWords } from "../spellcheck/dictionaries";
 import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH } from "../themes/presets";
 
 export function openSettingsModal(onSaved?: () => void): void {
@@ -73,6 +77,22 @@ export function openSettingsModal(onSaved?: () => void): void {
           <input type="checkbox" id="setting-line-numbers" ${settings.showLineNumbers ? "checked" : ""}>
           Show line numbers
         </label>
+      </div>
+
+      <div class="settings-section">
+        <h3>Spelling &amp; Grammar</h3>
+        <label class="settings-inline">
+          <input type="checkbox" id="setting-spellcheck" ${settings.spellcheck ? "checked" : ""}>
+          Underline spelling and grammar problems
+        </label>
+        <label>Language
+          <select id="setting-spell-language">${SPELL_LANGUAGES.map(l =>
+            `<option value="${l.id}" ${settings.spellLanguage === l.id ? "selected" : ""}>${l.label}</option>`).join("")}</select>
+        </label>
+        <label class="settings-stacked">My dictionary <small>(one word per line, used in every file)</small>
+          <textarea id="setting-user-words" rows="4" spellcheck="false">${escapeAttr(getUserWords().join("\n"))}</textarea>
+        </label>
+        <p class="settings-hint">Words for one book are kept in <code>.flaire/dictionary.txt</code> in the book's folder.</p>
       </div>
 
       <div class="settings-section">
@@ -156,6 +176,9 @@ export function openSettingsModal(onSaved?: () => void): void {
         setPageWidth(form.pageWidth ?? settings.pageWidth);
         setShowLineNumbers(lineNumbersInput.checked);
         setAutoSaveInterval(autoSaveVal * 1000);
+        setSpellcheck((overlay.querySelector("#setting-spellcheck") as HTMLInputElement).checked);
+        setSpellLanguage((overlay.querySelector("#setting-spell-language") as HTMLSelectElement).value as SpellLanguage);
+        setUserWords((overlay.querySelector("#setting-user-words") as HTMLTextAreaElement).value.split(/\r?\n/));
         setAiUrl(aiUrl);
         setAiKey(aiKey);
         onSaved?.();

@@ -286,6 +286,7 @@ function installFakeTauri() {
           return Array.from(new TextEncoder().encode(files.get(args.path)));
         }
         case "plugin:fs|read_dir": {
+          if (!dirs.has(args.path.replace(/\/$/, ""))) throw new Error("No such file or directory");
           const prefix = args.path.replace(/\/$/, "") + "/";
           const children = new Map();
           for (const d of dirs) if (d.startsWith(prefix) && !d.slice(prefix.length).includes("/")) children.set(d.slice(prefix.length), true);
@@ -322,6 +323,7 @@ test("File → New Book Project creates the book layout and opens chapter 1", as
 
   const created = await page.evaluate(() => [...window.__fakeFs.files.keys()].sort());
   expect(created).toEqual([
+    "/books/My Novel/.flaire/dictionary.txt",
     "/books/My Novel/Chapters/chapter001.md",
     "/books/My Novel/Chapters/chapter002.md",
     "/books/My Novel/Chapters/chapter003.md",
@@ -350,4 +352,98 @@ test("New Book Project refuses to overwrite an existing folder", async ({ page }
   await page.locator(".new-project-modal [data-action=\"create\"]").click();
   await expect(page.locator("#project-error")).toContainText("already exist");
   await expect(page.locator(".new-project-modal")).toBeVisible();
+});
+
+// ── US-018: Spelling & grammar ──
+
+async function typeInEditor(page, text) {
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(text);
+}
+
+test("welcome text has no spelling problems", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".cm-lintRange")).toHaveCount(0);
+});
+
+test("misspellings and grammar problems are underlined, with quick fixes", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "She opened the the door. It was terible.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveText("terible", { timeout: 10000 });
+  await expect(page.locator(".cm-lintRange-warning")).toHaveText("the the");
+
+  await page.locator(".cm-lintRange-error").hover();
+  const tooltip = page.locator(".cm-tooltip-lint");
+  await expect(tooltip).toContainText("Unknown word");
+  await tooltip.locator(".cm-diagnosticAction", { hasText: /^terrible$/ }).click();
+  await expect(page.locator(".cm-content")).toContainText("It was terrible.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveCount(0, { timeout: 10000 });
+});
+
+test("View → Spelling & Grammar toggles the underlines and persists", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "Teh storm.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveCount(1, { timeout: 10000 });
+  await openView(page);
+  await expect(viewItem(page, "toggle-spellcheck")).toContainText("✓");
+  await viewItem(page, "toggle-spellcheck").click();
+  await expect(page.locator(".cm-lintRange")).toHaveCount(0);
+
+  await page.reload();
+  await typeInEditor(page, "Teh storm.");
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".cm-lintRange")).toHaveCount(0);
+  await openView(page);
+  await expect(viewItem(page, "toggle-spellcheck")).not.toContainText("✓");
+});
+
+test("Add to my dictionary accepts the word everywhere, also after restart", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "Elowen waited.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveText("Elowen", { timeout: 10000 });
+  await page.locator(".cm-lintRange-error").hover();
+  await page.locator(".cm-tooltip-lint .cm-diagnosticAction", { hasText: "Add to my dictionary" }).click();
+  await expect(page.locator(".cm-lintRange-error")).toHaveCount(0, { timeout: 10000 });
+
+  await page.reload();
+  await typeInEditor(page, "Elowen ran.");
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".cm-lintRange-error")).toHaveCount(0);
+});
+
+test("Add to project writes the book's .flaire/dictionary.txt", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"new-project\"]").click();
+  await page.locator("#project-title").fill("Novel");
+  await page.locator(".new-project-modal [data-action=\"browse\"]").click();
+  await page.locator(".new-project-modal [data-action=\"create\"]").click();
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("chapter001.md");
+  // The .flaire folder is created but hidden from the explorer
+  await expect(page.locator(".sidebar-entry[data-name=\".flaire\"]")).toHaveCount(0);
+
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("Brannoch rode north.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveText("Brannoch", { timeout: 10000 });
+  await page.locator(".cm-lintRange-error").hover();
+  await page.locator(".cm-tooltip-lint .cm-diagnosticAction", { hasText: "Add to project" }).click();
+  await expect(page.locator(".cm-lintRange-error")).toHaveCount(0, { timeout: 10000 });
+
+  const dict = await page.evaluate(() => window.__fakeFs.files.get("/books/Novel/.flaire/dictionary.txt"));
+  expect(dict).toContain("\nBrannoch\n");
+});
+
+test("Problems List shows every issue", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "Teh storm was a awful.");
+  await expect(page.locator(".cm-lintRange")).toHaveCount(2, { timeout: 10000 });
+  await openView(page);
+  await viewItem(page, "open-problems").click();
+  const panel = page.locator(".cm-panel-lint");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("li")).toHaveCount(2);
 });
