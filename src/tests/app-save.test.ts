@@ -13,6 +13,10 @@ vi.mock("../spellcheck/extension", () => ({
   recheckSpelling: vi.fn(),
 }));
 
+vi.mock("../languagetool/extension", () => ({
+  languageTool: () => [],
+}));
+
 vi.mock("../ai/extension", () => ({
   aiReview: () => [],
   setAiMarks: { of: (v: unknown) => ({ type: "aiMarks", value: v }) },

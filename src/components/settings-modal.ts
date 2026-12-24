@@ -13,6 +13,8 @@ import {
   setAiUrl,
   setAiKey,
   setAiModel,
+  setLanguageTool,
+  setLanguageToolConfig,
   applyTheme,
   clampFontSize,
   getAvailableThemes,
@@ -22,6 +24,7 @@ import {
   type Theme,
 } from "../state/settings";
 import { detectProvider, PROVIDERS } from "../ai/providers";
+import { LT_LANGUAGES, resolveLtEndpoint } from "../languagetool/client";
 import { SPELL_LANGUAGES, type SpellLanguage } from "../spellcheck/dictionary";
 import { getUserWords, setUserWords } from "../spellcheck/dictionaries";
 import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH } from "../themes/presets";
@@ -95,6 +98,29 @@ export function openSettingsModal(onSaved?: () => void): void {
           <textarea id="setting-user-words" rows="4" spellcheck="false">${escapeAttr(getUserWords().join("\n"))}</textarea>
         </label>
         <p class="settings-hint">Words for one book are kept in <code>.flaire/dictionary.txt</code> in the book's folder.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3>LanguageTool</h3>
+        <label class="settings-inline">
+          <input type="checkbox" id="setting-lt-enabled" ${settings.ltEnabled ? "checked" : ""}>
+          Check with LanguageTool (replaces the built-in check)
+        </label>
+        <label>Server URL
+          <input type="text" id="setting-lt-url" value="${escapeAttr(settings.ltUrl)}" placeholder="languagetool.org">
+        </label>
+        <label>Username (e-mail)
+          <input type="text" id="setting-lt-username" value="${escapeAttr(settings.ltUsername)}" placeholder="Premium only" autocomplete="off">
+        </label>
+        <label>API Key
+          <input type="password" id="setting-lt-key" value="${escapeAttr(settings.ltApiKey)}" placeholder="Premium only">
+        </label>
+        <label>Language
+          <select id="setting-lt-language">${LT_LANGUAGES.map(l =>
+            `<option value="${l.code}" ${settings.ltLanguage === l.code ? "selected" : ""}>${l.label}</option>`).join("")}</select>
+        </label>
+        <p class="settings-hint" id="setting-lt-service"></p>
+        <p class="settings-hint">While it is on, your text is sent to that LanguageTool server as you write. Without an account the free service has limits (about 20 requests a minute). Your dictionaries apply too.</p>
       </div>
 
       <div class="settings-section">
@@ -185,6 +211,25 @@ export function openSettingsModal(onSaved?: () => void): void {
   aiKeyInput.addEventListener("input", updateDetected);
   updateDetected();
 
+  const ltInputs = ["#setting-lt-url", "#setting-lt-username", "#setting-lt-key", "#setting-lt-language"]
+    .map(sel => overlay.querySelector(sel) as HTMLInputElement | HTMLSelectElement);
+  const ltValues = () => ({
+    url: ltInputs[0].value,
+    username: ltInputs[1].value,
+    apiKey: ltInputs[2].value,
+    language: ltInputs[3].value,
+  });
+  const ltService = overlay.querySelector("#setting-lt-service") as HTMLElement;
+  const updateLtService = () => {
+    const v = ltValues();
+    const ep = resolveLtEndpoint({ ...v, preferredVariant: "" });
+    const partial = (v.username.trim() === "") !== (v.apiKey.trim() === "");
+    ltService.textContent = `Uses ${ep.label}${ep.service === "custom" ? "" : ` (${ep.url.replace(/\/v2\/check$/, "")})`}.` +
+      (partial ? " Premium needs both the username and the API key." : "");
+  };
+  ltInputs.forEach(el => el.addEventListener("input", updateLtService));
+  updateLtService();
+
   overlay.querySelectorAll("[data-action]").forEach(btn => {
     btn.addEventListener("click", (e) => {
       const action = (e.target as HTMLElement).getAttribute("data-action");
@@ -210,6 +255,8 @@ export function openSettingsModal(onSaved?: () => void): void {
         setAiUrl(aiUrl);
         setAiKey(aiKey);
         setAiModel(aiModel);
+        setLanguageTool((overlay.querySelector("#setting-lt-enabled") as HTMLInputElement).checked);
+        setLanguageToolConfig(ltValues());
         onSaved?.();
       }
 

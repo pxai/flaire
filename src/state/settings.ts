@@ -28,6 +28,14 @@ export interface Settings {
   aiKey: string;
   /** Empty = the provider's default model (only Anthropic has one) */
   aiModel: string;
+  /** Check with LanguageTool instead of the built-in checker */
+  ltEnabled: boolean;
+  /** Empty = languagetool.org */
+  ltUrl: string;
+  ltUsername: string;
+  ltApiKey: string;
+  /** LanguageTool language code or "auto" */
+  ltLanguage: string;
 }
 
 const DEFAULTS: Settings = {
@@ -44,6 +52,11 @@ const DEFAULTS: Settings = {
   aiUrl: "",
   aiKey: "",
   aiModel: "",
+  ltEnabled: false,
+  ltUrl: "",
+  ltUsername: "",
+  ltApiKey: "",
+  ltLanguage: "auto",
 };
 
 let current: Settings = load();
@@ -194,6 +207,19 @@ export function setAutoSaveInterval(ms: number): void {
 
 export function setAiUrl(url: string): void {
   current.aiUrl = url;
+  save();
+}
+
+export function setLanguageTool(enabled: boolean): void {
+  current.ltEnabled = enabled;
+  save();
+}
+
+export function setLanguageToolConfig(cfg: { url: string; username: string; apiKey: string; language: string }): void {
+  current.ltUrl = cfg.url.trim();
+  current.ltUsername = cfg.username.trim();
+  current.ltApiKey = cfg.apiKey.trim();
+  current.ltLanguage = cfg.language || "auto";
   save();
 }
 

@@ -18,7 +18,11 @@ import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
 import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir } from "../state/sidebar";
 import { openNewProjectModal } from "./new-project-modal";
-import { isAiSidebarOpen, toggleAiSidebar, setAiSidebarOpen } from "../state/ai-sidebar";
+import { isAiSidebarOpen, toggleAiSidebar, setAiSidebarOpen, getRightPane, setRightPane, onChange as onAiSidebarChange, type RightPane } from "../state/ai-sidebar";
+import { languageTool, type LanguageToolContext } from "../languagetool/extension";
+import { setLtState } from "../languagetool/store";
+import { resolveLtEndpoint } from "../languagetool/client";
+import { renderLtPanel } from "./lt-panel";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
 import { renderAiSidebar, refreshAiReview, selectAiIssue } from "./ai-sidebar";
@@ -38,7 +42,7 @@ import {
   getResolvedEditorBackground,
 } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
-import { setSpellcheck } from "../state/settings";
+import { setSpellcheck, setLanguageTool } from "../state/settings";
 import { spellcheckCompartment, spellcheck, recheckSpelling, type SpellcheckContext } from "../spellcheck/extension";
 import { isProjectDictionary, reloadDictionaries } from "../spellcheck/dictionaries";
 import { openLintPanel } from "@codemirror/lint";
@@ -102,7 +106,11 @@ export function createApp(root: HTMLElement): void {
         <div class="tab-bar" id="tab-bar"></div>
         <div class="editor-container" id="editor-container"></div>
       </div>
-      <div class="ai-sidebar collapsed" id="ai-sidebar"></div>
+      <div class="ai-sidebar collapsed" id="ai-sidebar">
+        <div class="right-tabs" id="right-tabs"></div>
+        <div class="right-pane" id="ai-panel"></div>
+        <div class="right-pane" id="lt-panel"></div>
+      </div>
     </div>
     <div class="status-bar">
       <span class="word-count" id="word-count">Words: 0</span>
@@ -115,12 +123,13 @@ export function createApp(root: HTMLElement): void {
   const editorContainer = root.querySelector("#editor-container") as HTMLElement;
   wordCountEl = root.querySelector("#word-count") as HTMLElement;
   const sidebarEl = root.querySelector("#sidebar") as HTMLElement;
-  const aiSidebarEl = root.querySelector("#ai-sidebar") as HTMLElement;
+  const aiSidebarEl = root.querySelector("#ai-panel") as HTMLElement;
+  const ltPanelEl = root.querySelector("#lt-panel") as HTMLElement;
 
   const config: EditorConfig = {
     parent: editorContainer,
     initialContent: "",
-    spellcheck: { enabled: getSettings().spellcheck, context: spellcheckContext },
+    checker: checkingExtension(),
     onAiIssueClick: id => {
       showAiSidebar();
       selectAiIssue(id);
@@ -229,6 +238,25 @@ export function createApp(root: HTMLElement): void {
     });
   });
 
+  renderRightTabs();
+  onAiSidebarChange(renderRightTabs);
+  if (getSettings().ltEnabled) setLtState({ status: "idle", service: resolveLtEndpoint(ltContext().config).label });
+  renderLtPanel(ltPanelEl, {
+    getText: () => (editorView ? getEditorContent(editorView) : ""),
+    reveal: (from, to) => {
+      if (!editorView) return;
+      editorView.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: "center" }) });
+      editorView.focus();
+    },
+    replace: (from, to, insert) => {
+      editorView?.dispatch({ changes: { from, to, insert } });
+      editorView?.focus();
+    },
+    turnOn: () => setLanguageToolEnabled(true),
+    openSettings: handleSettings,
+    recheck: () => { if (editorView) recheckSpelling(editorView); },
+  });
+
   renderAiSidebar(aiSidebarEl, {
     getDocument: () => {
       const tab = getActiveTab();
@@ -298,6 +326,13 @@ export function createApp(root: HTMLElement): void {
         break;
       case "toggle-spellcheck":
         setSpellcheckEnabled(!getSettings().spellcheck);
+        break;
+      case "toggle-languagetool":
+        setLanguageToolEnabled(!getSettings().ltEnabled);
+        break;
+      case "open-languagetool":
+        showAiSidebar();
+        setRightPane("lt");
         break;
       case "open-problems":
         if (editorView) {
@@ -502,12 +537,57 @@ function spellcheckContext(): SpellcheckContext {
   return { filePath: tab?.filePath ?? null, readOnly: !!tab?.readOnly, language: getSettings().spellLanguage };
 }
 
+function ltContext(): LanguageToolContext {
+  const tab = getActiveTab();
+  const s = getSettings();
+  return {
+    filePath: tab?.filePath ?? null,
+    readOnly: !!tab?.readOnly,
+    config: { url: s.ltUrl, username: s.ltUsername, apiKey: s.ltApiKey, language: s.ltLanguage, preferredVariant: s.spellLanguage },
+  };
+}
+
+/** LanguageTool when it is on, else the built-in checker when that is on. Both share one slot. */
+function checkingExtension() {
+  const s = getSettings();
+  if (s.ltEnabled) return languageTool(ltContext);
+  return s.spellcheck ? spellcheck(spellcheckContext) : [];
+}
+
+function reconfigureChecking(): void {
+  editorView?.dispatch({ effects: spellcheckCompartment.reconfigure(checkingExtension()) });
+}
+
 export function setSpellcheckEnabled(enabled: boolean): void {
   setSpellcheck(enabled);
-  editorView?.dispatch({
-    effects: spellcheckCompartment.reconfigure(enabled ? spellcheck(spellcheckContext) : []),
-  });
+  reconfigureChecking();
   if (menuBarEl) refreshMenuBar(menuBarEl);
+}
+
+export function setLanguageToolEnabled(enabled: boolean): void {
+  setLanguageTool(enabled);
+  setLtState(enabled
+    ? { status: "idle", service: resolveLtEndpoint(ltContext().config).label, issues: [], error: null }
+    : { status: "off", issues: [], error: null });
+  reconfigureChecking();
+  if (enabled) {
+    showAiSidebar();
+    setRightPane("lt");
+  }
+  if (menuBarEl) refreshMenuBar(menuBarEl);
+}
+
+function renderRightTabs(): void {
+  const el = appRoot?.querySelector("#right-tabs") as HTMLElement | null;
+  if (!el || !appRoot) return;
+  const pane = getRightPane();
+  el.innerHTML = `
+    <button class="right-tab${pane === "ai" ? " active" : ""}" data-pane="ai">AI Tools</button>
+    <button class="right-tab${pane === "lt" ? " active" : ""}" data-pane="lt">LanguageTool</button>`;
+  el.querySelectorAll<HTMLButtonElement>(".right-tab").forEach(b =>
+    b.addEventListener("click", () => setRightPane(b.dataset.pane as RightPane)));
+  (appRoot.querySelector("#ai-panel") as HTMLElement).hidden = pane !== "ai";
+  (appRoot.querySelector("#lt-panel") as HTMLElement).hidden = pane !== "lt";
 }
 
 /** View-menu appearance actions: theme, font and background. Returns true if handled. */
@@ -618,8 +698,9 @@ function handleOpenPrompt(name: string): void {
 function handleSettings(): void {
   openSettingsModal(() => {
     if (editorView) setLineNumbers(editorView, getSettings().showLineNumbers);
-    setSpellcheckEnabled(getSettings().spellcheck);
-    if (editorView && getSettings().spellcheck) recheckSpelling(editorView);
+    // LanguageTool or built-in settings may have changed
+    setLanguageToolEnabled(getSettings().ltEnabled);
+    if (editorView) recheckSpelling(editorView);
     if (menuBarEl) refreshMenuBar(menuBarEl);
     refreshAiReview(getTabs().map(t => t.id)); // provider/model line
   });

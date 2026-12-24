@@ -1,4 +1,18 @@
 let isOpen: boolean = false;
+
+/** Which panel the right sidebar shows */
+export type RightPane = "ai" | "lt";
+let pane: RightPane = "ai";
+
+export function getRightPane(): RightPane {
+  return pane;
+}
+
+export function setRightPane(p: RightPane): void {
+  if (pane === p) return;
+  pane = p;
+  notify();
+}
 let listeners: Array<() => void> = [];
 
 export function isAiSidebarOpen(): boolean {
