@@ -19,7 +19,8 @@ function getIcon(name: string, isDir: boolean): string {
 }
 
 function renderEntries(): string {
-  const entries = getEntries();
+  // Hidden files and folders (.flaire, .git, …) are not part of the manuscript
+  const entries = getEntries().filter(e => !e.name.startsWith("."));
   const currentDir = getCurrentDir();
   if (!currentDir) return '<div class="sidebar-empty">No directory open</div>';
 

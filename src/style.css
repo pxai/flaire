@@ -550,3 +550,53 @@ html, body {
 .project-layout { font-size: 12px; opacity: 0.8; margin: 4px 0 0 18px; line-height: 1.6; }
 .project-error { color: #e74c3c; font-size: 12px; margin-top: 8px; }
 .project-error:empty { display: none; }
+
+/* ── Settings: spelling ── */
+.settings-section label.settings-stacked { flex-direction: column; align-items: stretch; gap: 4px; }
+.settings-section label.settings-stacked small { opacity: 0.6; font-size: 11px; }
+.settings-section textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 4px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  font: 13px/1.4 var(--font-family);
+  resize: vertical;
+}
+.settings-hint { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+.settings-hint code { font-size: 11px; }
+
+/* Problems list (CodeMirror lint panel) */
+.cm-panel.cm-panel-lint { font-family: var(--font-family); font-size: 13px; }
+.cm-panel.cm-panel-lint ul { max-height: 180px; }
+.modal.settings-modal { max-height: calc(100vh - 40px); overflow-y: auto; }
+
+/* Lint tooltip & panel in the app's colours */
+.cm-editor .cm-tooltip.cm-tooltip-lint {
+  background: var(--bg-color);
+  color: var(--text-color);
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+.cm-tooltip-lint .cm-diagnostic, .cm-panel-lint .cm-diagnostic { padding: 6px 10px 6px 12px; }
+.cm-diagnostic-error { border-left-color: #d9534f !important; }
+.cm-diagnostic-warning { border-left-color: #d99a1e !important; }
+.cm-diagnosticSource { opacity: 0.55; }
+.cm-editor button.cm-diagnosticAction {
+  background: transparent;
+  color: var(--accent-color);
+  border: 1px solid var(--accent-color);
+  border-radius: 4px;
+  padding: 1px 8px;
+  margin-left: 6px;
+  font: 12px var(--font-family);
+  cursor: pointer;
+}
+.cm-editor button.cm-diagnosticAction:hover { background: var(--accent-color); color: #fff; }
+.cm-editor .cm-panel.cm-panel-lint { background: var(--toolbar-bg); color: var(--text-color); border-top: 1px solid var(--toolbar-border); }
+.cm-panel.cm-panel-lint ul [aria-selected] { background: color-mix(in srgb, var(--accent-color) 14%, transparent) !important; }
+.cm-panel.cm-panel-lint ul:focus [aria-selected] { background: color-mix(in srgb, var(--accent-color) 22%, transparent) !important; color: inherit !important; }
+.cm-editor .cm-panel.cm-panel-lint ul [aria-selected] .cm-diagnosticAction { color: var(--accent-color); }

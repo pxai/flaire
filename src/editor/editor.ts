@@ -4,7 +4,9 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import { lintKeymap } from "@codemirror/lint";
 import { lineNumbersCompartment, lineNumbersExtension, readOnlyCompartment } from "./editor-commands";
+import { spellcheckCompartment, spellcheck, type SpellcheckContext } from "../spellcheck/extension";
 
 /**
  * Editor appearance driven by CSS variables that `applyTheme()` (state/settings) sets
@@ -42,10 +44,12 @@ export interface EditorConfig {
   parent: HTMLElement;
   initialContent?: string;
   onChange?: (content: string) => void;
+  /** Enable spelling/grammar checking with this context provider */
+  spellcheck?: { enabled: boolean; context: () => SpellcheckContext };
 }
 
 export function createEditor(config: EditorConfig): EditorView {
-  const { parent, initialContent = "", onChange } = config;
+  const { parent, initialContent = "", onChange, spellcheck: spell } = config;
 
   const updateListener = EditorView.updateListener.of((update) => {
     if (update.docChanged && onChange) {
@@ -58,6 +62,7 @@ export function createEditor(config: EditorConfig): EditorView {
     extensions: [
       lineNumbersCompartment.of(lineNumbersExtension()),
       readOnlyCompartment.of([]),
+      spellcheckCompartment.of(spell?.enabled ? spellcheck(spell.context) : []),
       history(),
       markdown(),
       syntaxHighlighting(defaultHighlightStyle),
@@ -66,6 +71,7 @@ export function createEditor(config: EditorConfig): EditorView {
         ...defaultKeymap,
         ...historyKeymap,
         ...searchKeymap,
+        ...lintKeymap, // ⇧⌘M problems list, F8 next problem
       ]),
       updateListener,
       appearanceTheme,

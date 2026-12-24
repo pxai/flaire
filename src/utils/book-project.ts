@@ -1,4 +1,5 @@
 import { mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
+import { PROJECT_DIR, PROJECT_DICTIONARY, projectDictionaryContent } from "../spellcheck/dictionaries";
 
 export interface BookFile {
   name: string;
@@ -88,6 +89,9 @@ export async function createBookProject(parentDir: string, title: string): Promi
         await writeTextFile(joinPath(dir, file.name), file.content);
       }
     }
+    // Marks the book's root folder and holds words the spell checker should accept
+    await mkdir(joinPath(projectDir, PROJECT_DIR));
+    await writeTextFile(joinPath(projectDir, PROJECT_DICTIONARY), projectDictionaryContent([]));
   } catch (e) {
     return { ok: false, error: `Could not finish creating the project: ${String(e)}` };
   }

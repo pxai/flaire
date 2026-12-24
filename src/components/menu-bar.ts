@@ -104,6 +104,8 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-line-numbers">${check(settings.showLineNumbers)}Line Numbers</div>
+          <div class="menu-item" data-action="toggle-spellcheck">${check(settings.spellcheck)}Spelling &amp; Grammar</div>
+          <div class="menu-item" data-action="open-problems">Problems List<span class="menu-shortcut">⇧⌘M</span></div>
           <div class="menu-separator"></div>
           <div class="menu-item-label">Page Width</div>
           ${pageItems}

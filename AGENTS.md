@@ -155,6 +155,7 @@ cd src-tauri && cargo check && cargo test
 ├── src/                      # Frontend source
 │   ├── components/           # UI components
 │   ├── editor/               # CodeMirror setup and extensions
+│   ├── spellcheck/           # Spelling & grammar: checker, dictionaries, CodeMirror lint extension
 │   ├── state/                # State management
 │   ├── themes/               # Editor themes (*.json, auto-loaded) + font/background presets
 │   ├── utils/                # Utility functions

@@ -1,4 +1,5 @@
 import { THEMES, getTheme, getBuiltinTheme, type EditorTheme, type ThemeType } from "../themes";
+import type { SpellLanguage } from "../spellcheck/dictionary";
 import { MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH, DEFAULT_PAGE_WIDTH } from "../themes/presets";
 
 const STORAGE_KEY = "flaire-settings";
@@ -17,6 +18,9 @@ export interface Settings {
   /** null = use the active theme's editor background */
   editorBackground: string | null;
   showLineNumbers: boolean;
+  /** Underline spelling and grammar problems */
+  spellcheck: boolean;
+  spellLanguage: SpellLanguage;
   /** Page width as a percentage of the editor area; 100 = full width */
   pageWidth: number;
   autoSaveInterval: number;
@@ -31,6 +35,8 @@ const DEFAULTS: Settings = {
   fontFamily: null,
   editorBackground: null,
   showLineNumbers: false,
+  spellcheck: true,
+  spellLanguage: "en-US",
   pageWidth: DEFAULT_PAGE_WIDTH,
   autoSaveInterval: 0,
   aiUrl: "",
@@ -155,6 +161,16 @@ export function setEditorBackground(color: string | null): void {
 
 export function setShowLineNumbers(visible: boolean): void {
   current.showLineNumbers = visible;
+  save();
+}
+
+export function setSpellcheck(enabled: boolean): void {
+  current.spellcheck = enabled;
+  save();
+}
+
+export function setSpellLanguage(language: SpellLanguage): void {
+  current.spellLanguage = language;
   save();
 }
 
