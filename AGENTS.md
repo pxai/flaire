@@ -195,7 +195,12 @@ Key technologies and skills for this project:
 
 ## Release Process
 
-To create a release:
+`.github/workflows/release.yml` ("Build & Release") builds installers for Windows
+(`.exe`, `.msi`), macOS (universal `.dmg`) and Linux (`.AppImage`, `.deb`):
+
+- **After every merge to `master`**, once CI passes, it rebuilds and replaces the assets of the
+  rolling `latest-build` pre-release. The homepage links to these.
+- **On a `v*` tag**, it publishes a versioned GitHub Release with the same files:
 
 ```bash
 # 1. Ensure all tests pass on master
@@ -206,11 +211,17 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The CI workflow in `.github/workflows/release.yml` builds for Windows, macOS, and Linux,
-then publishes the artifacts to a GitHub Release automatically.
+`scripts/collect-artifacts.sh` renames the installers to stable names (for example
+`Flaire-macos-universal.dmg`). If you change a name, update `docs/index.html` too;
+`e2e/site.test.cjs` fails if the two get out of sync. Installers are not code-signed or
+notarized yet.
 
-The project homepage is at `docs/index.html` — served via GitHub Pages.
-Set up Pages in the repo settings: Settings → Pages → Source: `main` branch, `/docs` folder.
+The project homepage is `docs/index.html` (assets in `docs/assets/`), served via GitHub Pages.
+Set up Pages in the repo settings: Settings → Pages → Source: deploy from a branch,
+`master`, `/docs` folder.
+
+App icons are generated from `src-tauri/icons/source/icon.svg`: render it to a 1024px PNG,
+then run `npx tauri icon src-tauri/icons/source/icon-1024.png -o src-tauri/icons`.
 
 ## Non-Goals (Out of Scope)
 

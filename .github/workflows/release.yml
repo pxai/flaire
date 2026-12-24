@@ -1,96 +1,116 @@
-name: Release
+name: Build & Release
 
+# Builds installers for Windows, macOS and Linux:
+#  - after every merge to master (once CI has passed): published to the rolling
+#    "latest-build" pre-release, which the homepage (docs/index.html) links to;
+#  - on a v* tag: published as a versioned GitHub Release.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_type == 'tag' && github.ref || 'latest-build' }}
+  cancel-in-progress: true
 
 jobs:
-  build-linux:
-    runs-on: ubuntu-24.04  # pinned: ubuntu-latest (26.04) is not supported by Playwright 1.59
+  build:
+    # For merges: only when CI passed on a push to master (not for pull requests)
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-24.04  # pinned: ubuntu-latest (26.04) is not supported by Playwright 1.59
+            args: --bundles deb,appimage
+          - platform: macos
+            os: macos-latest
+            args: --target universal-apple-darwin --bundles dmg
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - platform: windows
+            os: windows-latest
+            args: --bundles msi,nsis
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: "npm"
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - name: Install system dependencies
+        if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
       - run: npm ci
-      - name: Build Tauri (Linux)
-        run: npm run tauri build -- --bundles deb,appimage
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+      - name: Build Tauri (${{ matrix.platform }})
+        run: npm run tauri build -- ${{ matrix.args }}
+      - name: Collect installers
+        shell: bash
+        run: scripts/collect-artifacts.sh ${{ matrix.platform }}
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: flaire-linux
-          path: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/appimage/*.AppImage
-
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: "npm"
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Build Tauri (macOS)
-        run: npm run tauri build -- --bundles dmg
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: flaire-macos
-          path: src-tauri/target/release/bundle/dmg/*.dmg
-
-  build-windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: "npm"
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Build Tauri (Windows)
-        run: npm run tauri build -- --bundles msi
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: flaire-windows
-          path: src-tauri/target/release/bundle/msi/*.msi
+          name: flaire-${{ matrix.platform }}
+          path: release-assets/*
+          if-no-files-found: error
 
   publish:
-    needs: [build-linux, build-macos, build-windows]
+    needs: build
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest (26.04) is not supported by Playwright 1.59
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           pattern: flaire-*
           merge-multiple: true
-          path: artifacts
-      - name: Create GitHub Release
+          path: release-assets
+      - name: Checksums
+        working-directory: release-assets
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Publish versioned release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**
+          files: release-assets/*
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish rolling "latest-build" pre-release
+        if: github.ref == 'refs/heads/master'
+        run: |
+          notes="Automatic build of ${SHA::7} from master, $(date -u '+%Y-%m-%d %H:%M UTC').
+
+          These installers are rebuilt after every merge. For versioned releases see https://github.com/${GH_REPO}/releases."
+          if gh release view latest-build >/dev/null 2>&1; then
+            # Move the tag to the new commit and replace the assets in place,
+            # so download links keep working throughout.
+            gh api -X PATCH "repos/${GH_REPO}/git/refs/tags/latest-build" -f sha="$SHA" -F force=true
+            gh release edit latest-build --title "Latest build (${SHA::7})" --notes "$notes" --prerelease
+            gh release upload latest-build release-assets/* --clobber
+          else
+            gh release create latest-build release-assets/* \
+              --title "Latest build (${SHA::7})" --notes "$notes" --prerelease --target "$SHA"
+          fi

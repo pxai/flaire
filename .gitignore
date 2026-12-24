@@ -29,3 +29,6 @@ playwright-report/
 
 # TypeScript
 *.tsbuildinfo
+
+# Installers collected by scripts/collect-artifacts.sh
+release-assets/
