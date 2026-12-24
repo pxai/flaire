@@ -229,3 +229,9 @@ I want to show or hide line numbers (hidden by default), and to write on a "page
 
 ### US-016: Book project
 As a User, I want to create a project for a book where I get a folder and a layout of the book elements including these folders: Chapters with chapter001.md, chapter002.md,... Characters: character01.md, character02.md, Plot: main.md, subplot01.md,.. Locations: location01.md,ARCHIVE.Create those sample files but let the user rename them.
+
+### US-017: Public site
+We create a home page with a single page where we show a screenshot, title description and a summary of features, along with clear download button on top navbar and on the center of the page. We need also to create build tasks for windows, macos and linux inside github, that will be run after merge. Those artifacts should be included or linked in that home page.
+
+### US-018: syntax/grammar correction
+We should apply a basic syntax/grammar correction using some npm library that we can apply here. Problems should be highlighted (toggle option on view), and mechanism to whitelist words that will be saved as part of project or in general.

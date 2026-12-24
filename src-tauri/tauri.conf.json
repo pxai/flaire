@@ -24,6 +24,18 @@
     }
   },
   "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Productivity",
+    "shortDescription": "A distraction-free, AI-assisted book editor",
+    "longDescription": "Flaire is a desktop writing environment for authors: Markdown editing on a page-like canvas, book projects, themes and AI writing tools.",
     "resources": {
       "../docs/flaire/*": "./flaire-prompts/"
     }

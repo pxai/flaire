@@ -4,6 +4,13 @@ AI-powered book editor built with Tauri 2 and CodeMirror 6.
 
 A distraction-free writing environment for authors and content creators.
 
+## Download
+
+Get the latest installers for Windows, macOS and Linux from the
+[homepage](https://pxai.github.io/flaire/) or the
+[latest build](https://github.com/pxai/flaire/releases/tag/latest-build) release. They are
+rebuilt automatically after every merge to `master`.
+
 ## Prerequisites
 
 - Node.js 22+
