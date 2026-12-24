@@ -156,6 +156,7 @@ cd src-tauri && cargo check && cargo test
 │   ├── components/           # UI components
 │   ├── editor/               # CodeMirror setup and extensions
 │   ├── state/                # State management
+│   ├── themes/               # Editor themes (*.json, auto-loaded) + font/background presets
 │   ├── utils/                # Utility functions
 │   └── tests/                # Unit and integration tests
 ├── src-tauri/                # Rust backend source

@@ -14,6 +14,7 @@ vi.mock("@codemirror/view", () => {
       this.dom.remove();
     }
     static lineWrapping = [];
+    static theme = () => [];
     static updateListener = { of: () => [] };
   }
 

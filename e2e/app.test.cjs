@@ -114,3 +114,60 @@ test("Edit menu has Find option", async ({ page }) => {
   await expect(page.locator("[data-action=\"find\"]")).toBeVisible();
   await expect(page.locator("[data-action=\"find-replace\"]")).toBeVisible();
 });
+
+// ── US-014: Default theme ──
+
+const openView = (page) => page.locator(".menu-trigger[data-menu=\"view\"]").click();
+const viewItem = (page, action, path) =>
+  page.locator(`[data-panel="view"] .menu-item[data-action="${action}"]` + (path !== undefined ? `[data-path="${path}"]` : ""));
+
+test("editor starts with light ivory theme, Libre Baskerville 24px", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const editor = page.locator(".cm-editor");
+  await expect(editor).toHaveCSS("background-color", "rgb(255, 255, 240)");
+  await expect(editor).toHaveCSS("font-size", "24px");
+  const family = await page.locator(".cm-scroller").evaluate(el => getComputedStyle(el).fontFamily);
+  expect(family).toContain("Libre Baskerville");
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return document.fonts.check("24px 'Libre Baskerville'");
+  });
+  expect(loaded).toBe(true);
+});
+
+test("View menu toggles dark theme and persists across reload", async ({ page }) => {
+  await page.goto("/");
+  await openView(page);
+  await viewItem(page, "toggle-dark-theme").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".cm-editor")).not.toHaveCSS("background-color", "rgb(255, 255, 240)");
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await openView(page);
+  await expect(viewItem(page, "toggle-dark-theme")).toContainText("✓");
+});
+
+test("View menu font size and family changes persist", async ({ page }) => {
+  await page.goto("/");
+  await openView(page);
+  await viewItem(page, "font-increase").click();
+  await expect(page.locator(".cm-editor")).toHaveCSS("font-size", "26px");
+  await openView(page);
+  await viewItem(page, "set-font-family", "eb-garamond").click();
+
+  await page.reload();
+  await expect(page.locator(".cm-editor")).toHaveCSS("font-size", "26px");
+  const family = await page.locator(".cm-scroller").evaluate(el => getComputedStyle(el).fontFamily);
+  expect(family).toMatch(/^["']?EB Garamond/);
+});
+
+test("View menu background color changes persist", async ({ page }) => {
+  await page.goto("/");
+  await openView(page);
+  await viewItem(page, "set-background", "white").click();
+  await expect(page.locator(".cm-editor")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.reload();
+  await expect(page.locator(".cm-editor")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+});

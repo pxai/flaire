@@ -1,0 +1,22 @@
+{
+  "id": "light",
+  "name": "Light (Ivory)",
+  "type": "light",
+  "editor": {
+    "fontFamily": "'Libre Baskerville','EB Garamond', serif",
+    "fontSize": 24
+  },
+  "colors": {
+    "background": "#fafaf5",
+    "foreground": "#2b2b2b",
+    "toolbarBackground": "#f2f1e8",
+    "toolbarBorder": "#dedcd0",
+    "accent": "#4a90d9",
+    "editorBackground": "#fffff0",
+    "editorForeground": "#3a3a3a",
+    "cursor": "#3a3a3a",
+    "selection": "#e8e4c9",
+    "gutterBackground": "#fffff0",
+    "gutterForeground": "#b5b29e"
+  }
+}

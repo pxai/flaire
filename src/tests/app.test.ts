@@ -36,6 +36,7 @@ vi.mock("@codemirror/view", () => {
     }
     destroy() { this.dom.remove(); }
     static lineWrapping = [];
+    static theme = () => [];
     static updateListener = {
       of: (fn: (update: { docChanged: boolean; state: ReturnType<typeof makeState> }) => void) => {
         globalListeners.push(fn);
@@ -206,5 +207,101 @@ describe("App — Open File", () => {
       const wc = root.querySelector("#word-count");
       expect(wc?.textContent).not.toContain("error");
     });
+  });
+});
+
+describe("App — View menu appearance (US-014)", () => {
+  let root: HTMLElement;
+  const css = (name: string) => document.documentElement.style.getPropertyValue(name);
+  const viewItem = (action: string, path?: string) =>
+    root.querySelector(
+      `[data-panel="view"] .menu-item[data-action="${action}"]${path !== undefined ? `[data-path="${path}"]` : ""}`,
+    ) as HTMLElement;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    const { resetSettings } = await import("../state/settings");
+    resetSettings();
+    root = document.createElement("div");
+    root.id = "app";
+    document.body.appendChild(root);
+  });
+
+  afterEach(() => {
+    root.remove();
+  });
+
+  it("starts in the light theme with the default font settings", () => {
+    createApp(root);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(css("--editor-font-size")).toBe("24px");
+    expect(css("--editor-font-family")).toContain("Libre Baskerville");
+    expect(viewItem("set-theme", "light").textContent).toContain("✓");
+    expect(viewItem("toggle-dark-theme").textContent).not.toContain("✓");
+  });
+
+  it("toggles dark theme from the View menu and shows a checkmark", () => {
+    createApp(root);
+    viewItem("toggle-dark-theme").click();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(viewItem("toggle-dark-theme").textContent).toContain("✓");
+    expect(viewItem("set-theme", "dark").textContent).toContain("✓");
+    expect(JSON.parse(localStorage.getItem("flaire-settings")!).theme).toBe("dark");
+  });
+
+  it("lists themes from the themes directory", () => {
+    createApp(root);
+    viewItem("set-theme", "sepia").click();
+    expect(document.documentElement.getAttribute("data-theme-id")).toBe("sepia");
+  });
+
+  it("changes font size from the View menu", () => {
+    createApp(root);
+    viewItem("font-increase").click();
+    expect(css("--editor-font-size")).toBe("26px");
+    viewItem("font-decrease").click();
+    viewItem("font-decrease").click();
+    expect(css("--editor-font-size")).toBe("22px");
+    viewItem("font-reset").click();
+    expect(css("--editor-font-size")).toBe("24px");
+  });
+
+  it("changes font size with keyboard shortcuts", () => {
+    createApp(root);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "=", metaKey: true }));
+    expect(parseInt(css("--editor-font-size"), 10)).toBeGreaterThan(24);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "0", metaKey: true }));
+    expect(css("--editor-font-size")).toBe("24px");
+  });
+
+  it("changes font family from the View menu", () => {
+    createApp(root);
+    viewItem("set-font-family", "georgia").click();
+    expect(css("--editor-font-family")).toContain("Georgia");
+    expect(viewItem("set-font-family", "georgia").textContent).toContain("✓");
+    viewItem("set-font-family", "").click();
+    expect(css("--editor-font-family")).toContain("Libre Baskerville");
+  });
+
+  it("changes background color from the View menu and persists it", () => {
+    createApp(root);
+    viewItem("set-background", "sepia").click();
+    expect(css("--editor-bg")).toBe("#f4ecd8");
+    expect(viewItem("set-background", "sepia").textContent).toContain("✓");
+    expect(JSON.parse(localStorage.getItem("flaire-settings")!).editorBackground).toBe("#f4ecd8");
+    viewItem("set-background", "").click();
+    expect(css("--editor-bg").toLowerCase()).toBe("#fffff0");
+  });
+
+  it("opens a color picker for a custom background", () => {
+    createApp(root);
+    viewItem("pick-background").click();
+    const picker = document.getElementById("custom-background-picker") as HTMLInputElement;
+    expect(picker).not.toBeNull();
+    picker.value = "#abcdef";
+    picker.dispatchEvent(new Event("change"));
+    expect(css("--editor-bg")).toBe("#abcdef");
+    expect(document.getElementById("custom-background-picker")).toBeNull();
+    expect(viewItem("pick-background").textContent).toContain("✓");
   });
 });

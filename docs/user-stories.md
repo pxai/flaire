@@ -207,3 +207,11 @@ We should store these files in a specific general config folder that is not mean
 - Pass all unit, integration, and E2E tests for AI prompt file accessibility and read
 -only functionality.
 - Do not stop until all tests are passing.
+
+### US-014: Default theme
+
+The app should start with a light theme using the following properties on the editor
+"editor.fontFamily": "'Libre Baskerville','EB Garamond', serif", fontSize: 24, with Ivory background and darkgrey font color.
+This default theme should be easily toggled with dark style, and options on view menu should include font settings and background color.
+Changes should be persistent.
+Also, include a directory where we can define themes for the editor.

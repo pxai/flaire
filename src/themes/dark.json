@@ -1,0 +1,22 @@
+{
+  "id": "dark",
+  "name": "Dark",
+  "type": "dark",
+  "editor": {
+    "fontFamily": "'Libre Baskerville','EB Garamond', serif",
+    "fontSize": 24
+  },
+  "colors": {
+    "background": "#1e1e1e",
+    "foreground": "#d4d4d4",
+    "toolbarBackground": "#252526",
+    "toolbarBorder": "#3e3e3e",
+    "accent": "#4a90d9",
+    "editorBackground": "#1c1c1c",
+    "editorForeground": "#d8d4c8",
+    "cursor": "#e8e4d8",
+    "selection": "#3a3d41",
+    "gutterBackground": "#1c1c1c",
+    "gutterForeground": "#5a5a5a"
+  }
+}
