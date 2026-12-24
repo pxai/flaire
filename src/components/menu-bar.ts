@@ -104,7 +104,9 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-line-numbers">${check(settings.showLineNumbers)}Line Numbers</div>
-          <div class="menu-item" data-action="toggle-spellcheck">${check(settings.spellcheck)}Spelling &amp; Grammar</div>
+          <div class="menu-item${settings.ltEnabled ? " menu-item-muted" : ""}" data-action="toggle-spellcheck"${settings.ltEnabled ? ' title="LanguageTool is checking instead"' : ""}>${check(settings.spellcheck)}Spelling &amp; Grammar${settings.ltEnabled ? '<span class="menu-shortcut">LanguageTool on</span>' : ""}</div>
+          <div class="menu-item" data-action="toggle-languagetool">${check(settings.ltEnabled)}LanguageTool</div>
+          <div class="menu-item" data-action="open-languagetool">LanguageTool Panel</div>
           <div class="menu-item" data-action="open-problems">Problems List<span class="menu-shortcut">⇧⌘M</span></div>
           <div class="menu-separator"></div>
           <div class="menu-item-label">Page Width</div>

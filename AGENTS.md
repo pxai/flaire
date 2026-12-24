@@ -156,6 +156,7 @@ cd src-tauri && cargo check && cargo test
 │   ├── ai/                   # AI review: provider detection, clients, prompts, feedback parsing, editor underlines
 │   ├── components/           # UI components
 │   ├── editor/               # CodeMirror setup and extensions
+│   ├── languagetool/         # LanguageTool client, paragraph cache, CodeMirror lint extension
 │   ├── spellcheck/           # Spelling & grammar: checker, dictionaries, CodeMirror lint extension
 │   ├── state/                # State management
 │   ├── themes/               # Editor themes (*.json, auto-loaded) + font/background presets

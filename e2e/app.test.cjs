@@ -623,3 +623,112 @@ test("AI Prompts menu opens the bundled editorial guides", async ({ page }) => {
   await expect(page.locator(".cm-content")).toContainText("AGENT_EDITOR.md");
   await expect(page.locator(".cm-content")).toContainText("Before analyzing the chapter");
 });
+
+// ── US-020: LanguageTool ──
+
+/** A fake LanguageTool server: flags "teh" (spelling) and "It were" (grammar). Records requests. */
+async function fakeLanguageTool(page, url = /https:\/\/api\.languagetool(plus)?\.(org|com)\/v2\/check/, status = 200) {
+  const requests = [];
+  await page.route(url, async route => {
+    const params = new URLSearchParams(route.request().postData() || "");
+    requests.push({ url: route.request().url(), params: Object.fromEntries(params) });
+    if (status !== 200) return route.fulfill({ status, body: "Error: denied" });
+    const parts = JSON.parse(params.get("data")).annotation;
+    const text = parts.map(p => p.text ?? p.markup).join("");
+    const matches = [];
+    for (const m of text.matchAll(/\bteh\b/g)) {
+      matches.push({ message: "Possible spelling mistake found.", offset: m.index, length: 3, replacements: [{ value: "the" }, { value: "ten" }],
+        rule: { id: "MORFOLOGIK_RULE_EN_US", issueType: "misspelling", category: { id: "TYPOS", name: "Possible Typo" } } });
+    }
+    for (const m of text.matchAll(/\bIt were\b/g)) {
+      matches.push({ message: "The verb ‘were’ does not agree with ‘It’.", offset: m.index + 3, length: 4, replacements: [{ value: "was" }],
+        rule: { id: "IT_VBZ", issueType: "grammar", category: { id: "GRAMMAR", name: "Grammar" } } });
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ matches }) });
+  });
+  return requests;
+}
+
+test("LanguageTool can be turned on from the View menu and lists problems in the right sidebar", async ({ page }) => {
+  const requests = await fakeLanguageTool(page);
+  await page.goto("/");
+  await typeInEditor(page, "She saw teh light. It were late.");
+  await openView(page);
+  await viewItem(page, "toggle-languagetool").click();
+
+  await expect(page.locator("#ai-sidebar")).toBeVisible();
+  await expect(page.locator(".right-tab.active")).toHaveText("LanguageTool");
+  await expect(page.locator(".lt-issue")).toHaveCount(2, { timeout: 10000 });
+  await expect(page.locator("#lt-panel .ai-provider")).toHaveText("LanguageTool (free)");
+  await expect(page.locator(".lt-status")).toHaveText("2 problems");
+
+  // Underlined in the text; the built-in checker is replaced, so nothing is underlined twice
+  await expect(page.locator(".cm-lintRange.cm-lt-spelling")).toHaveText("teh");
+  await expect(page.locator(".cm-lintRange.cm-lt-grammar")).toHaveText("were");
+  await expect(page.locator("[class*='cm-spell-']")).toHaveCount(0);
+
+  const sent = requests[0].params;
+  expect(sent.language).toBe("auto");
+  expect(sent.preferredVariants).toBe("en-US");
+  expect(sent.username).toBeUndefined();
+
+  await openView(page);
+  await expect(viewItem(page, "toggle-languagetool")).toContainText("✓");
+  await expect(viewItem(page, "toggle-spellcheck")).toContainText("LanguageTool on");
+});
+
+test("fixes from the LanguageTool panel change the text, and the choice persists", async ({ page }) => {
+  await fakeLanguageTool(page);
+  await page.addInitScript(() => localStorage.setItem("flaire-settings", JSON.stringify({ version: 2, ltEnabled: true })));
+  await page.goto("/");
+  await typeInEditor(page, "She saw teh light. It were late.");
+  await page.locator("#tab-bar-ai-toggle").click();
+  await page.locator('.right-tab[data-pane="lt"]').click();
+  await expect(page.locator(".lt-issue")).toHaveCount(2, { timeout: 10000 });
+
+  await page.locator(".lt-issue.lt-spelling .lt-fix", { hasText: "the" }).first().click();
+  await expect(page.locator(".cm-content")).toContainText("She saw the light.");
+  await expect(page.locator(".lt-issue")).toHaveCount(1, { timeout: 10000 });
+
+  // Ignore the grammar problem
+  await page.locator(".lt-issue.lt-grammar [data-lt-action=\"ignore\"]").click();
+  await expect(page.locator(".lt-issue")).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator(".lt-status")).toHaveText("No problems found");
+});
+
+test("a LanguageTool Premium account is configured in Settings", async ({ page }) => {
+  const requests = await fakeLanguageTool(page);
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"settings\"]").click();
+  await expect(page.locator("#setting-lt-service")).toContainText("Uses LanguageTool (free)");
+  await page.locator("#setting-lt-username").fill("writer@example.org");
+  await expect(page.locator("#setting-lt-service")).toContainText("needs both the username and the API key");
+  await page.locator("#setting-lt-key").fill("premium-key");
+  await expect(page.locator("#setting-lt-service")).toContainText("Uses LanguageTool Premium");
+  await page.locator("#setting-lt-language").selectOption("en-GB");
+  await page.locator("#setting-lt-enabled").check();
+  await page.locator(".modal-actions [data-action=\"save\"]").click();
+
+  await typeInEditor(page, "She saw teh light.");
+  await expect(page.locator(".lt-issue")).toHaveCount(1, { timeout: 10000 });
+  const last = requests[requests.length - 1];
+  expect(last.url).toBe("https://api.languagetoolplus.com/v2/check");
+  expect(last.params).toMatchObject({ username: "writer@example.org", apiKey: "premium-key", language: "en-GB" });
+  await expect(page.locator("#lt-panel .ai-provider")).toHaveText("LanguageTool Premium");
+});
+
+test("LanguageTool errors are explained, and turning it off brings back the built-in check", async ({ page }) => {
+  await fakeLanguageTool(page, /https:\/\/api\.languagetool(plus)?\.(org|com)\//, 403);
+  await page.addInitScript(() => localStorage.setItem("flaire-settings", JSON.stringify({ version: 2, ltEnabled: true, ltUsername: "a@b.c", ltApiKey: "wrong" })));
+  await page.goto("/");
+  await typeInEditor(page, "Teh storm.");
+  await page.locator("#tab-bar-ai-toggle").click();
+  await page.locator('.right-tab[data-pane="lt"]').click();
+  await expect(page.locator("#lt-panel .ai-error")).toContainText("rejected the username or API key", { timeout: 10000 });
+
+  await openView(page);
+  await viewItem(page, "toggle-languagetool").click();
+  await expect(page.locator("#lt-panel")).toContainText("LanguageTool is off.");
+  await expect(page.locator(".cm-lintRange.cm-spell-spelling")).toHaveText("Teh", { timeout: 10000 });
+});

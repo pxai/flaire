@@ -1,4 +1,4 @@
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
@@ -47,12 +47,14 @@ export interface EditorConfig {
   onChange?: (content: string) => void;
   /** Enable spelling/grammar checking with this context provider */
   spellcheck?: { enabled: boolean; context: () => SpellcheckContext };
+  /** Spelling/grammar checker to start with; overrides `spellcheck` */
+  checker?: Extension;
   /** Called with the issue id when an AI-review underline is clicked */
   onAiIssueClick?: (id: string) => void;
 }
 
 export function createEditor(config: EditorConfig): EditorView {
-  const { parent, initialContent = "", onChange, spellcheck: spell, onAiIssueClick } = config;
+  const { parent, initialContent = "", onChange, spellcheck: spell, onAiIssueClick, checker } = config;
 
   const updateListener = EditorView.updateListener.of((update) => {
     if (update.docChanged && onChange) {
@@ -65,7 +67,7 @@ export function createEditor(config: EditorConfig): EditorView {
     extensions: [
       lineNumbersCompartment.of(lineNumbersExtension()),
       readOnlyCompartment.of([]),
-      spellcheckCompartment.of(spell?.enabled ? spellcheck(spell.context) : []),
+      spellcheckCompartment.of(checker ?? (spell?.enabled ? spellcheck(spell.context) : [])),
       aiReview(onAiIssueClick),
       history(),
       markdown(),

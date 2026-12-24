@@ -26,7 +26,7 @@ export const spellcheckCompartment = new Compartment();
 export const BUILTIN_WORDS = ["Flaire", "Markdown"];
 
 /** Dispatched to re-check without a document change (dictionary or language changed). */
-const recheckEffect = StateEffect.define<null>();
+export const recheckEffect = StateEffect.define<null>();
 
 export function recheckSpelling(view: EditorView): void {
   view.dispatch({ effects: recheckEffect.of(null) });
@@ -117,7 +117,7 @@ export function spellcheck(getContext: () => SpellcheckContext): Extension {
 }
 
 /** Re-check when a word is added to a dictionary (unsubscribes when the check is turned off). */
-const dictionaryWatcher = ViewPlugin.define((view) => {
+export const dictionaryWatcher = ViewPlugin.define((view) => {
   const off = onDictionaryChange(() => recheckSpelling(view));
   return { destroy: off };
 });
