@@ -255,3 +255,99 @@ test("clicking the empty lower part of the page focuses the editor", async ({ pa
   await page.keyboard.type(" The end.");
   await expect(page.locator(".cm-content")).toContainText("The end.");
 });
+
+// ── US-016: Book project ──
+
+// In-memory fake of the Tauri IPC used by plugin-fs / plugin-dialog / event.
+function installFakeTauri() {
+  const files = new Map(); // path -> content
+  const dirs = new Set(["/books"]);
+  window.__fakeFs = { files, dirs };
+  let cb = 0;
+  window.__TAURI_INTERNALS__ = {
+    transformCallback: () => ++cb,
+    unregisterCallback: () => {},
+    convertFileSrc: (p) => p,
+    invoke: async (cmd, args, options) => {
+      switch (cmd) {
+        case "plugin:dialog|open": return "/books";
+        case "plugin:event|listen": return ++cb;
+        case "plugin:fs|mkdir": {
+          if (dirs.has(args.path)) throw new Error("File exists");
+          dirs.add(args.path);
+          return null;
+        }
+        case "plugin:fs|write_text_file": {
+          files.set(decodeURIComponent(options.headers.path), new TextDecoder().decode(args));
+          return null;
+        }
+        case "plugin:fs|read_text_file": {
+          if (!files.has(args.path)) throw new Error("not found");
+          return Array.from(new TextEncoder().encode(files.get(args.path)));
+        }
+        case "plugin:fs|read_dir": {
+          const prefix = args.path.replace(/\/$/, "") + "/";
+          const children = new Map();
+          for (const d of dirs) if (d.startsWith(prefix) && !d.slice(prefix.length).includes("/")) children.set(d.slice(prefix.length), true);
+          for (const f of files.keys()) if (f.startsWith(prefix) && !f.slice(prefix.length).includes("/")) children.set(f.slice(prefix.length), false);
+          return [...children].map(([name, isDirectory]) => ({ name, isDirectory, isFile: !isDirectory, isSymlink: false }));
+        }
+        default: return null;
+      }
+    },
+  };
+}
+
+test("File → New Book Project creates the book layout and opens chapter 1", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"new-project\"]").click();
+
+  await expect(page.locator(".new-project-modal")).toBeVisible();
+  await page.locator("#project-title").fill("My Novel");
+  await page.locator(".new-project-modal [data-action=\"browse\"]").click();
+  await expect(page.locator("#project-preview")).toHaveText("Creates /books/My Novel");
+  await page.locator(".new-project-modal [data-action=\"create\"]").click();
+
+  await expect(page.locator(".new-project-modal")).toHaveCount(0);
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("chapter001.md");
+  await expect(page.locator(".cm-content")).toContainText("Chapter 1");
+
+  // Sidebar shows the project
+  await expect(page.locator(".sidebar")).not.toHaveClass(/collapsed/);
+  for (const name of ["Chapters", "Characters", "Plot", "Locations", "ARCHIVE"]) {
+    await expect(page.locator(`.sidebar-entry[data-name="${name}"]`)).toBeVisible();
+  }
+
+  const created = await page.evaluate(() => [...window.__fakeFs.files.keys()].sort());
+  expect(created).toEqual([
+    "/books/My Novel/Chapters/chapter001.md",
+    "/books/My Novel/Chapters/chapter002.md",
+    "/books/My Novel/Chapters/chapter003.md",
+    "/books/My Novel/Characters/character01.md",
+    "/books/My Novel/Characters/character02.md",
+    "/books/My Novel/Locations/location01.md",
+    "/books/My Novel/Plot/main.md",
+    "/books/My Novel/Plot/subplot01.md",
+  ]);
+  const archive = await page.evaluate(() => window.__fakeFs.dirs.has("/books/My Novel/ARCHIVE"));
+  expect(archive).toBe(true);
+
+  // Navigating into a folder shows its sample files
+  await page.locator(".sidebar-entry[data-name=\"Chapters\"]").click();
+  await expect(page.locator(".sidebar-entry[data-name=\"chapter002.md\"]")).toBeVisible();
+});
+
+test("New Book Project refuses to overwrite an existing folder", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.addInitScript(() => window.__fakeFs.dirs.add("/books/Taken"));
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"new-project\"]").click();
+  await page.locator("#project-title").fill("Taken");
+  await page.locator(".new-project-modal [data-action=\"browse\"]").click();
+  await page.locator(".new-project-modal [data-action=\"create\"]").click();
+  await expect(page.locator("#project-error")).toContainText("already exist");
+  await expect(page.locator(".new-project-modal")).toBeVisible();
+});

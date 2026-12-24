@@ -531,3 +531,22 @@ html, body {
 .settings-section label.settings-inline { justify-content: flex-start; gap: 6px; }
 .settings-section label.settings-inline input { width: auto; }
 .settings-section input[type="color"] { height: 28px; padding: 2px; }
+
+/* ── New book project ── */
+.new-project-modal { min-width: 460px; }
+.project-location { display: flex; gap: 6px; width: 300px; }
+.new-project-modal .settings-section #project-title { width: 300px; }
+.settings-section .project-location input { flex: 1; width: auto; min-width: 0; }
+.project-location button {
+  padding: 4px 10px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 4px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  font-size: 13px;
+  cursor: pointer;
+}
+.project-preview { font-size: 12px; opacity: 0.7; margin: 8px 0 4px; word-break: break-all; }
+.project-layout { font-size: 12px; opacity: 0.8; margin: 4px 0 0 18px; line-height: 1.6; }
+.project-error { color: #e74c3c; font-size: 12px; margin-top: 8px; }
+.project-error:empty { display: none; }
