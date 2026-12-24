@@ -12,6 +12,7 @@ import {
   setSpellLanguage,
   setAiUrl,
   setAiKey,
+  setAiModel,
   applyTheme,
   clampFontSize,
   getAvailableThemes,
@@ -20,6 +21,7 @@ import {
   type Settings,
   type Theme,
 } from "../state/settings";
+import { detectProvider, PROVIDERS } from "../ai/providers";
 import { SPELL_LANGUAGES, type SpellLanguage } from "../spellcheck/dictionary";
 import { getUserWords, setUserWords } from "../spellcheck/dictionaries";
 import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH } from "../themes/presets";
@@ -105,11 +107,16 @@ export function openSettingsModal(onSaved?: () => void): void {
       <div class="settings-section">
         <h3>AI Configuration</h3>
         <label>API URL
-          <input type="text" id="setting-ai-url" value="${escapeAttr(settings.aiUrl)}" placeholder="https://api.example.com/v1">
+          <input type="text" id="setting-ai-url" value="${escapeAttr(settings.aiUrl)}" placeholder="https://api.anthropic.com">
         </label>
         <label>API Key
           <input type="password" id="setting-ai-key" value="${escapeAttr(settings.aiKey)}" placeholder="sk-...">
         </label>
+        <label>Model
+          <input type="text" id="setting-ai-model" value="${escapeAttr(settings.aiModel)}">
+        </label>
+        <p class="settings-hint" id="setting-ai-detected"></p>
+        <p class="settings-hint">Works with Anthropic (Claude), OpenRouter, OpenAI, OpenCode Zen, Google Gemini, Ollama and other OpenAI-compatible servers; the provider is detected from the URL. The key is stored on this computer and sent only to that URL.</p>
       </div>
 
       <div class="modal-actions">
@@ -158,6 +165,26 @@ export function openSettingsModal(onSaved?: () => void): void {
     overlay.remove();
   };
 
+  const aiUrlInput = overlay.querySelector("#setting-ai-url") as HTMLInputElement;
+  const aiKeyInput = overlay.querySelector("#setting-ai-key") as HTMLInputElement;
+  const aiModelInput = overlay.querySelector("#setting-ai-model") as HTMLInputElement;
+  const aiDetected = overlay.querySelector("#setting-ai-detected") as HTMLElement;
+  const updateDetected = () => {
+    const id = detectProvider(aiUrlInput.value, aiKeyInput.value);
+    if (!id) {
+      aiDetected.textContent = "Enter the API URL of your AI provider to use the AI tools.";
+      aiModelInput.placeholder = "";
+      return;
+    }
+    const p = PROVIDERS[id];
+    aiDetected.textContent = `Detected: ${p.label}${aiUrlInput.value.trim() ? "" : ` (${p.defaultUrl})`}` +
+      (p.defaultModel ? `. Leave the model empty to use ${p.defaultModel}.` : ". Enter a model.");
+    aiModelInput.placeholder = p.modelHint;
+  };
+  aiUrlInput.addEventListener("input", updateDetected);
+  aiKeyInput.addEventListener("input", updateDetected);
+  updateDetected();
+
   overlay.querySelectorAll("[data-action]").forEach(btn => {
     btn.addEventListener("click", (e) => {
       const action = (e.target as HTMLElement).getAttribute("data-action");
@@ -167,6 +194,7 @@ export function openSettingsModal(onSaved?: () => void): void {
         const autoSaveVal = parseInt((overlay.querySelector("#setting-auto-save") as HTMLInputElement).value, 10) || 0;
         const aiUrl = (overlay.querySelector("#setting-ai-url") as HTMLInputElement).value;
         const aiKey = (overlay.querySelector("#setting-ai-key") as HTMLInputElement).value;
+        const aiModel = (overlay.querySelector("#setting-ai-model") as HTMLInputElement).value;
 
         setTheme(form.theme!);
         setFontFamily(form.fontFamily ?? null);
@@ -181,6 +209,7 @@ export function openSettingsModal(onSaved?: () => void): void {
         setUserWords((overlay.querySelector("#setting-user-words") as HTMLTextAreaElement).value.split(/\r?\n/));
         setAiUrl(aiUrl);
         setAiKey(aiKey);
+        setAiModel(aiModel);
         onSaved?.();
       }
 

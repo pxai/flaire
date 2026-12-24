@@ -13,6 +13,13 @@ vi.mock("../spellcheck/extension", () => ({
   recheckSpelling: vi.fn(),
 }));
 
+vi.mock("../ai/extension", () => ({
+  aiReview: () => [],
+  setAiMarks: { of: (v: unknown) => ({ type: "aiMarks", value: v }) },
+  setActiveAiMark: { of: (v: unknown) => ({ type: "aiActive", value: v }) },
+  getAiMarkRange: () => null,
+}));
+
 vi.mock("@codemirror/view", () => {
   class MockEditorView {
     state: unknown;

@@ -6,15 +6,31 @@ import { menuIcon, botIcon, refreshIcons } from "../utils/icons";
 let container: HTMLElement | null = null;
 let onSaveTab: ((id: string) => Promise<boolean>) | null = null;
 let onNewTab: (() => void) | null = null;
+let onSwitchTab: ((id: string) => void) | null = null;
+let onTabClosed: (() => void) | null = null;
 
+/**
+ * `switchFn` must load the chosen tab into the editor (after keeping the current tab's text);
+ * `closedFn` runs after a tab is closed, so the app can load the tab that became active.
+ */
 export function renderTabBar(
   parent: HTMLElement,
   saveFn: (id: string) => Promise<boolean>,
   newTabFn: () => void,
+  switchFn?: (id: string) => void,
+  closedFn?: () => void,
 ): void {
   container = parent;
   onSaveTab = saveFn;
   onNewTab = newTabFn;
+  onSwitchTab = switchFn ?? null;
+  onTabClosed = closedFn ?? null;
+  refresh();
+}
+
+function closeAndReload(id: string): void {
+  closeTab(id);
+  onTabClosed?.();
   refresh();
 }
 
@@ -55,8 +71,9 @@ export function refresh(): void {
       if (target.classList.contains("tab-close")) {
         e.stopPropagation();
         handleCloseTab(id);
-      } else {
-        switchTab(id);
+      } else if (id !== getActiveTabId()) {
+        if (onSwitchTab) onSwitchTab(id);
+        else switchTab(id);
         refresh();
       }
     });
@@ -83,8 +100,7 @@ function handleCloseTab(id: string): void {
   if (isTabDirty(id)) {
     showCloseModal(id);
   } else {
-    closeTab(id);
-    refresh();
+    closeAndReload(id);
   }
 }
 
@@ -113,13 +129,9 @@ function showCloseModal(id: string): void {
 
       if (action === "save" && onSaveTab) {
         const saved = await onSaveTab(id);
-        if (saved) {
-          closeTab(id);
-          refresh();
-        }
+        if (saved) closeAndReload(id);
       } else if (action === "close") {
-        closeTab(id);
-        refresh();
+        closeAndReload(id);
       }
     });
   });

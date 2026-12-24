@@ -1,9 +1,9 @@
-const promptModules: Record<string, string> =
-  // @ts-expect-error import.meta.glob is a Vite feature
-  (typeof import.meta !== "undefined" && (import.meta as Record<string, unknown>).glob)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ? (import.meta as any).glob("../../docs/flaire/*.md", { query: "?raw", import: "default", eager: true })
-    : {};
+/** The editorial guides in docs/flaire, bundled as text (Vite rewrites this call at build time). */
+const promptModules = import.meta.glob<string>("../../docs/flaire/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 export interface PromptFile {
   name: string;
