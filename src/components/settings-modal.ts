@@ -1,10 +1,41 @@
-import { getSettings, setTheme, setFontSize, setAutoSaveInterval, setAiUrl, setAiKey, Theme } from "../state/settings";
+import {
+  getSettings,
+  setTheme,
+  setFontSize,
+  setFontFamily,
+  setEditorBackground,
+  setAutoSaveInterval,
+  setAiUrl,
+  setAiKey,
+  applyTheme,
+  clampFontSize,
+  getAvailableThemes,
+  getResolvedFontSize,
+  getResolvedEditorBackground,
+  type Settings,
+  type Theme,
+} from "../state/settings";
+import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE } from "../themes/presets";
 
-export function openSettingsModal(): void {
+export function openSettingsModal(onSaved?: () => void): void {
   const settings = getSettings();
 
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
+
+  const themeOptions = [
+    `<option value="system" ${settings.theme === "system" ? "selected" : ""}>System</option>`,
+    ...getAvailableThemes().map(t =>
+      `<option value="${escapeAttr(t.id)}" ${settings.theme === t.id ? "selected" : ""}>${escapeAttr(t.name)}</option>`),
+  ].join("");
+
+  const fontOptions = [
+    `<option value="" ${settings.fontFamily === null ? "selected" : ""}>Theme default</option>`,
+    ...FONT_FAMILIES.map(f =>
+      `<option value="${escapeAttr(f.value)}" ${settings.fontFamily === f.value ? "selected" : ""}>${escapeAttr(f.label)}</option>`),
+  ].join("");
+
+  const bgValue = getResolvedEditorBackground();
 
   overlay.innerHTML = `
     <div class="modal settings-modal">
@@ -13,18 +44,24 @@ export function openSettingsModal(): void {
       <div class="settings-section">
         <h3>Appearance</h3>
         <label>Theme
-          <select id="setting-theme">
-            <option value="system" ${settings.theme === "system" ? "selected" : ""}>System</option>
-            <option value="light" ${settings.theme === "light" ? "selected" : ""}>Light</option>
-            <option value="dark" ${settings.theme === "dark" ? "selected" : ""}>Dark</option>
-          </select>
+          <select id="setting-theme">${themeOptions}</select>
+        </label>
+        <label>Editor Background
+          <input type="color" id="setting-background" value="${/^#[0-9a-f]{6}$/i.test(bgValue) ? bgValue : "#fffff0"}">
+        </label>
+        <label class="settings-inline">
+          <input type="checkbox" id="setting-background-default" ${settings.editorBackground === null ? "checked" : ""}>
+          Use theme background
         </label>
       </div>
 
       <div class="settings-section">
         <h3>Editor</h3>
+        <label>Font Family
+          <select id="setting-font-family">${fontOptions}</select>
+        </label>
         <label>Font Size
-          <input type="number" id="setting-font-size" value="${settings.fontSize}" min="10" max="36">
+          <input type="number" id="setting-font-size" value="${getResolvedFontSize()}" min="${MIN_FONT_SIZE}" max="${MAX_FONT_SIZE}">
         </label>
       </div>
 
@@ -54,54 +91,64 @@ export function openSettingsModal(): void {
 
   const themeSelect = overlay.querySelector("#setting-theme") as HTMLSelectElement;
   const fontSizeInput = overlay.querySelector("#setting-font-size") as HTMLInputElement;
+  const fontFamilySelect = overlay.querySelector("#setting-font-family") as HTMLSelectElement;
+  const bgInput = overlay.querySelector("#setting-background") as HTMLInputElement;
+  const bgDefault = overlay.querySelector("#setting-background-default") as HTMLInputElement;
 
-  // Preview: apply theme immediately as user selects
+  const readForm = (): Partial<Settings> => {
+    const size = parseInt(fontSizeInput.value, 10);
+    return {
+      theme: themeSelect.value as Theme,
+      fontSize: Number.isNaN(size) ? null : clampFontSize(size),
+      fontFamily: fontFamilySelect.value || null,
+      editorBackground: bgDefault.checked ? null : bgInput.value,
+    };
+  };
+
+  // Live preview without persisting
+  const preview = () => applyTheme(readForm());
   themeSelect.addEventListener("change", () => {
-    setTheme(themeSelect.value as Theme);
+    // A new theme brings its own background
+    bgDefault.checked = true;
+    preview();
   });
+  fontSizeInput.addEventListener("input", preview);
+  fontFamilySelect.addEventListener("change", preview);
+  bgInput.addEventListener("input", () => { bgDefault.checked = false; preview(); });
+  bgDefault.addEventListener("change", preview);
 
-  // Preview: apply font size immediately
-  fontSizeInput.addEventListener("input", () => {
-    document.documentElement.style.setProperty("--editor-font-size", `${fontSizeInput.value}px`);
-  });
+  const close = () => {
+    applyTheme();
+    overlay.remove();
+  };
 
   overlay.querySelectorAll("[data-action]").forEach(btn => {
     btn.addEventListener("click", (e) => {
       const action = (e.target as HTMLElement).getAttribute("data-action");
 
       if (action === "save") {
-        const newTheme = themeSelect.value as Theme;
-        const newFontSize = parseInt(fontSizeInput.value, 10) || 14;
+        const form = readForm();
         const autoSaveVal = parseInt((overlay.querySelector("#setting-auto-save") as HTMLInputElement).value, 10) || 0;
         const aiUrl = (overlay.querySelector("#setting-ai-url") as HTMLInputElement).value;
         const aiKey = (overlay.querySelector("#setting-ai-key") as HTMLInputElement).value;
 
-        setTheme(newTheme);
-        setFontSize(newFontSize);
+        setTheme(form.theme!);
+        setFontFamily(form.fontFamily ?? null);
+        // Only store an override if it differs from what the theme provides
+        setFontSize(settings.fontSize === null && form.fontSize === getResolvedFontSize() ? null : form.fontSize ?? null);
+        setEditorBackground(form.editorBackground ?? null);
         setAutoSaveInterval(autoSaveVal * 1000);
         setAiUrl(aiUrl);
         setAiKey(aiKey);
-
-        // Apply editor font size
-        document.documentElement.style.setProperty("--editor-font-size", `${newFontSize}px`);
-      } else {
-        // Cancel: restore original theme
-        const orig = getSettings();
-        setTheme(orig.theme);
-        document.documentElement.style.setProperty("--editor-font-size", `${orig.fontSize}px`);
+        onSaved?.();
       }
 
-      overlay.remove();
+      close();
     });
   });
 
   overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) {
-      const orig = getSettings();
-      setTheme(orig.theme);
-      document.documentElement.style.setProperty("--editor-font-size", `${orig.fontSize}px`);
-      overlay.remove();
-    }
+    if (e.target === overlay) close();
   });
 
   document.body.appendChild(overlay);

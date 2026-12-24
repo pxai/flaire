@@ -1,31 +1,53 @@
-const STORAGE_KEY = "flaire-settings";
+import { THEMES, getTheme, getBuiltinTheme, type EditorTheme, type ThemeType } from "../themes";
+import { MIN_FONT_SIZE, MAX_FONT_SIZE } from "../themes/presets";
 
-export type Theme = "system" | "light" | "dark";
+const STORAGE_KEY = "flaire-settings";
+const SETTINGS_VERSION = 2;
+
+/** "system" follows the OS light/dark preference; anything else is a theme id from src/themes. */
+export type Theme = "system" | string;
 
 export interface Settings {
+  version: number;
   theme: Theme;
-  fontSize: number;
+  /** null = use the active theme's font size */
+  fontSize: number | null;
+  /** null = use the active theme's font family */
+  fontFamily: string | null;
+  /** null = use the active theme's editor background */
+  editorBackground: string | null;
   autoSaveInterval: number;
   aiUrl: string;
   aiKey: string;
 }
 
 const DEFAULTS: Settings = {
-  theme: "system",
-  fontSize: 14,
+  version: SETTINGS_VERSION,
+  theme: "light",
+  fontSize: null,
+  fontFamily: null,
+  editorBackground: null,
   autoSaveInterval: 0,
   aiUrl: "",
   aiKey: "",
 };
 
-const current: Settings = load();
+let current: Settings = load();
+
+function migrate(parsed: Partial<Settings>): Partial<Settings> {
+  if (!parsed.version || parsed.version < 2) {
+    // v1 stored a hard-coded 14px default; let the theme default (24px) apply instead.
+    if (parsed.fontSize === 14) parsed.fontSize = null;
+    parsed.version = SETTINGS_VERSION;
+  }
+  return parsed;
+}
 
 function load(): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      return { ...DEFAULTS, ...parsed };
+      return { ...DEFAULTS, ...migrate(JSON.parse(raw)) };
     }
   } catch {
     // corrupted
@@ -37,26 +59,93 @@ function save(): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
 }
 
-export function getSettings(): Settings {
-  return { ...current };
+/** Re-read settings from storage (used by tests to simulate an app restart). */
+export function reloadSettings(): void {
+  current = load();
+  applyTheme();
 }
 
-export function getResolvedTheme(): "light" | "dark" {
-  if (current.theme === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  return current.theme;
-}
-
-export function setTheme(theme: Theme): void {
-  current.theme = theme;
+export function resetSettings(): void {
+  current = { ...DEFAULTS };
   save();
   applyTheme();
 }
 
-export function setFontSize(size: number): void {
-  current.fontSize = Math.max(10, Math.min(36, size));
+export function getSettings(): Settings {
+  return { ...current };
+}
+
+function systemPrefersDark(): boolean {
+  return typeof window !== "undefined" && !!window.matchMedia
+    && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function themeFor(id: Theme): EditorTheme {
+  if (id === "system") return getBuiltinTheme(systemPrefersDark() ? "dark" : "light");
+  return getTheme(id) ?? getBuiltinTheme("light");
+}
+
+export function getActiveTheme(): EditorTheme {
+  return themeFor(current.theme);
+}
+
+export function getResolvedTheme(): ThemeType {
+  return getActiveTheme().type;
+}
+
+export function getAvailableThemes(): EditorTheme[] {
+  return THEMES;
+}
+
+export function getResolvedFontSize(s: Settings = current): number {
+  return s.fontSize ?? themeFor(s.theme).editor.fontSize;
+}
+
+export function getResolvedFontFamily(s: Settings = current): string {
+  return s.fontFamily ?? themeFor(s.theme).editor.fontFamily;
+}
+
+export function getResolvedEditorBackground(s: Settings = current): string {
+  return s.editorBackground ?? themeFor(s.theme).colors.editorBackground;
+}
+
+/** Switching theme drops any background override so text stays readable. */
+export function setTheme(theme: Theme): void {
+  current.theme = theme;
+  current.editorBackground = null;
   save();
+  applyTheme();
+}
+
+/** Toggle between the built-in light and dark themes. */
+export function toggleDarkTheme(): void {
+  setTheme(getResolvedTheme() === "dark" ? "light" : "dark");
+}
+
+export function clampFontSize(size: number): number {
+  return Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, Math.round(size)));
+}
+
+export function setFontSize(size: number | null): void {
+  current.fontSize = size === null || Number.isNaN(size) ? null : clampFontSize(size);
+  save();
+  applyTheme();
+}
+
+export function changeFontSize(delta: number): void {
+  setFontSize(getResolvedFontSize() + delta);
+}
+
+export function setFontFamily(family: string | null): void {
+  current.fontFamily = family && family.trim() ? family : null;
+  save();
+  applyTheme();
+}
+
+export function setEditorBackground(color: string | null): void {
+  current.editorBackground = color && color.trim() ? color : null;
+  save();
+  applyTheme();
 }
 
 export function setAutoSaveInterval(ms: number): void {
@@ -74,13 +163,41 @@ export function setAiKey(key: string): void {
   save();
 }
 
-export function applyTheme(): void {
-  document.documentElement.setAttribute("data-theme", getResolvedTheme());
+/**
+ * Apply the active theme and appearance overrides to the document as CSS variables.
+ * Pass `preview` to show unsaved values (e.g. from the settings dialog) without persisting.
+ */
+export function applyTheme(preview: Partial<Settings> = {}): void {
+  if (typeof document === "undefined") return;
+  const s: Settings = { ...current, ...preview };
+  const theme = themeFor(s.theme);
+  const c = theme.colors;
+  const root = document.documentElement;
+
+  root.setAttribute("data-theme", theme.type);
+  root.setAttribute("data-theme-id", theme.id);
+
+  const vars: Record<string, string> = {
+    "--bg-color": c.background,
+    "--text-color": c.foreground,
+    "--toolbar-bg": c.toolbarBackground,
+    "--toolbar-border": c.toolbarBorder,
+    "--accent-color": c.accent,
+    "--editor-bg": getResolvedEditorBackground(s),
+    "--editor-fg": c.editorForeground,
+    "--editor-cursor": c.cursor,
+    "--editor-selection": c.selection,
+    "--gutter-bg": s.editorBackground ?? c.gutterBackground,
+    "--gutter-fg": c.gutterForeground,
+    "--editor-font-family": getResolvedFontFamily(s),
+    "--editor-font-size": `${getResolvedFontSize(s)}px`,
+  };
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 }
 
 // Listen for system theme changes
 if (typeof window !== "undefined" && window.matchMedia) {
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
     if (current.theme === "system") {
       applyTheme();
     }

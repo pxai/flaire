@@ -34,6 +34,7 @@ vi.mock("@codemirror/view", () => {
     }
     destroy() { this.dom.remove(); }
     static lineWrapping = [];
+    static theme = () => [];
     static updateListener = {
       of: (fn: (update: { docChanged: boolean; state: ReturnType<typeof makeState> }) => void) => {
         globalListeners.push(fn);

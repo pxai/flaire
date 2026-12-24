@@ -23,6 +23,8 @@
     "@codemirror/search": "^6.5.0",
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/libre-baskerville": "^5.3.1",
     "@tauri-apps/plugin-dialog": "^2.7.1",
     "@tauri-apps/plugin-fs": "^2.5.1",
     "codemirror": "^6.0.1",

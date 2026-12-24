@@ -1,0 +1,22 @@
+{
+  "id": "sepia",
+  "name": "Sepia",
+  "type": "light",
+  "editor": {
+    "fontFamily": "'EB Garamond','Libre Baskerville', serif",
+    "fontSize": 24
+  },
+  "colors": {
+    "background": "#f4ecd8",
+    "foreground": "#433422",
+    "toolbarBackground": "#ece2c8",
+    "toolbarBorder": "#d6c9a8",
+    "accent": "#a0662a",
+    "editorBackground": "#f4ecd8",
+    "editorForeground": "#433422",
+    "cursor": "#433422",
+    "selection": "#e0d2ae",
+    "gutterBackground": "#f4ecd8",
+    "gutterForeground": "#b09e7a"
+  }
+}

@@ -5,29 +5,21 @@
 }
 
 :root {
-  --bg-color: #ffffff;
-  --text-color: #1a1a1a;
-  --toolbar-bg: #f5f5f5;
-  --toolbar-border: #e0e0e0;
+  /* Fallbacks only: the active theme (src/themes/*.json) overrides these at runtime. */
+  --bg-color: #fafaf5;
+  --text-color: #2b2b2b;
+  --toolbar-bg: #f2f1e8;
+  --toolbar-border: #dedcd0;
+  --accent-color: #4a90d9;
   --font-family: system-ui, -apple-system, sans-serif;
-  --editor-font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
-  --editor-font-size: 14px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-color: #1e1e1e;
-    --text-color: #d4d4d4;
-    --toolbar-bg: #252526;
-    --toolbar-border: #3e3e3e;
-  }
-}
-
-[data-theme="dark"] {
-  --bg-color: #1e1e1e;
-  --text-color: #d4d4d4;
-  --toolbar-bg: #252526;
-  --toolbar-border: #3e3e3e;
+  --editor-bg: #fffff0;
+  --editor-fg: #3a3a3a;
+  --editor-cursor: #3a3a3a;
+  --editor-selection: #e8e4c9;
+  --gutter-bg: #fffff0;
+  --gutter-fg: #b5b29e;
+  --editor-font-family: 'Libre Baskerville', 'EB Garamond', serif;
+  --editor-font-size: 24px;
 }
 
 html, body {
@@ -91,7 +83,7 @@ html, body {
   white-space: nowrap;
 }
 
-.menu-item:hover { background: #4a90d9; color: #fff; }
+.menu-item:hover { background: var(--accent-color); color: #fff; }
 .menu-item-disabled { opacity: 0.4; cursor: default; }
 .menu-item-disabled:hover { background: none; color: var(--text-color); }
 
@@ -401,7 +393,7 @@ html, body {
 .status-bar.hidden { display: none; }
 
 /* ── Editor ── */
-.editor-container { flex: 1; overflow: auto; }
+.editor-container { flex: 1; overflow: auto; background: var(--editor-bg); }
 .editor-container .cm-editor { height: 100%; }
 .editor-container .cm-editor .cm-scroller { overflow: auto; }
 
@@ -500,3 +492,17 @@ html, body {
   outline: none;
   border-color: #4a90d9;
 }
+
+.menu-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.menu-panel-scroll { max-height: calc(100vh - 60px); overflow-y: auto; }
+.settings-section label.settings-inline { justify-content: flex-start; gap: 6px; }
+.settings-section label.settings-inline input { width: auto; }
+.settings-section input[type="color"] { height: 28px; padding: 2px; }

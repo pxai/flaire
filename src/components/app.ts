@@ -24,6 +24,16 @@ import { renderAiSidebar } from "./ai-sidebar";
 import { openSettingsModal } from "./settings-modal";
 import { listen } from "@tauri-apps/api/event";
 import { AI_PROMPTS } from "../data/ai-prompts";
+import {
+  setTheme,
+  toggleDarkTheme,
+  changeFontSize,
+  setFontSize,
+  setFontFamily,
+  setEditorBackground,
+  getResolvedEditorBackground,
+} from "../state/settings";
+import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
 
 let editorView: EditorView | null = null;
 let wordCountEl: HTMLElement | null = null;
@@ -205,7 +215,7 @@ export function createApp(root: HTMLElement): void {
         handleQuit();
         break;
       case "settings":
-        openSettingsModal();
+        openSettingsModal(() => { if (menuBarEl) refreshMenuBar(menuBarEl); });
         break;
       case "undo": if (editorView) undoChange(editorView); break;
       case "redo": if (editorView) redoChange(editorView); break;
@@ -237,6 +247,8 @@ export function createApp(root: HTMLElement): void {
       case "toggle-line-numbers":
         if (editorView) toggleLineNumbers(editorView);
         break;
+      default:
+        handleAppearanceAction(action, payload);
     }
   });
 
@@ -386,12 +398,61 @@ async function handleSaveAs(): Promise<void> {
   showStatus("Saved");
 }
 
+/** View-menu appearance actions: theme, font and background. Returns true if handled. */
+export function handleAppearanceAction(action: string, payload?: string): boolean {
+  switch (action) {
+    case "toggle-dark-theme": toggleDarkTheme(); break;
+    case "set-theme": if (payload) setTheme(payload); break;
+    case "font-increase": changeFontSize(2); break;
+    case "font-decrease": changeFontSize(-2); break;
+    case "font-reset": setFontSize(null); break;
+    case "set-font-family":
+      setFontFamily(FONT_FAMILIES.find(f => f.id === payload)?.value ?? null);
+      break;
+    case "set-background":
+      setEditorBackground(BACKGROUNDS.find(b => b.id === payload)?.value ?? null);
+      break;
+    case "pick-background": pickCustomBackground(); return true;
+    default: return false;
+  }
+  if (menuBarEl) refreshMenuBar(menuBarEl);
+  return true;
+}
+
+function pickCustomBackground(): void {
+  const input = document.createElement("input");
+  input.type = "color";
+  input.id = "custom-background-picker";
+  const current = getResolvedEditorBackground();
+  if (/^#[0-9a-f]{6}$/i.test(current)) input.value = current;
+  input.style.position = "fixed";
+  input.style.opacity = "0";
+  input.style.pointerEvents = "none";
+  input.addEventListener("input", () => setEditorBackground(input.value));
+  input.addEventListener("change", () => {
+    setEditorBackground(input.value);
+    if (menuBarEl) refreshMenuBar(menuBarEl);
+    input.remove();
+  });
+  document.body.appendChild(input);
+  input.click();
+}
+
 function handleKeyboard(e: KeyboardEvent): void {
   const mod = e.metaKey || e.ctrlKey;
 
   if (!mod) return;
 
-  if (e.key === "s") {
+  if (e.key === "=" || e.key === "+") {
+    e.preventDefault();
+    handleAppearanceAction("font-increase");
+  } else if (e.key === "-") {
+    e.preventDefault();
+    handleAppearanceAction("font-decrease");
+  } else if (e.key === "0") {
+    e.preventDefault();
+    handleAppearanceAction("font-reset");
+  } else if (e.key === "s") {
     e.preventDefault();
     if (e.shiftKey) handleSaveAs();
     else handleSave();

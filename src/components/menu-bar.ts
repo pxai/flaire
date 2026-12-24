@@ -1,6 +1,8 @@
 import { getRecentFiles } from "../state/recent-files";
 import { isSidebarOpen } from "../state/sidebar";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
+import { getSettings, getAvailableThemes, getResolvedTheme } from "../state/settings";
+import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
 
 let onAction: ((action: string, payload?: string) => void) | null = null;
 let lineNumbersVisible = true;
@@ -28,6 +30,26 @@ function refresh(container: HTMLElement): void {
         </div>
       `).join("")
     : '<div class="menu-item menu-item-disabled">No recent files</div>';
+
+  const settings = getSettings();
+  const check = (on: boolean) => (on ? "✓ " : "");
+
+  const themeItems = getAvailableThemes().map(t => `
+          <div class="menu-item" data-action="set-theme" data-path="${escapeAttr(t.id)}">${check(settings.theme === t.id)}${escapeHtml(t.name)}</div>`).join("");
+
+  const fontItems = [
+    `<div class="menu-item" data-action="set-font-family" data-path="">${check(settings.fontFamily === null)}Theme Default</div>`,
+    ...FONT_FAMILIES.map(f => `
+          <div class="menu-item" data-action="set-font-family" data-path="${escapeAttr(f.id)}">${check(settings.fontFamily === f.value)}${escapeHtml(f.label)}</div>`),
+  ].join("");
+
+  const customBg = settings.editorBackground !== null && !BACKGROUNDS.some(b => b.value === settings.editorBackground);
+  const bgItems = [
+    `<div class="menu-item" data-action="set-background" data-path="">${check(settings.editorBackground === null)}Theme Default</div>`,
+    ...BACKGROUNDS.map(b => `
+          <div class="menu-item" data-action="set-background" data-path="${escapeAttr(b.id)}"><span>${check(settings.editorBackground === b.value)}<span class="menu-swatch" style="background:${escapeAttr(b.value)}"></span>${escapeHtml(b.label)}</span></div>`),
+    `<div class="menu-item" data-action="pick-background">${check(customBg)}Custom…</div>`,
+  ].join("");
 
   container.innerHTML = `
     <div class="menu-bar-inner">
@@ -75,12 +97,25 @@ function refresh(container: HTMLElement): void {
       </div>
       <div class="menu-dropdown">
         <button class="menu-trigger" data-menu="view">View</button>
-        <div class="menu-panel" data-panel="view">
+        <div class="menu-panel menu-panel-scroll" data-panel="view">
           <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
           <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}Toggle AI Tools</div>
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-line-numbers">${lineNumbersVisible ? "✓ " : ""}Toggle Line Numbers</div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="toggle-dark-theme">${check(getResolvedTheme() === "dark")}Dark Theme</div>
+          <div class="menu-item-label">Themes</div>
+          ${themeItems}
+          <div class="menu-separator"></div>
+          <div class="menu-item-label">Font</div>
+          <div class="menu-item" data-action="font-increase">Increase Font Size<span class="menu-shortcut">⌘=</span></div>
+          <div class="menu-item" data-action="font-decrease">Decrease Font Size<span class="menu-shortcut">⌘-</span></div>
+          <div class="menu-item" data-action="font-reset">Reset Font Size<span class="menu-shortcut">⌘0</span></div>
+          ${fontItems}
+          <div class="menu-separator"></div>
+          <div class="menu-item-label">Background</div>
+          ${bgItems}
         </div>
       </div>
     </div>
@@ -108,22 +143,29 @@ function refresh(container: HTMLElement): void {
       const action = item.getAttribute("data-action")!;
       const path = item.getAttribute("data-path") || undefined;
 
-      // Close panel
-      const panel = container.querySelector(".menu-panel") as HTMLElement;
-      if (panel) panel.style.display = "none";
+      // Close all panels
+      container.querySelectorAll(".menu-panel").forEach(p => {
+        (p as HTMLElement).style.display = "none";
+      });
 
       if (onAction) onAction(action, path);
     });
   });
 
-  // Close on outside click
-  document.addEventListener("click", (e) => {
-    if (!container.contains(e.target as Node)) {
-      const panel = container.querySelector(".menu-panel") as HTMLElement;
-      if (panel) panel.style.display = "none";
-    }
-  });
+  // Close on outside click (register once per container; refresh() re-renders often)
+  if (!outsideClickBound.has(container)) {
+    outsideClickBound.add(container);
+    document.addEventListener("click", (e) => {
+      if (!container.contains(e.target as Node)) {
+        container.querySelectorAll(".menu-panel").forEach(p => {
+          (p as HTMLElement).style.display = "none";
+        });
+      }
+    });
+  }
 }
+
+const outsideClickBound = new WeakSet<HTMLElement>();
 
 export function refreshMenuBar(container: HTMLElement): void {
   refresh(container);

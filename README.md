@@ -46,6 +46,7 @@ npm run tauri build
 src/              # Frontend (TypeScript)
   components/     # UI components
   editor/         # CodeMirror setup
+  themes/         # Editor themes — drop a *.json here to add one (see themes/README.md)
   utils/          # Utility functions
   tests/          # Unit and integration tests
 src-tauri/        # Tauri backend (Rust)
