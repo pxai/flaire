@@ -39,6 +39,19 @@ test.describe("homepage content", () => {
     expect(await page.locator("#features .feature").count()).toBeGreaterThanOrEqual(6);
   });
 
+  test("shows the AI review and grammar tools with screenshots", async ({ page }) => {
+    await page.goto(PAGE);
+    const shots = page.locator("#editorial .showcase img");
+    await expect(page.locator("#editorial .showcase h3")).toHaveCount(2);
+    await expect(page.locator("#editorial")).toContainText("LanguageTool");
+    await expect(page.locator("#editorial")).toContainText("Story, Character, Immersion, Dialogue, Pacing, Style and Grammar");
+    await expect(page.locator('.nav-links a[href="#editorial"]')).toBeVisible();
+    for (const img of await shots.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+    }
+  });
+
   test("has a download button in the navbar and in the centre of the page", async ({ page }) => {
     await open(page);
     await expect(page.locator(".nav #nav-download")).toBeVisible();
