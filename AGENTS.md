@@ -153,6 +153,7 @@ cd src-tauri && cargo check && cargo test
 /
 ├── docs/                     # SDD Documentation files
 ├── src/                      # Frontend source
+│   ├── ai/                   # AI review: provider detection, clients, prompts, feedback parsing, editor underlines
 │   ├── components/           # UI components
 │   ├── editor/               # CodeMirror setup and extensions
 │   ├── spellcheck/           # Spelling & grammar: checker, dictionaries, CodeMirror lint extension

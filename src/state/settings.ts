@@ -26,6 +26,8 @@ export interface Settings {
   autoSaveInterval: number;
   aiUrl: string;
   aiKey: string;
+  /** Empty = the provider's default model (only Anthropic has one) */
+  aiModel: string;
 }
 
 const DEFAULTS: Settings = {
@@ -41,6 +43,7 @@ const DEFAULTS: Settings = {
   autoSaveInterval: 0,
   aiUrl: "",
   aiKey: "",
+  aiModel: "",
 };
 
 let current: Settings = load();
@@ -191,6 +194,11 @@ export function setAutoSaveInterval(ms: number): void {
 
 export function setAiUrl(url: string): void {
   current.aiUrl = url;
+  save();
+}
+
+export function setAiModel(model: string): void {
+  current.aiModel = model.trim();
   save();
 }
 

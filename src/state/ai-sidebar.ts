@@ -10,6 +10,12 @@ export function toggleAiSidebar(): void {
   notify();
 }
 
+export function setAiSidebarOpen(open: boolean): void {
+  if (isOpen === open) return;
+  isOpen = open;
+  notify();
+}
+
 export function onChange(fn: () => void): () => void {
   listeners.push(fn);
   return () => {

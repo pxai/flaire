@@ -7,6 +7,7 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { lintKeymap } from "@codemirror/lint";
 import { lineNumbersCompartment, lineNumbersExtension, readOnlyCompartment } from "./editor-commands";
 import { spellcheckCompartment, spellcheck, type SpellcheckContext } from "../spellcheck/extension";
+import { aiReview } from "../ai/extension";
 
 /**
  * Editor appearance driven by CSS variables that `applyTheme()` (state/settings) sets
@@ -46,10 +47,12 @@ export interface EditorConfig {
   onChange?: (content: string) => void;
   /** Enable spelling/grammar checking with this context provider */
   spellcheck?: { enabled: boolean; context: () => SpellcheckContext };
+  /** Called with the issue id when an AI-review underline is clicked */
+  onAiIssueClick?: (id: string) => void;
 }
 
 export function createEditor(config: EditorConfig): EditorView {
-  const { parent, initialContent = "", onChange, spellcheck: spell } = config;
+  const { parent, initialContent = "", onChange, spellcheck: spell, onAiIssueClick } = config;
 
   const updateListener = EditorView.updateListener.of((update) => {
     if (update.docChanged && onChange) {
@@ -63,6 +66,7 @@ export function createEditor(config: EditorConfig): EditorView {
       lineNumbersCompartment.of(lineNumbersExtension()),
       readOnlyCompartment.of([]),
       spellcheckCompartment.of(spell?.enabled ? spellcheck(spell.context) : []),
+      aiReview(onAiIssueClick),
       history(),
       markdown(),
       syntaxHighlighting(defaultHighlightStyle),

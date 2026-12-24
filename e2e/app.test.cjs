@@ -447,3 +447,179 @@ test("Problems List shows every issue", async ({ page }) => {
   await expect(panel).toBeVisible();
   await expect(panel.locator("li")).toHaveCount(2);
 });
+
+// ── US-019: AI revision ──
+
+/** Store AI settings before the app loads. */
+async function configureAi(page, ai) {
+  await page.addInitScript(s => {
+    localStorage.setItem("flaire-settings", JSON.stringify({ version: 2, ...s }));
+  }, ai);
+}
+
+/** A Messages API streaming reply whose text is `text`. */
+function anthropicStream(text) {
+  const events = [
+    ["message_start", { type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-5", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } }],
+    ["content_block_start", { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }],
+    ["content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }],
+    ["content_block_stop", { type: "content_block_stop", index: 0 }],
+    ["message_delta", { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 1 } }],
+    ["message_stop", { type: "message_stop" }],
+  ];
+  return events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join("");
+}
+
+const CHAPTER = "The storm had been building since noon. Mara stood at the top of the the stairs with a oil lamp in both hands.";
+const GRAMMAR_REVIEW = {
+  summary: "Two small slips in an otherwise clean opening.",
+  issues: [
+    { extract: "the the stairs", issue: "Repeated word.", category: "grammar", severity: "low", suggestion: "Write “the stairs”." },
+    { extract: "a oil lamp", issue: "Use “an” before a vowel sound.", category: "grammar", severity: "medium", suggestion: "an oil lamp" },
+  ],
+};
+
+async function openAiTools(page) {
+  await page.locator("#tab-bar-ai-toggle").click();
+  await expect(page.locator("#ai-sidebar")).toBeVisible();
+}
+
+test("AI tools ask for a provider when none is set up", async ({ page }) => {
+  await page.goto("/");
+  await openAiTools(page);
+  await expect(page.locator(".ai-provider")).toContainText("No AI provider set up");
+  await page.locator('.ai-tool-btn[data-tool="story"]').click();
+  await expect(page.locator(".ai-error")).toContainText("No AI provider is configured");
+  await page.locator('.ai-error [data-ai-action="settings"]').click();
+  await expect(page.locator("#setting-ai-url")).toBeVisible();
+});
+
+test("Settings shows which provider the URL points at", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"settings\"]").click();
+  await page.locator("#setting-ai-url").fill("https://openrouter.ai/api/v1");
+  await expect(page.locator("#setting-ai-detected")).toContainText("Detected: OpenRouter");
+  await page.locator("#setting-ai-url").fill("https://api.anthropic.com");
+  await expect(page.locator("#setting-ai-detected")).toContainText("Leave the model empty to use claude-opus-5-5");
+  await page.locator("#setting-ai-model").fill("claude-sonnet-5-5");
+  await page.locator(".modal-actions [data-action=\"save\"]").click();
+  await openAiTools(page);
+  await expect(page.locator(".ai-provider")).toHaveText("Anthropic (Claude) · claude-sonnet-5-5");
+});
+
+test("a Claude review underlines passages and explains them in bubbles", async ({ page }) => {
+  await configureAi(page, { aiUrl: "https://api.anthropic.com", aiKey: "sk-ant-test", aiModel: "" });
+  let request = null;
+  await page.route("https://api.anthropic.com/v1/messages*", async route => {
+    request = route.request().postDataJSON();
+    await new Promise(r => setTimeout(r, 300));
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: anthropicStream(JSON.stringify(GRAMMAR_REVIEW)) });
+  });
+
+  await page.goto("/");
+  await typeInEditor(page, CHAPTER);
+  await openAiTools(page);
+  await expect(page.locator(".ai-provider")).toHaveText("Anthropic (Claude) · claude-opus-5-5");
+  await page.locator('.ai-tool-btn[data-tool="grammar"]').click();
+  await expect(page.locator(".ai-loading")).toContainText("Grammar review of Untitled-1");
+
+  await expect(page.locator(".ai-issue")).toHaveCount(2);
+  expect(request.model).toBe("claude-opus-5-5");
+  expect(request.system).toContain("# AGENT_EDITOR.md");
+  expect(request.messages[0].content[0].text).toContain(CHAPTER);
+  expect(request.messages[0].content[1].text).toContain("# GRAMMAR.md");
+
+  await expect(page.locator(".ai-summary")).toHaveText(GRAMMAR_REVIEW.summary);
+  await expect(page.locator(".cm-ai-issue")).toHaveText(["the the stairs", "a oil lamp"]);
+
+  // Bubble → passage
+  await page.locator('.ai-issue', { hasText: "Use “an”" }).click();
+  await expect(page.locator(".cm-ai-active")).toHaveText("a oil lamp");
+  // Passage → bubble
+  await page.locator(".cm-ai-issue", { hasText: "the the stairs" }).click();
+  await expect(page.locator(".ai-issue.active")).toContainText("Repeated word.");
+
+  // Dismiss removes the bubble and its underline
+  await page.locator('.ai-issue.active [data-ai-action="dismiss"]').click();
+  await expect(page.locator(".ai-issue")).toHaveCount(1);
+  await expect(page.locator(".cm-ai-issue")).toHaveText(["a oil lamp"]);
+});
+
+test("an OpenRouter review goes through chat completions", async ({ page }) => {
+  await configureAi(page, { aiUrl: "https://openrouter.ai/api/v1", aiKey: "sk-or-test", aiModel: "vendor/some-model" });
+  let request = null;
+  await page.route("https://openrouter.ai/api/v1/chat/completions", async route => {
+    request = { body: route.request().postDataJSON(), auth: route.request().headers()["authorization"] };
+    const content = "Here is the review:\n```json\n" + JSON.stringify(GRAMMAR_REVIEW) + "\n```";
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }) });
+  });
+
+  await page.goto("/");
+  await typeInEditor(page, CHAPTER);
+  await openAiTools(page);
+  await page.locator('.ai-tool-btn[data-tool="story"]').click();
+  await expect(page.locator(".cm-ai-issue")).toHaveCount(2);
+  expect(request.auth).toBe("Bearer sk-or-test");
+  expect(request.body.model).toBe("vendor/some-model");
+  expect(request.body.messages[1].content).toContain("PASS 1 — Story & Structure");
+  await expect(page.locator(".ai-model-note")).toHaveText("OpenRouter · vendor/some-model");
+});
+
+test("a review stays with its tab", async ({ page }) => {
+  await configureAi(page, { aiUrl: "https://api.anthropic.com", aiKey: "sk-ant-test", aiModel: "" });
+  await page.route("https://api.anthropic.com/v1/messages*", route =>
+    route.fulfill({ status: 200, contentType: "text/event-stream", body: anthropicStream(JSON.stringify(GRAMMAR_REVIEW)) }));
+
+  await page.goto("/");
+  await typeInEditor(page, CHAPTER);
+  await openAiTools(page);
+  await page.locator('.ai-tool-btn[data-tool="grammar"]').click();
+  await expect(page.locator(".cm-ai-issue")).toHaveCount(2);
+
+  await page.locator(".tab-bar-add").click();
+  await expect(page.locator(".cm-ai-issue")).toHaveCount(0);
+  await expect(page.locator(".ai-placeholder")).toBeVisible();
+
+  await page.locator(".tab").first().click();
+  await expect(page.locator(".cm-ai-issue")).toHaveCount(2);
+  await expect(page.locator(".ai-issue")).toHaveCount(2);
+});
+
+test("API errors are explained in the AI tools bar", async ({ page }) => {
+  await configureAi(page, { aiUrl: "https://api.anthropic.com", aiKey: "sk-ant-bad", aiModel: "" });
+  await page.route("https://api.anthropic.com/v1/messages*", route => route.fulfill({
+    status: 401, contentType: "application/json",
+    body: JSON.stringify({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }),
+  }));
+  await page.goto("/");
+  await openAiTools(page);
+  await page.locator('.ai-tool-btn[data-tool="pacing"]').click();
+  await expect(page.locator(".ai-error")).toContainText("Anthropic rejected the API key");
+});
+
+test("switching and closing tabs shows each tab's own text", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "First tab text.");
+  await page.locator(".tab-bar-add").click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.insertText("Second tab text.");
+
+  await page.locator(".tab").first().click();
+  await expect(page.locator(".cm-content")).toHaveText("First tab text.");
+  await page.locator(".tab").nth(1).click();
+  await expect(page.locator(".cm-content")).toHaveText("Second tab text.");
+
+  // Close the active (second) tab without saving: the first tab's text comes back
+  await page.locator(".tab.active .tab-close").click();
+  await page.locator(".modal [data-action=\"close\"]").click();
+  await expect(page.locator(".tab")).toHaveCount(1);
+  await expect(page.locator(".cm-content")).toHaveText("First tab text.");
+});
+
+test("AI Prompts menu opens the bundled editorial guides", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".menu-item[data-action=\"open-prompt\"][data-path=\"AGENT_EDITOR\"]").evaluate(el => el.click());
+  await expect(page.locator(".cm-content")).toContainText("AGENT_EDITOR.md");
+  await expect(page.locator(".cm-content")).toContainText("Before analyzing the chapter");
+});

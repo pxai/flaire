@@ -18,10 +18,11 @@ import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
 import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir } from "../state/sidebar";
 import { openNewProjectModal } from "./new-project-modal";
-import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
+import { isAiSidebarOpen, toggleAiSidebar, setAiSidebarOpen } from "../state/ai-sidebar";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
-import { renderAiSidebar } from "./ai-sidebar";
+import { renderAiSidebar, refreshAiReview, selectAiIssue } from "./ai-sidebar";
+import { setAiMarks, setActiveAiMark, getAiMarkRange, type AiMark } from "../ai/extension";
 import { openSettingsModal } from "./settings-modal";
 import { listen } from "@tauri-apps/api/event";
 import { AI_PROMPTS } from "../data/ai-prompts";
@@ -78,11 +79,17 @@ function syncTabContent(): void {
   }
 }
 
+/** The tab whose text is in the editor */
+let loadedTabId: string | null = null;
+
 function loadTabIntoEditor(tab: Tab): void {
   if (!editorView) return;
+  loadedTabId = tab.id;
   setEditorContent(editorView, tab.editorContent);
   setReadOnly(editorView, tab.readOnly);
   updateWordCount(tab.editorContent);
+  // Replacing the text drops the previous tab's AI underlines; show this tab's review instead
+  refreshAiReview(getTabs().map(t => t.id));
 }
 
 export function createApp(root: HTMLElement): void {
@@ -114,6 +121,10 @@ export function createApp(root: HTMLElement): void {
     parent: editorContainer,
     initialContent: "",
     spellcheck: { enabled: getSettings().spellcheck, context: spellcheckContext },
+    onAiIssueClick: id => {
+      showAiSidebar();
+      selectAiIssue(id);
+    },
     onChange: () => {
       clearStatus();
       syncTabContent();
@@ -177,6 +188,19 @@ export function createApp(root: HTMLElement): void {
         clearStatus();
       }
     },
+    (id: string) => {
+      // Keep the current tab's text, then show the chosen tab's
+      syncTabContent();
+      switchTab(id);
+      const tab = getActiveTab();
+      if (tab) loadTabIntoEditor(tab);
+      clearStatus();
+    },
+    () => {
+      const tab = getActiveTab();
+      if (tab && tab.id !== loadedTabId) loadTabIntoEditor(tab);
+      else refreshAiReview(getTabs().map(t => t.id));
+    },
   );
 
   renderSidebar(sidebarEl, (path: string) => {
@@ -205,7 +229,27 @@ export function createApp(root: HTMLElement): void {
     });
   });
 
-  renderAiSidebar(aiSidebarEl, () => editorView ? getEditorContent(editorView) : "");
+  renderAiSidebar(aiSidebarEl, {
+    getDocument: () => {
+      const tab = getActiveTab();
+      if (!tab || !editorView) return null;
+      return { tabId: tab.id, content: getEditorContent(editorView), filePath: tab.filePath, title: tab.title };
+    },
+    showMarks: (marks: AiMark[]) => editorView?.dispatch({ effects: setAiMarks.of(marks) }),
+    setActiveMark: id => editorView?.dispatch({ effects: setActiveAiMark.of(id) }),
+    revealMark: id => {
+      if (!editorView) return false;
+      const range = getAiMarkRange(editorView.state, id);
+      if (!range) return false;
+      editorView.dispatch({
+        selection: { anchor: range.from, head: range.to },
+        effects: EditorView.scrollIntoView(range.from, { y: "center" }),
+      });
+      editorView.focus();
+      return true;
+    },
+    openSettings: handleSettings,
+  });
 
   // HTML menu bar with File dropdown
   renderMenuBar(menuEl, (action, payload) => {
@@ -226,12 +270,7 @@ export function createApp(root: HTMLElement): void {
         handleQuit();
         break;
       case "settings":
-        openSettingsModal(() => {
-          if (editorView) setLineNumbers(editorView, getSettings().showLineNumbers);
-          setSpellcheckEnabled(getSettings().spellcheck);
-          if (editorView && getSettings().spellcheck) recheckSpelling(editorView);
-          if (menuBarEl) refreshMenuBar(menuBarEl);
-        });
+        handleSettings();
         break;
       case "undo": if (editorView) undoChange(editorView); break;
       case "redo": if (editorView) redoChange(editorView); break;
@@ -249,10 +288,7 @@ export function createApp(root: HTMLElement): void {
         break;
       case "toggle-ai-sidebar":
         toggleAiSidebar();
-        if (appRoot) {
-          const aEl = appRoot.querySelector("#ai-sidebar") as HTMLElement;
-          if (aEl) aEl.classList.toggle("collapsed", !isAiSidebarOpen());
-        }
+        syncAiSidebarVisibility();
         break;
       case "toggle-statusbar":
         if (appRoot) {
@@ -577,6 +613,27 @@ function handleOpenPrompt(name: string): void {
   loadTabIntoEditor(getActiveTab()!);
   refreshTabBar();
   clearStatus();
+}
+
+function handleSettings(): void {
+  openSettingsModal(() => {
+    if (editorView) setLineNumbers(editorView, getSettings().showLineNumbers);
+    setSpellcheckEnabled(getSettings().spellcheck);
+    if (editorView && getSettings().spellcheck) recheckSpelling(editorView);
+    if (menuBarEl) refreshMenuBar(menuBarEl);
+    refreshAiReview(getTabs().map(t => t.id)); // provider/model line
+  });
+}
+
+function syncAiSidebarVisibility(): void {
+  const aEl = appRoot?.querySelector("#ai-sidebar") as HTMLElement | null;
+  if (aEl) aEl.classList.toggle("collapsed", !isAiSidebarOpen());
+}
+
+function showAiSidebar(): void {
+  if (isAiSidebarOpen()) return;
+  setAiSidebarOpen(true);
+  syncAiSidebarVisibility();
 }
 
 function handleQuit(): void {
