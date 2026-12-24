@@ -16,6 +16,7 @@ vi.mock("@codemirror/view", () => {
     state: ReturnType<typeof makeState>;
     dom: HTMLElement;
     dispatch = vi.fn();
+    focus = vi.fn();
     constructor(config: { state: ReturnType<typeof makeState>; parent: HTMLElement }) {
       this.state = config.state;
       this.dom = document.createElement("div");

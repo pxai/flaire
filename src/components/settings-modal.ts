@@ -4,6 +4,9 @@ import {
   setFontSize,
   setFontFamily,
   setEditorBackground,
+  setPageWidth,
+  setShowLineNumbers,
+  clampPageWidth,
   setAutoSaveInterval,
   setAiUrl,
   setAiKey,
@@ -15,7 +18,7 @@ import {
   type Settings,
   type Theme,
 } from "../state/settings";
-import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE } from "../themes/presets";
+import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH } from "../themes/presets";
 
 export function openSettingsModal(onSaved?: () => void): void {
   const settings = getSettings();
@@ -63,6 +66,13 @@ export function openSettingsModal(onSaved?: () => void): void {
         <label>Font Size
           <input type="number" id="setting-font-size" value="${getResolvedFontSize()}" min="${MIN_FONT_SIZE}" max="${MAX_FONT_SIZE}">
         </label>
+        <label>Page Width (%)
+          <input type="number" id="setting-page-width" value="${settings.pageWidth}" min="${MIN_PAGE_WIDTH}" max="${MAX_PAGE_WIDTH}" step="5">
+        </label>
+        <label class="settings-inline">
+          <input type="checkbox" id="setting-line-numbers" ${settings.showLineNumbers ? "checked" : ""}>
+          Show line numbers
+        </label>
       </div>
 
       <div class="settings-section">
@@ -95,9 +105,14 @@ export function openSettingsModal(onSaved?: () => void): void {
   const bgInput = overlay.querySelector("#setting-background") as HTMLInputElement;
   const bgDefault = overlay.querySelector("#setting-background-default") as HTMLInputElement;
 
+  const pageWidthInput = overlay.querySelector("#setting-page-width") as HTMLInputElement;
+  const lineNumbersInput = overlay.querySelector("#setting-line-numbers") as HTMLInputElement;
+
   const readForm = (): Partial<Settings> => {
     const size = parseInt(fontSizeInput.value, 10);
+    const width = parseInt(pageWidthInput.value, 10);
     return {
+      pageWidth: Number.isNaN(width) ? settings.pageWidth : clampPageWidth(width),
       theme: themeSelect.value as Theme,
       fontSize: Number.isNaN(size) ? null : clampFontSize(size),
       fontFamily: fontFamilySelect.value || null,
@@ -113,6 +128,7 @@ export function openSettingsModal(onSaved?: () => void): void {
     preview();
   });
   fontSizeInput.addEventListener("input", preview);
+  pageWidthInput.addEventListener("input", preview);
   fontFamilySelect.addEventListener("change", preview);
   bgInput.addEventListener("input", () => { bgDefault.checked = false; preview(); });
   bgDefault.addEventListener("change", preview);
@@ -137,6 +153,8 @@ export function openSettingsModal(onSaved?: () => void): void {
         // Only store an override if it differs from what the theme provides
         setFontSize(settings.fontSize === null && form.fontSize === getResolvedFontSize() ? null : form.fontSize ?? null);
         setEditorBackground(form.editorBackground ?? null);
+        setPageWidth(form.pageWidth ?? settings.pageWidth);
+        setShowLineNumbers(lineNumbersInput.checked);
         setAutoSaveInterval(autoSaveVal * 1000);
         setAiUrl(aiUrl);
         setAiKey(aiKey);

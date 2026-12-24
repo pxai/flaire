@@ -1,5 +1,5 @@
 import { createEditor, type EditorConfig } from "../editor/editor";
-import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers, setReadOnly } from "../editor/editor-commands";
+import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers, setLineNumbers, setReadOnly } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
 import { openFileDialog, openFolderDialog, loadFile, saveFileDialog, writeFile } from "../utils/file-commands";
 import {
@@ -31,6 +31,8 @@ import {
   setFontSize,
   setFontFamily,
   setEditorBackground,
+  setPageWidth,
+  getSettings,
   getResolvedEditorBackground,
 } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
@@ -215,7 +217,10 @@ export function createApp(root: HTMLElement): void {
         handleQuit();
         break;
       case "settings":
-        openSettingsModal(() => { if (menuBarEl) refreshMenuBar(menuBarEl); });
+        openSettingsModal(() => {
+          if (editorView) setLineNumbers(editorView, getSettings().showLineNumbers);
+          if (menuBarEl) refreshMenuBar(menuBarEl);
+        });
         break;
       case "undo": if (editorView) undoChange(editorView); break;
       case "redo": if (editorView) redoChange(editorView); break;
@@ -246,6 +251,7 @@ export function createApp(root: HTMLElement): void {
         break;
       case "toggle-line-numbers":
         if (editorView) toggleLineNumbers(editorView);
+        if (menuBarEl) refreshMenuBar(menuBarEl);
         break;
       default:
         handleAppearanceAction(action, payload);
@@ -412,6 +418,7 @@ export function handleAppearanceAction(action: string, payload?: string): boolea
     case "set-background":
       setEditorBackground(BACKGROUNDS.find(b => b.id === payload)?.value ?? null);
       break;
+    case "set-page-width": setPageWidth(Number(payload)); break;
     case "pick-background": pickCustomBackground(); return true;
     default: return false;
   }

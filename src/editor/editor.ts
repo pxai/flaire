@@ -1,10 +1,10 @@
 import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
-import { lineNumbersCompartment, readOnlyCompartment } from "./editor-commands";
+import { lineNumbersCompartment, lineNumbersExtension, readOnlyCompartment } from "./editor-commands";
 
 /**
  * Editor appearance driven by CSS variables that `applyTheme()` (state/settings) sets
@@ -16,6 +16,7 @@ export const appearanceTheme = EditorView.theme({
     color: "var(--editor-fg)",
     fontSize: "var(--editor-font-size)",
   },
+  "&.cm-focused": { outline: "none" },
   ".cm-scroller": {
     fontFamily: "var(--editor-font-family)",
     lineHeight: "1.6",
@@ -55,7 +56,7 @@ export function createEditor(config: EditorConfig): EditorView {
   const state = EditorState.create({
     doc: initialContent,
     extensions: [
-      lineNumbersCompartment.of(lineNumbers()),
+      lineNumbersCompartment.of(lineNumbersExtension()),
       readOnlyCompartment.of([]),
       history(),
       markdown(),
@@ -72,8 +73,24 @@ export function createEditor(config: EditorConfig): EditorView {
     ],
   });
 
-  return new EditorView({
+  const view = new EditorView({
     state,
     parent,
+  });
+  focusOnPageClick(view);
+  return view;
+}
+
+/**
+ * The page can be taller than the text. A click on that empty part of the page lands on the
+ * editor/scroller element rather than the content; focus and place the cursor there.
+ */
+export function focusOnPageClick(view: EditorView): void {
+  view.dom.addEventListener("mousedown", (e: MouseEvent) => {
+    if (e.target !== view.dom && e.target !== view.scrollDOM) return;
+    e.preventDefault();
+    const pos = view.posAtCoords({ x: e.clientX, y: e.clientY }) ?? view.state.doc.length;
+    view.focus();
+    view.dispatch({ selection: { anchor: pos } });
   });
 }

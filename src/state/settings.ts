@@ -1,5 +1,5 @@
 import { THEMES, getTheme, getBuiltinTheme, type EditorTheme, type ThemeType } from "../themes";
-import { MIN_FONT_SIZE, MAX_FONT_SIZE } from "../themes/presets";
+import { MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH, DEFAULT_PAGE_WIDTH } from "../themes/presets";
 
 const STORAGE_KEY = "flaire-settings";
 const SETTINGS_VERSION = 2;
@@ -16,6 +16,9 @@ export interface Settings {
   fontFamily: string | null;
   /** null = use the active theme's editor background */
   editorBackground: string | null;
+  showLineNumbers: boolean;
+  /** Page width as a percentage of the editor area; 100 = full width */
+  pageWidth: number;
   autoSaveInterval: number;
   aiUrl: string;
   aiKey: string;
@@ -27,6 +30,8 @@ const DEFAULTS: Settings = {
   fontSize: null,
   fontFamily: null,
   editorBackground: null,
+  showLineNumbers: false,
+  pageWidth: DEFAULT_PAGE_WIDTH,
   autoSaveInterval: 0,
   aiUrl: "",
   aiKey: "",
@@ -148,6 +153,21 @@ export function setEditorBackground(color: string | null): void {
   applyTheme();
 }
 
+export function setShowLineNumbers(visible: boolean): void {
+  current.showLineNumbers = visible;
+  save();
+}
+
+export function clampPageWidth(percent: number): number {
+  return Math.max(MIN_PAGE_WIDTH, Math.min(MAX_PAGE_WIDTH, Math.round(percent)));
+}
+
+export function setPageWidth(percent: number): void {
+  current.pageWidth = Number.isNaN(percent) ? DEFAULT_PAGE_WIDTH : clampPageWidth(percent);
+  save();
+  applyTheme();
+}
+
 export function setAutoSaveInterval(ms: number): void {
   current.autoSaveInterval = Math.max(0, ms);
   save();
@@ -176,6 +196,7 @@ export function applyTheme(preview: Partial<Settings> = {}): void {
 
   root.setAttribute("data-theme", theme.type);
   root.setAttribute("data-theme-id", theme.id);
+  root.toggleAttribute("data-full-width", clampPageWidth(s.pageWidth) >= MAX_PAGE_WIDTH);
 
   const vars: Record<string, string> = {
     "--bg-color": c.background,
@@ -191,6 +212,7 @@ export function applyTheme(preview: Partial<Settings> = {}): void {
     "--gutter-fg": c.gutterForeground,
     "--editor-font-family": getResolvedFontFamily(s),
     "--editor-font-size": `${getResolvedFontSize(s)}px`,
+    "--page-width": `${clampPageWidth(s.pageWidth)}%`,
   };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 }

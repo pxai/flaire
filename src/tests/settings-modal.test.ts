@@ -65,4 +65,18 @@ describe("settings modal appearance", () => {
     expect(s.fontFamily).toBeNull();
     expect(s.editorBackground).toBeNull();
   });
+
+  it("saves page width and line numbers, previewing page width live", () => {
+    openSettingsModal();
+    expect(q<HTMLInputElement>("#setting-page-width").value).toBe("70");
+    expect(q<HTMLInputElement>("#setting-line-numbers").checked).toBe(false);
+    const width = q<HTMLInputElement>("#setting-page-width");
+    width.value = "80";
+    width.dispatchEvent(new Event("input"));
+    expect(css("--page-width")).toBe("80%");
+    q<HTMLInputElement>("#setting-line-numbers").checked = true;
+    q<HTMLButtonElement>('[data-action="save"]').click();
+    expect(getSettings().pageWidth).toBe(80);
+    expect(getSettings().showLineNumbers).toBe(true);
+  });
 });

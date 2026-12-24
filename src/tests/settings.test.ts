@@ -14,6 +14,8 @@ import {
   getResolvedFontFamily,
   getResolvedEditorBackground,
   reloadSettings,
+  setShowLineNumbers,
+  setPageWidth,
   resetSettings,
   applyTheme,
   Settings,
@@ -162,5 +164,30 @@ describe("settings state", () => {
     setTheme("light");
     window.matchMedia = () => ({ matches: true }) as MediaQueryList;
     expect(getResolvedTheme()).toBe("light");
+  });
+
+  it("hides line numbers by default and persists the toggle", () => {
+    expect(getSettings().showLineNumbers).toBe(false);
+    setShowLineNumbers(true);
+    reloadSettings();
+    expect(getSettings().showLineNumbers).toBe(true);
+  });
+
+  it("defaults page width to 70% and applies it", () => {
+    expect(getSettings().pageWidth).toBe(70);
+    expect(css("--page-width")).toBe("70%");
+    expect(document.documentElement.hasAttribute("data-full-width")).toBe(false);
+  });
+
+  it("sets, clamps and persists page width", () => {
+    setPageWidth(85);
+    expect(css("--page-width")).toBe("85%");
+    reloadSettings();
+    expect(getSettings().pageWidth).toBe(85);
+    setPageWidth(5);
+    expect(getSettings().pageWidth).toBe(30);
+    setPageWidth(150);
+    expect(getSettings().pageWidth).toBe(100);
+    expect(document.documentElement.hasAttribute("data-full-width")).toBe(true);
   });
 });

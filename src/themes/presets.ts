@@ -23,3 +23,8 @@ export const BACKGROUNDS: Preset[] = [
 
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 48;
+
+export const MIN_PAGE_WIDTH = 30;
+export const MAX_PAGE_WIDTH = 100;
+export const DEFAULT_PAGE_WIDTH = 70;
+export const PAGE_WIDTHS: number[] = [50, 60, 70, 80, 90, 100];

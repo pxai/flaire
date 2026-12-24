@@ -171,3 +171,87 @@ test("View menu background color changes persist", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".cm-editor")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
+
+// ── US-015: Line numbers & page layout ──
+
+test("line numbers are hidden by default; toggle persists across reload", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".cm-lineNumbers")).toHaveCount(0);
+  await openView(page);
+  await viewItem(page, "toggle-line-numbers").click();
+  await expect(page.locator(".cm-lineNumbers")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".cm-lineNumbers")).toBeVisible();
+});
+
+test("page is 70% wide, centered, on a darker background", async ({ page }) => {
+  await page.goto("/");
+  const container = await page.locator("#editor-container").boundingBox();
+  const editor = await page.locator(".cm-editor").boundingBox();
+  expect(editor.width / container.width).toBeCloseTo(0.7, 2);
+  const left = editor.x - container.x;
+  const right = container.x + container.width - (editor.x + editor.width);
+  expect(Math.abs(left - right)).toBeLessThan(2);
+
+  const [pageBg, deskBg] = await page.evaluate(() => [
+    getComputedStyle(document.querySelector(".cm-editor")).backgroundColor,
+    getComputedStyle(document.querySelector("#editor-container")).backgroundColor,
+  ]);
+  expect(pageBg).toBe("rgb(255, 255, 240)");
+  expect(deskBg).not.toBe(pageBg);
+});
+
+test("page width can be changed to full width and persists", async ({ page }) => {
+  await page.goto("/");
+  await openView(page);
+  await viewItem(page, "set-page-width", "100").click();
+  const container = await page.locator("#editor-container").boundingBox();
+  const editor = await page.locator(".cm-editor").boundingBox();
+  expect(editor.width).toBeCloseTo(container.width, 0);
+  await page.reload();
+  const editor2 = await page.locator(".cm-editor").boundingBox();
+  expect(editor2.width).toBeCloseTo(container.width, 0);
+});
+
+test("page shows its head with desk above it and scrolls as a sheet", async ({ page }) => {
+  await page.goto("/");
+  const container = await page.locator("#editor-container").boundingBox();
+  const editor = await page.locator(".cm-editor").boundingBox();
+  // Gap of desk above the page head; no foot: the page runs to the bottom of the view
+  expect(editor.y - container.y).toBeGreaterThanOrEqual(24);
+  expect(editor.y + editor.height).toBeGreaterThanOrEqual(container.y + container.height - 1);
+
+  // Long document: the desk scrolls, the page head moves out of view and no foot appears at the end
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(Array.from({ length: 200 }, (_, i) => `Line ${i}`).join("\n"));
+  const scrolled = await page.locator("#editor-container").evaluate(el => {
+    el.scrollTop = 0;
+    const before = el.scrollHeight > el.clientHeight;
+    el.scrollTop = 400;
+    return before && el.scrollTop > 0;
+  });
+  expect(scrolled).toBe(true);
+  const afterBox = await page.locator(".cm-editor").boundingBox();
+  expect(afterBox.y).toBeLessThan(container.y);
+  await page.locator("#editor-container").evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const endBox = await page.locator(".cm-editor").boundingBox();
+  expect(endBox.y + endBox.height).toBeGreaterThanOrEqual(container.y + container.height - 1);
+});
+
+test("full width page has no desk margins", async ({ page }) => {
+  await page.goto("/");
+  await openView(page);
+  await viewItem(page, "set-page-width", "100").click();
+  const container = await page.locator("#editor-container").boundingBox();
+  const editor = await page.locator(".cm-editor").boundingBox();
+  expect(Math.abs(editor.y - container.y)).toBeLessThan(1);
+});
+
+test("clicking the empty lower part of the page focuses the editor", async ({ page }) => {
+  await page.goto("/");
+  const editor = await page.locator(".cm-editor").boundingBox();
+  await page.mouse.click(editor.x + editor.width / 2, editor.y + editor.height - 20);
+  await page.keyboard.type(" The end.");
+  await expect(page.locator(".cm-content")).toContainText("The end.");
+});

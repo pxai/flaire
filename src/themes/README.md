@@ -39,3 +39,6 @@ Create `my-theme.json`:
 - Font size and font family chosen by the user (View menu / Settings) override the theme's
   `editor` values. A background picked from the View menu overrides `editorBackground`
   until the theme is changed.
+
+The editor is drawn as a centered page (View → Page Width, default 70%) on a "desk"
+that is a darker mix of `editorBackground`, so themes don't need a separate color for it.

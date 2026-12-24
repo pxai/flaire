@@ -215,3 +215,14 @@ The app should start with a light theme using the following properties on the ed
 This default theme should be easily toggled with dark style, and options on view menu should include font settings and background color.
 Changes should be persistent.
 Also, include a directory where we can define themes for the editor.
+
+### US-015: Line numbers toggle and page layout
+As a user
+I want to show or hide line numbers (hidden by default), and to write on a "page": the editor takes 70% of the width by default, centered, on a slightly darker background, so that I see a page on my screen. The page width can be changed.
+**Acceptance Criteria**
+- Line numbers are hidden by default and can be toggled from the View menu and Settings
+- The editor is shown as a centered page, 70% of the editor area wide by default, on a slightly darker background
+- The head (top edge) of the page is visible; the page has no visible end, it runs on down past the bottom of the view
+- Page width can be changed from the View menu (50%–Full Width) and Settings
+- Changes persist across restarts
+- Pass all unit, integration, and E2E tests.
