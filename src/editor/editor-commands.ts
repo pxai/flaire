@@ -3,10 +3,10 @@ import { lineNumbers } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
 import { Compartment, EditorState } from "@codemirror/state";
+import { getSettings, setShowLineNumbers } from "../state/settings";
 
 export const lineNumbersCompartment = new Compartment();
 export const readOnlyCompartment = new Compartment();
-let lineNumbersVisible = true;
 
 export function setEditorContent(view: EditorView, content: string): void {
   view.dispatch({
@@ -69,12 +69,17 @@ export function setReadOnly(view: EditorView, readOnly: boolean): void {
   if (container) container.classList.toggle("read-only", readOnly);
 }
 
+/** Line-number gutter extension for the current (persisted) setting. */
+export function lineNumbersExtension(visible: boolean = getSettings().showLineNumbers) {
+  return visible ? lineNumbers() : [];
+}
+
+export function setLineNumbers(view: EditorView, visible: boolean): void {
+  setShowLineNumbers(visible);
+  view.dispatch({ effects: lineNumbersCompartment.reconfigure(lineNumbersExtension(visible)) });
+}
+
 export function toggleLineNumbers(view: EditorView): void {
-  lineNumbersVisible = !lineNumbersVisible;
-  view.dispatch({
-    effects: lineNumbersCompartment.reconfigure(
-      lineNumbersVisible ? lineNumbers() : [],
-    ),
-  });
+  setLineNumbers(view, !getSettings().showLineNumbers);
   view.focus();
 }

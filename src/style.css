@@ -20,6 +20,7 @@
   --gutter-fg: #b5b29e;
   --editor-font-family: 'Libre Baskerville', 'EB Garamond', serif;
   --editor-font-size: 24px;
+  --page-width: 70%;
 }
 
 html, body {
@@ -393,9 +394,33 @@ html, body {
 .status-bar.hidden { display: none; }
 
 /* ── Editor ── */
-.editor-container { flex: 1; overflow: auto; background: var(--editor-bg); }
-.editor-container .cm-editor { height: 100%; }
-.editor-container .cm-editor .cm-scroller { overflow: auto; }
+/*
+ * The editor area is a "desk" (slightly darker than the page) that scrolls; the editor is a
+ * centered sheet of --page-width with a visible head (--page-margin above it); the page has
+ * no visible foot, it simply continues down past the bottom of the view.
+ */
+.editor-container {
+  --page-margin: 32px;
+  flex: 1;
+  overflow-y: auto;
+  /* Desk shows above the page head only; the page runs on past the bottom of the view */
+  padding: var(--page-margin) 0 0;
+  background: var(--editor-bg);
+  background: color-mix(in srgb, var(--editor-bg) 90%, #000);
+}
+.editor-container .cm-editor {
+  min-height: 100%;
+  width: var(--page-width, 70%);
+  margin: 0 auto;
+  border-radius: 2px 2px 0 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+/* Let the desk do the scrolling so the page's head and foot scroll with it */
+.editor-container .cm-editor .cm-scroller { overflow: visible; flex: 1 0 auto; }
+[data-theme="dark"] .editor-container { background: color-mix(in srgb, var(--editor-bg) 55%, #000); }
+[data-theme="dark"] .editor-container .cm-editor { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 16px rgba(0, 0, 0, 0.5); }
+[data-full-width] .editor-container { padding: 0; }
+[data-full-width] .editor-container .cm-editor { box-shadow: none; border-radius: 0; }
 
 /* ── Modal ── */
 .modal-overlay {

@@ -18,6 +18,7 @@ vi.mock("@codemirror/view", () => {
     state: ReturnType<typeof makeState>;
     dom: HTMLElement;
     dispatch = vi.fn();
+    focus = vi.fn();
     constructor(config: { state: ReturnType<typeof makeState>; parent: HTMLElement }) {
       this.state = config.state;
       this.dom = document.createElement("div");
@@ -303,5 +304,26 @@ describe("App — View menu appearance (US-014)", () => {
     expect(css("--editor-bg")).toBe("#abcdef");
     expect(document.getElementById("custom-background-picker")).toBeNull();
     expect(viewItem("pick-background").textContent).toContain("✓");
+  });
+
+  it("line numbers are hidden by default and toggle from the View menu", () => {
+    createApp(root);
+    expect(viewItem("toggle-line-numbers").textContent).not.toContain("✓");
+    viewItem("toggle-line-numbers").click();
+    expect(viewItem("toggle-line-numbers").textContent).toContain("✓");
+    expect(JSON.parse(localStorage.getItem("flaire-settings")!).showLineNumbers).toBe(true);
+    viewItem("toggle-line-numbers").click();
+    expect(viewItem("toggle-line-numbers").textContent).not.toContain("✓");
+  });
+
+  it("sets the page width from the View menu", () => {
+    createApp(root);
+    expect(viewItem("set-page-width", "70").textContent).toContain("✓");
+    viewItem("set-page-width", "90").click();
+    expect(css("--page-width")).toBe("90%");
+    expect(viewItem("set-page-width", "90").textContent).toContain("✓");
+    viewItem("set-page-width", "100").click();
+    expect(viewItem("set-page-width", "100").textContent).toContain("Full Width");
+    expect(document.documentElement.hasAttribute("data-full-width")).toBe(true);
   });
 });

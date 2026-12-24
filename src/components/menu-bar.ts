@@ -2,20 +2,17 @@ import { getRecentFiles } from "../state/recent-files";
 import { isSidebarOpen } from "../state/sidebar";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getAvailableThemes, getResolvedTheme } from "../state/settings";
-import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
+import { FONT_FAMILIES, BACKGROUNDS, PAGE_WIDTHS } from "../themes/presets";
 
 let onAction: ((action: string, payload?: string) => void) | null = null;
-let lineNumbersVisible = true;
 let statusBarVisible = true;
 
 export function renderMenuBar(
   container: HTMLElement,
   actionHandler: (action: string, payload?: string) => void,
-  lnVisible?: boolean,
   sbVisible?: boolean,
 ): void {
   onAction = actionHandler;
-  if (lnVisible !== undefined) lineNumbersVisible = lnVisible;
   if (sbVisible !== undefined) statusBarVisible = sbVisible;
   refresh(container);
 }
@@ -50,6 +47,9 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="set-background" data-path="${escapeAttr(b.id)}"><span>${check(settings.editorBackground === b.value)}<span class="menu-swatch" style="background:${escapeAttr(b.value)}"></span>${escapeHtml(b.label)}</span></div>`),
     `<div class="menu-item" data-action="pick-background">${check(customBg)}Custom…</div>`,
   ].join("");
+
+  const pageItems = PAGE_WIDTHS.map(w => `
+          <div class="menu-item" data-action="set-page-width" data-path="${w}">${check(settings.pageWidth === w)}${w === 100 ? "Full Width" : `${w}%`}</div>`).join("");
 
   container.innerHTML = `
     <div class="menu-bar-inner">
@@ -102,7 +102,10 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}Toggle AI Tools</div>
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="toggle-line-numbers">${lineNumbersVisible ? "✓ " : ""}Toggle Line Numbers</div>
+          <div class="menu-item" data-action="toggle-line-numbers">${check(settings.showLineNumbers)}Line Numbers</div>
+          <div class="menu-separator"></div>
+          <div class="menu-item-label">Page Width</div>
+          ${pageItems}
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-dark-theme">${check(getResolvedTheme() === "dark")}Dark Theme</div>
           <div class="menu-item-label">Themes</div>
