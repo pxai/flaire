@@ -197,7 +197,7 @@ function rainBed(k: Kit, level: number): void {
 const rain: Build = (k) => rainBed(k, 1);
 
 const storm: Build = (k) => {
-  rainBed(k, 1.2);
+  rainBed(k, 1.0);
   // Wind through it
   const wind = k.filter("bandpass", 400, 0.8);
   const windLevel = k.gain(0.25);
@@ -210,7 +210,7 @@ const storm: Build = (k) => {
     for (let i = 0; i < rolls; i++) {
       const decay = k.between(2.5, 6);
       k.chain(k.burst("brown", at, 0.4 + decay), k.filter("lowpass", k.between(120, 350)),
-        k.envelope(at, k.between(0.35, 0.8), k.between(0.05, 0.5), decay), k.pan(k.between(-0.6, 0.6)));
+        k.envelope(at, k.between(0.25, 0.5), k.between(0.05, 0.5), decay), k.pan(k.between(-0.6, 0.6)));
       at += k.between(0.3, 1.4);
     }
   }, k.between(3, 8));
@@ -229,7 +229,7 @@ const waves: Build = (k) => {
     lowpass.frequency.exponentialRampToValueAtTime(k.between(1200, 2400), t + rise);
     lowpass.frequency.exponentialRampToValueAtTime(300, t + rise + fall);
     const g = k.ctx.createGain();
-    const level = k.between(0.6, 1);
+    const level = k.between(0.5, 0.8);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(level, t + rise);
     g.gain.exponentialRampToValueAtTime(0.0001, t + rise + fall);
@@ -257,12 +257,12 @@ const fire: Build = (k) => {
   k.events(() => (k.random() < 0.3 ? k.between(0.01, 0.04) : k.between(0.05, 0.35)), (t) => {
     const dur = k.between(0.001, 0.006);
     k.chain(k.burst("white", t, dur), k.filter("highpass", k.between(1200, 3500)),
-      k.envelope(t, k.between(0.12, 0.5), 0.0005, dur), k.pan(k.between(-0.7, 0.7)));
+      k.envelope(t, k.between(0.1, 0.38), 0.0005, dur), k.pan(k.between(-0.7, 0.7)));
   });
   // Pops: wood splitting
   k.events(() => k.between(1.5, 5), (t) => {
     k.chain(k.burst("white", t, 0.06), k.filter("bandpass", k.between(200, 700), 3),
-      k.envelope(t, k.between(0.4, 0.8), 0.002, 0.05), k.pan(k.between(-0.5, 0.5)));
+      k.envelope(t, k.between(0.3, 0.6), 0.002, 0.05), k.pan(k.between(-0.5, 0.5)));
   });
 };
 
@@ -343,7 +343,7 @@ const crickets: Build = (k) => {
 
 const train: Build = (k) => {
   // The rumble of the carriage, swaying a little
-  const rumble = k.gain(0.7);
+  const rumble = k.gain(0.5);
   k.chain(k.noise("brown"), k.filter("lowpass", 220), rumble);
   const sway = k.oscillator("sine", 0.23);
   const depth = k.gain(0.12);
@@ -352,9 +352,9 @@ const train: Build = (k) => {
   k.chain(k.noise("pink"), k.filter("bandpass", 500, 0.7), k.gain(0.15));
   // The rail joints: di-dum … di-dum, as each bogie rolls over them
   const clack = (t: number, level: number) => {
-    k.chain(k.burst("white", t, 0.03), k.filter("bandpass", k.between(1200, 1800), 1.5), k.envelope(t, 0.3 * level, 0.001, 0.03));
+    k.chain(k.burst("white", t, 0.03), k.filter("bandpass", k.between(1200, 1800), 1.5), k.envelope(t, 0.25 * level, 0.001, 0.03));
     const thump = k.oscillator("sine", 70, false);
-    k.chain(thump, k.envelope(t, 0.6 * level, 0.002, 0.09));
+    k.chain(thump, k.envelope(t, 0.4 * level, 0.002, 0.09));
     thump.start(t);
     thump.stop(t + 0.12);
   };
