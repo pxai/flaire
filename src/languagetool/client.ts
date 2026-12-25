@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { maskNonProse } from "../spellcheck/checker";
 
 /** What the author configured in Settings → LanguageTool. */
@@ -25,24 +26,17 @@ export interface LtEndpoint {
 export const FREE_URL = "https://api.languagetool.org/v2/check";
 export const PREMIUM_URL = "https://api.languagetoolplus.com/v2/check";
 
-export const LT_LANGUAGES: { code: string; label: string }[] = [
-  { code: "auto", label: "Detect automatically" },
-  { code: "en-US", label: "English (US)" },
-  { code: "en-GB", label: "English (UK)" },
-  { code: "es", label: "Spanish" },
-  { code: "fr", label: "French" },
-  { code: "de-DE", label: "German" },
-  { code: "it", label: "Italian" },
-  { code: "pt-PT", label: "Portuguese (Portugal)" },
-  { code: "pt-BR", label: "Portuguese (Brazil)" },
-  { code: "nl", label: "Dutch" },
-  { code: "ca-ES", label: "Catalan" },
-  { code: "pl-PL", label: "Polish" },
-  { code: "uk-UA", label: "Ukrainian" },
-  { code: "ru-RU", label: "Russian" },
-  { code: "sv", label: "Swedish" },
-  { code: "da-DK", label: "Danish" },
+/** Every language LanguageTool's public service checks (its /v2/languages), "auto" first. */
+export const LT_LANGUAGES: string[] = [
+  "auto",
+  "ar", "ast-ES", "be-BY", "br-FR", "ca-ES", "ca-ES-valencia", "ca-ES-balear", "zh-CN", "crh-UA", "da-DK", "nl", "nl-BE",
+  "en-US", "en-GB", "en-AU", "en-CA", "en-NZ", "en-ZA", "eo", "fr", "fr-CA", "fr-CH", "fr-BE", "gl-ES",
+  "de-DE", "de-AT", "de-CH", "el-GR", "ga-IE", "it", "ja-JP", "km-KH", "nb", "fa", "pl-PL",
+  "pt-PT", "pt-BR", "pt-AO", "pt-MZ", "ro-RO", "ru-RU", "sk-SK", "sl-SI", "es", "es-AR", "sv", "tl-PH", "ta-IN", "uk-UA",
 ];
+
+/** Variants LanguageTool accepts as preferredVariants when it detects the language itself. */
+const LT_VARIANTS = new Set(["en-US", "en-GB", "en-AU", "en-CA", "en-NZ", "en-ZA", "de-DE", "de-AT", "de-CH", "pt-PT", "pt-BR", "pt-AO", "pt-MZ", "ca-ES", "ca-ES-valencia"]);
 
 function hasAccount(cfg: LtConfig): boolean {
   return cfg.username.trim() !== "" && cfg.apiKey.trim() !== "";
@@ -60,18 +54,18 @@ export function resolveLtEndpoint(cfg: LtConfig): LtEndpoint {
   if (cfg.url.trim()) {
     const url = normalizeCheckUrl(cfg.url);
     if (url.includes("languagetoolplus.com")) return { url, service: "premium", label: "LanguageTool Premium", maxChars: 60000 };
-    if (url.includes("api.languagetool.org")) return { url, service: "free", label: "LanguageTool (free)", maxChars: 15000 };
+    if (url.includes("api.languagetool.org")) return { url, service: "free", label: t("lt.free"), maxChars: 15000 };
     let host = url;
     try {
       host = new URL(url).host;
     } catch {
       // keep the URL as written
     }
-    return { url, service: "custom", label: `LanguageTool server ${host}`, maxChars: 60000 };
+    return { url, service: "custom", label: t("lt.server", { host }), maxChars: 60000 };
   }
   return hasAccount(cfg)
     ? { url: PREMIUM_URL, service: "premium", label: "LanguageTool Premium", maxChars: 60000 }
-    : { url: FREE_URL, service: "free", label: "LanguageTool (free)", maxChars: 15000 };
+    : { url: FREE_URL, service: "free", label: t("lt.free"), maxChars: 15000 };
 }
 
 export type AnnotationPart = { text: string } | { markup: string; interpretAs?: string };
@@ -157,7 +151,7 @@ export async function checkWithLanguageTool(
   const params = new URLSearchParams();
   params.set("data", JSON.stringify({ annotation: buildAnnotation(text) }));
   params.set("language", language);
-  if (language === "auto" && cfg.preferredVariant) params.set("preferredVariants", cfg.preferredVariant);
+  if (language === "auto" && cfg.preferredVariant && LT_VARIANTS.has(cfg.preferredVariant)) params.set("preferredVariants", cfg.preferredVariant);
   if (hasAccount(cfg)) {
     params.set("username", cfg.username.trim());
     params.set("apiKey", cfg.apiKey.trim());
@@ -173,28 +167,28 @@ export async function checkWithLanguageTool(
     });
   } catch (e) {
     if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) {
-      return { ok: false, error: "Cancelled.", cancelled: true };
+      return { ok: false, error: t("common.cancelled"), cancelled: true };
     }
-    return { ok: false, error: `Could not reach ${endpoint.label}. Check the URL and your connection.` };
+    return { ok: false, error: t("common.unreachable", { target: endpoint.label }) };
   }
 
   const raw = await res.text().catch(() => "");
   if (!res.ok) {
     const detail = raw.replace(/^Error:\s*/i, "").trim().slice(0, 200);
     if (res.status === 401 || res.status === 403) {
-      return { ok: false, error: "LanguageTool rejected the username or API key. Check them in Settings." };
+      return { ok: false, error: t("lt.badKey") };
     }
     if (res.status === 429) {
-      return { ok: false, error: "LanguageTool's request limit was reached. Checking resumes in a minute." };
+      return { ok: false, error: t("lt.rateLimit") };
     }
-    if (res.status === 413) return { ok: false, error: "This text is too long for one LanguageTool request." };
-    return { ok: false, error: `LanguageTool error ${res.status}${detail ? `: ${detail}` : ""}` };
+    if (res.status === 413) return { ok: false, error: t("lt.tooLong") };
+    return { ok: false, error: `${t("lt.error", { status: res.status })}${detail ? `: ${detail}` : ""}` };
   }
 
   try {
     const body = JSON.parse(raw) as { matches?: LtMatch[] };
     return { ok: true, matches: Array.isArray(body.matches) ? body.matches : [] };
   } catch {
-    return { ok: false, error: "LanguageTool returned an unexpected reply." };
+    return { ok: false, error: t("lt.unexpected") };
   }
 }

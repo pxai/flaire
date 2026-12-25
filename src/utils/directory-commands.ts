@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { readDir, mkdir, rename, remove } from "@tauri-apps/plugin-fs";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 
@@ -25,7 +26,7 @@ export async function listDirectory(dirPath: string): Promise<DirResult> {
     }));
     return { ok: true, entries: result };
   } catch (e) {
-    return { ok: false, error: `Could not read directory: ${String(e)}` };
+    return { ok: false, error: t("fsErr.readDir", { error: String(e) }) };
   }
 }
 
@@ -34,7 +35,7 @@ export async function createFile(filePath: string): Promise<SimpleResult> {
     await writeTextFile(filePath, "");
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: `Could not create file: ${String(e)}` };
+    return { ok: false, error: t("fsErr.createFile", { error: String(e) }) };
   }
 }
 
@@ -43,7 +44,7 @@ export async function createDirectory(dirPath: string): Promise<SimpleResult> {
     await mkdir(dirPath);
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: `Could not create directory: ${String(e)}` };
+    return { ok: false, error: t("fsErr.createDir", { error: String(e) }) };
   }
 }
 
@@ -52,7 +53,7 @@ export async function renameEntry(oldPath: string, newPath: string): Promise<Sim
     await rename(oldPath, newPath);
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: `Could not rename: ${String(e)}` };
+    return { ok: false, error: t("fsErr.rename", { error: String(e) }) };
   }
 }
 
@@ -61,6 +62,6 @@ export async function deleteEntry(entryPath: string): Promise<SimpleResult> {
     await remove(entryPath, { recursive: true });
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: `Could not delete: ${String(e)}` };
+    return { ok: false, error: t("fsErr.delete", { error: String(e) }) };
   }
 }

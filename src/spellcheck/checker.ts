@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { unified } from "unified";
 import retextEnglish from "retext-english";
 import retextRepeatedWords from "retext-repeated-words";
@@ -35,6 +36,8 @@ export interface CheckOptions {
   ignore?: Iterable<string>;
   /** Max misspelled words to compute suggestions for (suggesting is the slow part) */
   maxSuggestions?: number;
+  /** The text's language: English-only rules (a/an, contractions, “I”) run for "en…" (the default) */
+  language?: string;
 }
 
 /**
@@ -61,16 +64,21 @@ function isCheckable(word: string): boolean {
   return /^[\p{L}'’-]+$/u.test(word);
 }
 
-const parser = unified()
+const englishParser = unified()
   .use(retextEnglish)
   .use(retextRepeatedWords)
   .use(retextIndefiniteArticle)
   .use(retextContractions, { straight: true, allowLiterals: false });
 
+/** For other languages: the same word and sentence parsing, and only the rules that aren't English */
+const otherParser = unified()
+  .use(retextEnglish)
+  .use(retextRepeatedWords);
+
 const MESSAGES: Record<string, (actual: string, expected: string[]) => string> = {
-  "retext-repeated-words": (a) => `Repeated word: “${a.split(/\s+/)[0]}”`,
-  "retext-indefinite-article": (a, e) => `Use “${e[0]}” instead of “${a}”`,
-  "retext-contractions": (a, e) => (e[0] ? `Did you mean “${e[0]}”?` : `Check the apostrophe in “${a}”`),
+  "retext-repeated-words": (a) => t("spell.repeated", { word: a.split(/\s+/)[0] }),
+  "retext-indefinite-article": (a, e) => t("spell.article", { expected: e[0], actual: a }),
+  "retext-contractions": (a, e) => (e[0] ? t("spell.didYouMean", { word: e[0] }) : t("spell.apostrophe", { word: a })),
 };
 
 const sameApostrophes = (a: string, b: string) => a.replace(/’/g, "'") === b.replace(/’/g, "'");
@@ -85,6 +93,8 @@ const RULE_IDS: Record<string, string> = {
 export function checkText(text: string, speller: Speller | null, options: CheckOptions = {}): Issue[] {
   const masked = maskNonProse(text);
   const file: VFile = new VFileImpl(masked);
+  const english = (options.language ?? "en").startsWith("en");
+  const parser = english ? englishParser : otherParser;
   const tree = parser.parse(file) as Root;
   parser.runSync(tree, file);
 
@@ -111,7 +121,7 @@ export function checkText(text: string, speller: Speller | null, options: CheckO
     });
   }
 
-  issues.push(...grammarRules(tree, masked, text));
+  issues.push(...grammarRules(tree, masked, text, english));
 
   if (speller) issues.push(...spelling(tree, speller, options));
 
@@ -119,9 +129,14 @@ export function checkText(text: string, speller: Speller | null, options: CheckO
 }
 
 /** Abbreviations after which a lowercase word does not start a new sentence. */
-const ABBREVIATIONS = new Set(["e.g", "i.e", "etc", "vs", "cf", "approx", "ca", "al", "p", "pp", "no", "vol", "ch", "fig"]);
+const ABBREVIATIONS = new Set([
+  "e.g", "i.e", "etc", "vs", "cf", "approx", "ca", "al", "p", "pp", "no", "vol", "ch", "fig",
+  "ej", "p.ej", "pág", "núm", "aprox", "ud", "uds", "sr", "sra", "dr", "dra", // Spanish
+  "z.b", "bzw", "usw", "d.h", "vgl", "nr", "s", "u.a", // German
+  "bijv", "o.a", "m.a.w", "enz", "blz", // Dutch
+]);
 
-function grammarRules(tree: Root, masked: string, original: string): Issue[] {
+function grammarRules(tree: Root, masked: string, original: string, english: boolean): Issue[] {
   const issues: Issue[] = [];
 
   // Sentences start with a capital letter; the pronoun "i" is "I"
@@ -129,15 +144,15 @@ function grammarRules(tree: Root, masked: string, original: string): Issue[] {
     const word = toString(node);
     const from = node.position?.start.offset;
     if (from === undefined) return;
-    if (word === "i") {
+    if (word === "i" && english) {
       issues.push({
         from, to: from + 1, kind: "grammar", rule: "capitalization",
-        message: "Write the pronoun “I” in capitals", actual: "i", replacements: ["I"],
+        message: t("spell.pronounI"), actual: "i", replacements: ["I"],
       });
     } else if (/^\p{Ll}/u.test(word) && isSentenceStart(masked, from)) {
       issues.push({
         from, to: from + word.length, kind: "grammar", rule: "capitalization",
-        message: "Start the sentence with a capital letter", actual: word,
+        message: t("spell.capital"), actual: word,
         replacements: [word[0].toUpperCase() + word.slice(1)],
       });
     }
@@ -152,7 +167,7 @@ function grammarRules(tree: Root, masked: string, original: string): Issue[] {
     if (!real(from, m[0])) continue;
     issues.push({
       from, to: from + m[0].length, kind: "grammar", rule: "space-before-punctuation",
-      message: `Remove the space before “${m[2]}”`, actual: m[0], replacements: [m[2]],
+      message: t("spell.spaceBefore", { mark: m[2] }), actual: m[0], replacements: [m[2]],
     });
   }
 
@@ -161,7 +176,7 @@ function grammarRules(tree: Root, masked: string, original: string): Issue[] {
     const from = m.index!;
     issues.push({
       from, to: from + 1, kind: "grammar", rule: "space-after-punctuation",
-      message: `Add a space after “${m[1]}”`, actual: m[1], replacements: [m[1] + " "],
+      message: t("spell.spaceAfter", { mark: m[1] }), actual: m[1], replacements: [m[1] + " "],
     });
   }
 
@@ -176,17 +191,18 @@ function grammarRules(tree: Root, masked: string, original: string): Issue[] {
 function isSentenceStart(text: string, offset: number): boolean {
   const lineStart = text.lastIndexOf("\n", offset - 1) + 1;
   const prefix = text.slice(lineStart, offset);
-  const marker = /^[ \t]*(?:#{1,6}[ \t]+|[-*+>][ \t]+|\d+[.)][ \t]+)["“'‘(*_]*$/;
-  const bare = /^[ \t]*["“'‘(*_]*$/;
+  // Opening marks before the first word: quotes, «, ¿ and ¡ (Spanish), brackets, emphasis
+  const marker = /^[ \t]*(?:#{1,6}[ \t]+|[-*+>][ \t]+|\d+[.)][ \t]+)["“'‘«„(*_¿¡]*$/;
+  const bare = /^[ \t]*["“'‘«„(*_¿¡]*$/;
   if (marker.test(prefix)) return true;
   if (bare.test(prefix)) {
     if (lineStart === 0) return true;
     const prevLineStart = text.lastIndexOf("\n", lineStart - 2) + 1;
     const prevLine = text.slice(prevLineStart, lineStart - 1);
-    return prevLine.trim() === "" || /[.!?:]["”'’)]*\s*$/.test(prevLine) || /^\s*#{1,6}\s/.test(prevLine);
+    return prevLine.trim() === "" || /[.!?:]["”'’»)]*\s*$/.test(prevLine) || /^\s*#{1,6}\s/.test(prevLine);
   }
   const before = text.slice(Math.max(0, offset - 16), offset);
-  const m = before.match(/([\p{L}.]*)([.!?])["”'’)]*\s+["“'‘(*_]*$/u);
+  const m = before.match(/([\p{L}.]*)([.!?])["”'’»)]*\s+["“'‘«„(*_¿¡]*$/u);
   if (!m) return false;
   if (m[2] === ".") {
     if (m[1].endsWith(".")) return false; // ellipsis: "Well... maybe"
@@ -207,7 +223,8 @@ function spelling(tree: Root, speller: Speller, options: CheckOptions): Issue[] 
     const start = node.position?.start.offset;
     if (start === undefined) return;
     // Treat curly apostrophes like straight ones and drop leading/trailing ones
-    const word = raw.replace(/’/g, "'").replace(/^'+|'+$/g, "");
+    // The parser can take a sentence's final period as part of the word ("kampo." before a lowercase line)
+    const word = raw.replace(/’/g, "'").replace(/^'+|'+$/g, "").replace(/\.+$/, "");
     if (!isCheckable(word)) return;
     if (ignore.has(word.toLowerCase())) return;
     // Possessives of known/ignored words: "Mara's"
@@ -226,7 +243,7 @@ function spelling(tree: Root, speller: Speller, options: CheckOptions): Issue[] 
     const from = start + raw.indexOf(word.replace(/'/g, raw.includes("’") ? "’" : "'"));
     issues.push({
       from, to: from + word.length, kind: "spelling", rule: "spelling",
-      message: `Unknown word “${word}”`, actual: word, replacements: replacements ?? [],
+      message: t("spell.unknown", { word }), actual: word, replacements: replacements ?? [],
     });
   });
 

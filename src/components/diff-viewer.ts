@@ -1,3 +1,4 @@
+import { t, tn } from "../i18n";
 import { diffText, hasChanges, type DiffBlock } from "../history/diff";
 
 type Change = Extract<DiffBlock, { type: "change" }>;
@@ -29,14 +30,14 @@ export function openDiffViewer(opts: DiffViewerOptions): HTMLElement {
           <h2 id="diff-title">${escapeHtml(opts.title)}</h2>
           ${opts.subtitle ? `<p class="diff-subtitle">${escapeHtml(opts.subtitle)}</p>` : ""}
         </div>
-        <button class="diff-close" data-diff-action="close" title="Close (Esc)">×</button>
+        <button class="diff-close" data-diff-action="close" title="${t("common.closeEsc")}">×</button>
       </div>
-      <div class="diff-legend"><span class="diff-legend-removed">Removed</span><span class="diff-legend-added">Added</span></div>
-      <div class="diff-body">${hasChanges(blocks) ? blocks.map((b, i) => renderBlock(b, i, blocks.length, !!opts.putBack)).join("") : `<p class="diff-none">No changes to the text.</p>`}</div>
+      <div class="diff-legend"><span class="diff-legend-removed">${t("diff.removed")}</span><span class="diff-legend-added">${t("diff.added")}</span></div>
+      <div class="diff-body">${hasChanges(blocks) ? blocks.map((b, i) => renderBlock(b, i, blocks.length, !!opts.putBack)).join("") : `<p class="diff-none">${t("diff.none")}</p>`}</div>
       <div class="modal-actions diff-actions">
         <span class="diff-message" role="status"></span>
         ${(opts.actions ?? []).map((a, i) => `<button data-diff-action="run" data-index="${i}" ${a.primary ? 'class="primary"' : ""}>${escapeHtml(a.label)}</button>`).join("")}
-        <button data-diff-action="close">Close</button>
+        <button data-diff-action="close">${t("common.close")}</button>
       </div>
     </div>`;
 
@@ -71,14 +72,14 @@ export function openDiffViewer(opts: DiffViewerOptions): HTMLElement {
       case "copy": {
         const change = blocks[Number(el.dataset.block)] as Change;
         await navigator.clipboard?.writeText(change.oldText).catch(() => undefined);
-        el.textContent = "Copied";
+        el.textContent = t("diff.copied");
         break;
       }
       case "put-back": {
         const change = blocks[Number(el.dataset.block)] as Change;
         (el as HTMLButtonElement).disabled = true;
         const ok = await opts.putBack!(change);
-        el.textContent = ok ? "Put back ✓" : "Not found";
+        el.textContent = ok ? t("diff.putBackDone") : t("diff.notFound");
         if (!ok) (el as HTMLButtonElement).disabled = false;
         break;
       }
@@ -97,8 +98,8 @@ function renderBlock(b: DiffBlock, index: number, count: number, canPutBack: boo
   return `<div class="diff-change" data-block="${index}">
     <div class="diff-text">${words}</div>
     ${removed ? `<div class="diff-change-actions">
-      ${canPutBack ? `<button data-diff-action="put-back" data-block="${index}" title="Put the removed text back into the file">Put back</button>` : ""}
-      <button data-diff-action="copy" data-block="${index}" title="Copy the removed text">Copy removed text</button>
+      ${canPutBack ? `<button data-diff-action="put-back" data-block="${index}" title="${t("diff.putBackTitle")}">${t("diff.putBack")}</button>` : ""}
+      <button data-diff-action="copy" data-block="${index}" title="${t("diff.copyTitle")}">${t("diff.copy")}</button>
     </div>` : ""}
   </div>`;
 }
@@ -112,7 +113,7 @@ function renderSame(text: string, isFirst: boolean, isLast: boolean): string {
   const hidden = lines.slice(head, lines.length - tail);
   return `<div class="diff-same">${escapeHtml(lines.slice(0, head).join("\n"))}</div>
     <div class="diff-fold">
-      <button class="diff-fold-button" data-diff-action="expand">⋯ ${hidden.length} unchanged line${hidden.length === 1 ? "" : "s"}</button>
+      <button class="diff-fold-button" data-diff-action="expand">⋯ ${tn("diff.unchanged", hidden.length)}</button>
       <div class="diff-same diff-folded">${escapeHtml(hidden.join("\n"))}</div>
     </div>
     <div class="diff-same">${escapeHtml(lines.slice(lines.length - tail).join("\n"))}</div>`;

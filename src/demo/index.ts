@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { MemoryFs } from "./memory-fs";
 import { BOOK_DIR, BOOK_FILES, BOOK_FOLDERS, DEMO_ROOT, FIRST_FILE, HISTORY, type HistoryStep } from "./book";
 import { stamp } from "../history/service";
@@ -54,7 +55,7 @@ function importFile(fs: MemoryFs): Promise<string | null> {
 
 /** File → Save As: ask for a name; files go into the demo book. */
 function askSavePath(): string | null {
-  const name = window.prompt("Save as (in the demo, files are kept until you close this tab):", "Untitled.md");
+  const name = window.prompt(t("demo.saveAs"), "Untitled.md");
   if (!name?.trim()) return null;
   const clean = name.trim().replace(/[/\\]/g, "-");
   return `${BOOK_DIR}/${/\.(md|txt)$/i.test(clean) ? clean : `${clean}.md`}`;
@@ -98,8 +99,8 @@ function addBanner(): void {
   banner.className = "demo-banner";
   banner.setAttribute("role", "note");
   banner.innerHTML = `
-    <span><strong>You're trying Flaire in your browser.</strong> Edit, save and explore freely: nothing leaves this tab, and it's all gone when you close it.</span>
-    <a class="demo-download" href="${DOWNLOAD_URL}">Download Flaire</a>`;
+    <span><strong>${t("demo.bannerTitle")}</strong> ${t("demo.bannerText")}</span>
+    <a class="demo-download" href="${DOWNLOAD_URL}">${t("demo.download")}</a>`;
   document.body.prepend(banner);
   document.body.classList.add("demo");
 }

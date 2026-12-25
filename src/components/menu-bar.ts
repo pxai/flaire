@@ -1,4 +1,5 @@
 import { getRecentFiles } from "../state/recent-files";
+import { t } from "../i18n";
 import { isFullScreen } from "./full-screen";
 import { isSidebarOpen } from "../state/sidebar";
 import { getPomodoro, formatRemaining } from "../productivity/pomodoro";
@@ -28,7 +29,7 @@ function refresh(container: HTMLElement): void {
           ${i + 1}. ${escapeHtml(p.split("/").pop() || p)}
         </div>
       `).join("")
-    : '<div class="menu-item menu-item-disabled">No recent files</div>';
+    : `<div class="menu-item menu-item-disabled">${t("menu.noRecent")}</div>`;
 
   const settings = getSettings();
   const check = (on: boolean) => (on ? "✓ " : "");
@@ -37,102 +38,102 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="set-theme" data-path="${escapeAttr(t.id)}">${check(settings.theme === t.id)}${escapeHtml(t.name)}</div>`).join("");
 
   const fontItems = [
-    `<div class="menu-item" data-action="set-font-family" data-path="">${check(settings.fontFamily === null)}Theme Default</div>`,
+    `<div class="menu-item" data-action="set-font-family" data-path="">${check(settings.fontFamily === null)}${t("menu.themeDefault")}</div>`,
     ...FONT_FAMILIES.map(f => `
           <div class="menu-item" data-action="set-font-family" data-path="${escapeAttr(f.id)}">${check(settings.fontFamily === f.value)}${escapeHtml(f.label)}</div>`),
   ].join("");
 
   const customBg = settings.editorBackground !== null && !BACKGROUNDS.some(b => b.value === settings.editorBackground);
   const bgItems = [
-    `<div class="menu-item" data-action="set-background" data-path="">${check(settings.editorBackground === null)}Theme Default</div>`,
+    `<div class="menu-item" data-action="set-background" data-path="">${check(settings.editorBackground === null)}${t("menu.themeDefault")}</div>`,
     ...BACKGROUNDS.map(b => `
           <div class="menu-item" data-action="set-background" data-path="${escapeAttr(b.id)}"><span>${check(settings.editorBackground === b.value)}<span class="menu-swatch" style="background:${escapeAttr(b.value)}"></span>${escapeHtml(b.label)}</span></div>`),
-    `<div class="menu-item" data-action="pick-background">${check(customBg)}Custom…</div>`,
+    `<div class="menu-item" data-action="pick-background">${check(customBg)}${t("menu.custom")}</div>`,
   ].join("");
 
   const pageItems = PAGE_WIDTHS.map(w => `
-          <div class="menu-item" data-action="set-page-width" data-path="${w}">${check(settings.pageWidth === w)}${w === 100 ? "Full Width" : `${w}%`}</div>`).join("");
+          <div class="menu-item" data-action="set-page-width" data-path="${w}">${check(settings.pageWidth === w)}${w === 100 ? t("menu.fullWidth") : `${w}%`}</div>`).join("");
 
   container.innerHTML = `
     <div class="menu-bar-inner">
       <div class="menu-dropdown">
-        <button class="menu-trigger" data-menu="file">File</button>
+        <button class="menu-trigger" data-menu="file">${t("menu.file")}</button>
         <div class="menu-panel" data-panel="file">
-          <div class="menu-item" data-action="new">New<span class="menu-shortcut">⌘N</span></div>
-          <div class="menu-item" data-action="open">Open...<span class="menu-shortcut">⌘O</span></div>
-          <div class="menu-item" data-action="new-project">New Book Project...</div>
-          <div class="menu-item" data-action="open-folder">Open Folder...</div>
+          <div class="menu-item" data-action="new">${t("menu.new")}<span class="menu-shortcut">⌘N</span></div>
+          <div class="menu-item" data-action="open">${t("menu.open")}<span class="menu-shortcut">⌘O</span></div>
+          <div class="menu-item" data-action="new-project">${t("menu.newProject")}</div>
+          <div class="menu-item" data-action="open-folder">${t("menu.openFolder")}</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="save">Save<span class="menu-shortcut">⌘S</span></div>
-          <div class="menu-item" data-action="save-as">Save As...<span class="menu-shortcut">⇧⌘S</span></div>
+          <div class="menu-item" data-action="save">${t("menu.save")}<span class="menu-shortcut">⌘S</span></div>
+          <div class="menu-item" data-action="save-as">${t("menu.saveAs")}<span class="menu-shortcut">⇧⌘S</span></div>
           <div class="menu-separator"></div>
-          <div class="menu-item-label">Recent Files</div>
+          <div class="menu-item-label">${t("menu.recentFiles")}</div>
           ${recentItems}
           <div class="menu-separator"></div>
-          <div class="menu-item-label">AI Prompts</div>
-          <div class="menu-item" data-action="open-prompt" data-path="AGENT_EDITOR">Agent Editor</div>
-          <div class="menu-item" data-action="open-prompt" data-path="STORY">Story</div>
-          <div class="menu-item" data-action="open-prompt" data-path="CHARACTER">Character</div>
-          <div class="menu-item" data-action="open-prompt" data-path="IMMERSION">Immersion</div>
-          <div class="menu-item" data-action="open-prompt" data-path="DIALOGUE">Dialogue</div>
-          <div class="menu-item" data-action="open-prompt" data-path="PACING">Pacing</div>
-          <div class="menu-item" data-action="open-prompt" data-path="STYLE">Style</div>
-          <div class="menu-item" data-action="open-prompt" data-path="GRAMMAR">Grammar</div>
+          <div class="menu-item-label">${t("menu.aiPrompts")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="AGENT_EDITOR">${t("prompt.agentEditor")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="STORY">${t("review.story")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="CHARACTER">${t("review.character")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="IMMERSION">${t("review.immersion")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="DIALOGUE">${t("review.dialogue")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="PACING">${t("review.pacing")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="STYLE">${t("review.style")}</div>
+          <div class="menu-item" data-action="open-prompt" data-path="GRAMMAR">${t("review.grammar")}</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="settings">Settings...</div>
+          <div class="menu-item" data-action="settings">${t("menu.settings")}</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="quit">Quit<span class="menu-shortcut">⌘Q</span></div>
+          <div class="menu-item" data-action="quit">${t("menu.quit")}<span class="menu-shortcut">⌘Q</span></div>
         </div>
       </div>
       <div class="menu-dropdown">
-        <button class="menu-trigger" data-menu="edit">Edit</button>
+        <button class="menu-trigger" data-menu="edit">${t("menu.edit")}</button>
         <div class="menu-panel" data-panel="edit">
-          <div class="menu-item" data-action="undo">Undo<span class="menu-shortcut">⌘Z</span></div>
-          <div class="menu-item" data-action="redo">Redo<span class="menu-shortcut">⇧⌘Z</span></div>
+          <div class="menu-item" data-action="undo">${t("menu.undo")}<span class="menu-shortcut">⌘Z</span></div>
+          <div class="menu-item" data-action="redo">${t("menu.redo")}<span class="menu-shortcut">⇧⌘Z</span></div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="cut">Cut<span class="menu-shortcut">⌘X</span></div>
-          <div class="menu-item" data-action="copy">Copy<span class="menu-shortcut">⌘C</span></div>
-          <div class="menu-item" data-action="paste">Paste<span class="menu-shortcut">⌘V</span></div>
+          <div class="menu-item" data-action="cut">${t("menu.cut")}<span class="menu-shortcut">⌘X</span></div>
+          <div class="menu-item" data-action="copy">${t("menu.copy")}<span class="menu-shortcut">⌘C</span></div>
+          <div class="menu-item" data-action="paste">${t("menu.paste")}<span class="menu-shortcut">⌘V</span></div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="find">Find<span class="menu-shortcut">⌘F</span></div>
-          <div class="menu-item" data-action="find-replace">Find &amp; Replace<span class="menu-shortcut">⌘H</span></div>
+          <div class="menu-item" data-action="find">${t("menu.find")}<span class="menu-shortcut">⌘F</span></div>
+          <div class="menu-item" data-action="find-replace">${t("menu.findReplace")}<span class="menu-shortcut">⌘H</span></div>
         </div>
       </div>
       <div class="menu-dropdown">
-        <button class="menu-trigger" data-menu="tools">Tools</button>
+        <button class="menu-trigger" data-menu="tools">${t("menu.tools")}</button>
         <div class="menu-panel" data-panel="tools">
           ${toolsItems()}
         </div>
       </div>
       <div class="menu-dropdown">
-        <button class="menu-trigger" data-menu="view">View</button>
+        <button class="menu-trigger" data-menu="view">${t("menu.view")}</button>
         <div class="menu-panel menu-panel-scroll" data-panel="view">
-          <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
-          <div class="menu-item" data-action="open-changes">Changes (History)</div>
-          <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}Toggle AI Tools</div>
-          <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
-          <div class="menu-item" data-action="toggle-full-screen">${isFullScreen() ? "✓ " : ""}Full Screen<span class="menu-shortcut">⇧⌘F</span></div>
+          <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}${t("menu.toggleSidebar")}<span class="menu-shortcut">⌘B</span></div>
+          <div class="menu-item" data-action="open-changes">${t("menu.changes")}</div>
+          <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}${t("menu.toggleAi")}</div>
+          <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}${t("menu.toggleStatusBar")}</div>
+          <div class="menu-item" data-action="toggle-full-screen">${isFullScreen() ? "✓ " : ""}${t("menu.fullScreen")}<span class="menu-shortcut">⇧⌘F</span></div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="toggle-line-numbers">${check(settings.showLineNumbers)}Line Numbers</div>
-          <div class="menu-item${settings.ltEnabled ? " menu-item-muted" : ""}" data-action="toggle-spellcheck"${settings.ltEnabled ? ' title="LanguageTool is checking instead"' : ""}>${check(settings.spellcheck)}Spelling &amp; Grammar${settings.ltEnabled ? '<span class="menu-shortcut">LanguageTool on</span>' : ""}</div>
+          <div class="menu-item" data-action="toggle-line-numbers">${check(settings.showLineNumbers)}${t("menu.lineNumbers")}</div>
+          <div class="menu-item${settings.ltEnabled ? " menu-item-muted" : ""}" data-action="toggle-spellcheck"${settings.ltEnabled ? ` title="${t("menu.ltCheckingInstead")}"` : ""}>${check(settings.spellcheck)}${t("menu.spelling")}${settings.ltEnabled ? `<span class="menu-shortcut">${t("menu.ltOn")}</span>` : ""}</div>
           <div class="menu-item" data-action="toggle-languagetool">${check(settings.ltEnabled)}LanguageTool</div>
-          <div class="menu-item" data-action="open-languagetool">LanguageTool Panel</div>
-          <div class="menu-item" data-action="open-problems">Problems List<span class="menu-shortcut">⇧⌘M</span></div>
+          <div class="menu-item" data-action="open-languagetool">${t("menu.ltPanel")}</div>
+          <div class="menu-item" data-action="open-problems">${t("menu.problems")}<span class="menu-shortcut">⇧⌘M</span></div>
           <div class="menu-separator"></div>
-          <div class="menu-item-label">Page Width</div>
+          <div class="menu-item-label">${t("menu.pageWidth")}</div>
           ${pageItems}
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="toggle-dark-theme">${check(getResolvedTheme() === "dark")}Dark Theme</div>
-          <div class="menu-item-label">Themes</div>
+          <div class="menu-item" data-action="toggle-dark-theme">${check(getResolvedTheme() === "dark")}${t("menu.darkTheme")}</div>
+          <div class="menu-item-label">${t("menu.themes")}</div>
           ${themeItems}
           <div class="menu-separator"></div>
-          <div class="menu-item-label">Font</div>
-          <div class="menu-item" data-action="font-increase">Increase Font Size<span class="menu-shortcut">⌘=</span></div>
-          <div class="menu-item" data-action="font-decrease">Decrease Font Size<span class="menu-shortcut">⌘-</span></div>
-          <div class="menu-item" data-action="font-reset">Reset Font Size<span class="menu-shortcut">⌘0</span></div>
+          <div class="menu-item-label">${t("menu.font")}</div>
+          <div class="menu-item" data-action="font-increase">${t("menu.fontIncrease")}<span class="menu-shortcut">⌘=</span></div>
+          <div class="menu-item" data-action="font-decrease">${t("menu.fontDecrease")}<span class="menu-shortcut">⌘-</span></div>
+          <div class="menu-item" data-action="font-reset">${t("menu.fontReset")}<span class="menu-shortcut">⌘0</span></div>
           ${fontItems}
           <div class="menu-separator"></div>
-          <div class="menu-item-label">Background</div>
+          <div class="menu-item-label">${t("menu.background")}</div>
           ${bgItems}
         </div>
       </div>
@@ -191,11 +192,11 @@ function toolsItems(): string {
   const item = (action: string, label: string, enabled: boolean, note = "") =>
     `<div class="menu-item${enabled ? "" : " menu-item-muted"}" data-action="${enabled ? action : ""}">${label}${note ? `<span class="menu-shortcut">${note}</span>` : ""}</div>`;
   return `
-          ${item("start-pomodoro", "Start Pomodoro", !p.running, `${settings.pomodoroMinutes} min`)}
-          ${item("stop-pomodoro", "Stop Pomodoro", p.running, p.running ? `${formatRemaining(p.remaining)} left` : "")}
-          <div class="menu-item" data-action="pomodoro-settings">Pomodoro Settings…</div>
+          ${item("start-pomodoro", t("tools.startPomodoro"), !p.running, t("tools.minutes", { n: settings.pomodoroMinutes }))}
+          ${item("stop-pomodoro", t("tools.stopPomodoro"), p.running, p.running ? t("tools.left", { time: formatRemaining(p.remaining) }) : "")}
+          <div class="menu-item" data-action="pomodoro-settings">${t("tools.pomodoroSettings")}</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="open-forest">Writing Forest &amp; Stats</div>`;
+          <div class="menu-item" data-action="open-forest">${t("tools.forest")}</div>`;
 }
 
 export function refreshMenuBar(container: HTMLElement): void {

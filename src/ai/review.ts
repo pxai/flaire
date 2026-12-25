@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { findProjectRoot } from "../spellcheck/dictionaries";
 import { requestReview, type ReviewOptions } from "./client";
@@ -31,7 +32,7 @@ let counter = 0;
 
 /** Ask the configured AI provider for one revision pass over a document. */
 export async function runReview(input: ReviewInput, opts: ReviewOptions = {}): Promise<ReviewResult> {
-  if (!input.content.trim()) return { ok: false, error: "There is no text to review yet." };
+  if (!input.content.trim()) return { ok: false, error: t("aiErr.noText") };
 
   const resolved = resolveEndpoint(input.settings);
   if (!resolved.ok) return { ok: false, error: resolved.error, needsSetup: true };

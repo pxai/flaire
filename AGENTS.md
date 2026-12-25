@@ -158,6 +158,7 @@ cd src-tauri && cargo check && cargo test
 │   ├── demo/                 # Online demo (vite --mode demo): in-memory fs as a fake Tauri, sample book "The Lighthouse"
 │   ├── editor/               # CodeMirror setup and extensions
 │   ├── history/              # Book history: isomorphic-git over Tauri fs, commit service, paragraph/word diff
+│   ├── i18n/                 # Interface languages: t()/tn(), locales/*.ts (en is the source), CodeMirror phrases
 │   ├── productivity/         # Pomodoro timer, daily writing stats, tree sizing for the Writing Forest
 │   ├── languagetool/         # LanguageTool client, paragraph cache, CodeMirror lint extension
 │   ├── spellcheck/           # Spelling & grammar: checker, dictionaries, CodeMirror lint extension
@@ -223,6 +224,7 @@ git push origin v0.1.0
 notarized yet.
 
 The project homepage is `docs/index.html` (assets in `docs/assets/`), served via GitHub Pages.
+Its translations live in `docs/assets/i18n.js` (elements carry `data-i18n` keys; English stays in the HTML).
 `.github/workflows/pages.yml` publishes it on every merge to `master`, together with the online
 demo (`npm run build:demo`, served at `/demo/`; try it locally with `npm run dev:demo`).
 Set up Pages in the repo settings: Settings → Pages → Source: **GitHub Actions**.

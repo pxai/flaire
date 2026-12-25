@@ -1,4 +1,5 @@
 import { getTabs, getActiveTabId, switchTab, closeTab, isTabDirty, Tab } from "../state/tabs";
+import { t } from "../i18n";
 import { isSidebarOpen, toggleSidebar } from "../state/sidebar";
 import { isAiSidebarOpen, toggleAiSidebar } from "../state/ai-sidebar";
 import { menuIcon, botIcon, refreshIcons } from "../utils/icons";
@@ -40,12 +41,12 @@ export function refresh(): void {
   const activeId = getActiveTabId();
 
   container.innerHTML = `
-    <button class="tab-bar-toggle" id="tab-bar-toggle" title="Toggle Sidebar">${menuIcon()}</button>
+    <button class="tab-bar-toggle" id="tab-bar-toggle" title="${t("menu.toggleSidebar")}">${menuIcon()}</button>
     <div class="tab-bar-inner">
       ${tabs.map(tab => renderTab(tab, tab.id === activeId)).join("")}
-      <button class="tab-bar-add" id="tab-bar-add" title="New Tab">+</button>
+      <button class="tab-bar-add" id="tab-bar-add" title="${t("tabs.newTab")}">+</button>
     </div>
-    <button class="tab-bar-toggle" id="tab-bar-ai-toggle" title="Toggle AI Tools">${botIcon()}</button>
+    <button class="tab-bar-toggle" id="tab-bar-ai-toggle" title="${t("menu.toggleAi")}">${botIcon()}</button>
   `;
 
   container.querySelector("#tab-bar-add")?.addEventListener("click", () => {
@@ -91,7 +92,7 @@ function renderTab(tab: Tab, isActive: boolean): string {
   return `
     <div class="tab ${activeClass}" data-tab-id="${tab.id}" title="${escapeAttr(tooltip)}">
       <span class="tab-title">${escapeHtml(tab.title)}${marker}</span>
-      <button class="tab-close" title="Close">×</button>
+      <button class="tab-close" title="${t("common.close")}">×</button>
     </div>
   `;
 }
@@ -106,18 +107,18 @@ function handleCloseTab(id: string): void {
 
 function showCloseModal(id: string): void {
   const tab = getTabs().find(t => t.id === id);
-  const name = tab?.title ?? "this tab";
+  const name = tab?.title ?? t("tabs.thisTab");
 
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
 
   overlay.innerHTML = `
     <div class="modal">
-      <p>Save changes to <strong>${escapeHtml(name)}</strong> before closing?</p>
+      <p>${t("tabs.saveBeforeClosing", { name: `<strong>${escapeHtml(name)}</strong>` })}</p>
       <div class="modal-actions">
-        <button class="danger" data-action="close">Don't Save</button>
-        <button data-action="cancel">Cancel</button>
-        <button class="primary" data-action="save">Save</button>
+        <button class="danger" data-action="close">${t("tabs.dontSave")}</button>
+        <button data-action="cancel">${t("common.cancel")}</button>
+        <button class="primary" data-action="save">${t("menu.save")}</button>
       </div>
     </div>
   `;

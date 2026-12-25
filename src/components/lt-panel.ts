@@ -1,3 +1,4 @@
+import { t, tn, onLocaleChange } from "../i18n";
 import { getLtState, onLtChange, ignoreLtIssue } from "../languagetool/store";
 import type { LtIssue, LtKind } from "../languagetool/checker";
 import { addUserWord } from "../spellcheck/dictionaries";
@@ -16,7 +17,8 @@ export interface LtPanelHost {
   recheck(): void;
 }
 
-const KIND_LABELS: Record<LtKind, string> = { spelling: "Spelling", grammar: "Grammar", style: "Style" };
+const KIND_KEYS = { spelling: "spell.spelling", grammar: "review.grammar", style: "review.style" } as const;
+const kindLabel = (kind: LtKind) => t(KIND_KEYS[kind]);
 
 let host: LtPanelHost | null = null;
 let root: HTMLElement | null = null;
@@ -30,6 +32,7 @@ export function renderLtPanel(container: HTMLElement, h: LtPanelHost): void {
     active = null;
     render();
   });
+  onLocaleChange(render);
 }
 
 /** Find a problem's text again if it moved slightly since the check. */
@@ -48,10 +51,10 @@ function render(): void {
   if (state.status === "off") {
     root.innerHTML = `
       <div class="lt-panel-body">
-        <p class="lt-off">LanguageTool is off.</p>
-        <p class="lt-hint">It checks grammar, style and spelling in many languages while you write. Without an account it uses the free service at languagetool.org.</p>
-        <button class="ai-small-btn" data-lt-action="on">Turn on LanguageTool</button>
-        <button class="ai-link" data-lt-action="settings">Settings…</button>
+        <p class="lt-off">${t("lt.off")}</p>
+        <p class="lt-hint">${t("lt.offHint")}</p>
+        <button class="ai-small-btn" data-lt-action="on">${t("lt.turnOn")}</button>
+        <button class="ai-link" data-lt-action="settings">${t("lt.settings")}</button>
       </div>`;
     bind();
     return;
@@ -60,20 +63,20 @@ function render(): void {
   const counts = (["spelling", "grammar", "style"] as LtKind[])
     .map(k => [k, state.issues.filter(i => i.kind === k).length] as const)
     .filter(([, n]) => n > 0)
-    .map(([k, n]) => `<span class="lt-count lt-${k}">${n} ${KIND_LABELS[k].toLowerCase()}</span>`)
+    .map(([k, n]) => `<span class="lt-count lt-${k}">${n} ${kindLabel(k).toLocaleLowerCase()}</span>`)
     .join("");
   const status =
-    state.status === "checking" ? `<span class="ai-spinner"></span>Checking…` :
-    state.status === "idle" ? "Not checked (read-only file)" :
-    state.issues.length === 0 && state.status === "ready" ? "No problems found" :
-    `${state.issues.length} problem${state.issues.length === 1 ? "" : "s"}`;
+    state.status === "checking" ? `<span class="ai-spinner"></span>${t("lt.checking")}` :
+    state.status === "idle" ? t("lt.readOnly") :
+    state.issues.length === 0 && state.status === "ready" ? t("lt.noProblems") :
+    tn("lt.problems", state.issues.length);
 
   root.innerHTML = `
-    <div class="ai-provider" title="Change in Settings → LanguageTool">${escapeHtml(state.service)}</div>
+    <div class="ai-provider" title="${t("lt.changeInSettings")}">${escapeHtml(state.service)}</div>
     <div class="lt-panel-body">
       <div class="lt-status">${status}</div>
       ${counts ? `<div class="lt-counts">${counts}</div>` : ""}
-      ${state.error ? `<div class="ai-error">${escapeHtml(state.error)} <button class="ai-link" data-lt-action="settings">Settings</button></div>` : ""}
+      ${state.error ? `<div class="ai-error">${escapeHtml(state.error)} <button class="ai-link" data-lt-action="settings">${t("settings.title")}</button></div>` : ""}
       <div class="lt-issues">${state.issues.map((issue, i) => issueHtml(issue, i)).join("")}</div>
     </div>`;
   bind();
@@ -93,19 +96,19 @@ function issueHtml(issue: LtIssue, index: number): string {
   const open = start > 0 ? "…" : "";
   const close = end < text.length ? "…" : "";
   const fixes = issue.replacements.slice(0, 3).map((r, j) =>
-    `<button class="lt-fix" data-lt-action="fix" data-fix="${j}">${escapeHtml(r || "(remove)")}</button>`).join("");
+    `<button class="lt-fix" data-lt-action="fix" data-fix="${j}">${escapeHtml(r || t("lt.remove"))}</button>`).join("");
   return `
     <div class="lt-issue lt-${issue.kind}${index === active ? " active" : ""}" data-index="${index}">
       <div class="ai-issue-top">
         <span class="lt-dot"></span>
-        <span class="ai-cat">${KIND_LABELS[issue.kind]}${
+        <span class="ai-cat">${kindLabel(issue.kind)}${
           issue.category && issue.category.toLowerCase() !== issue.kind ? ` · ${escapeHtml(issue.category)}` : ""}</span>
-        <button class="ai-dismiss" data-lt-action="ignore" title="Ignore">×</button>
+        <button class="ai-dismiss" data-lt-action="ignore" title="${t("lt.ignore")}">×</button>
       </div>
       <div class="lt-context">${open}${escapeHtml(before)}<mark>${escapeHtml(issue.actual)}</mark>${escapeHtml(after)}${close}</div>
       <div class="ai-issue-text">${escapeHtml(issue.message)}</div>
       ${fixes || issue.kind === "spelling" ? `<div class="lt-fixes">${fixes}${
-        issue.kind === "spelling" ? `<button class="ai-link" data-lt-action="learn">Add to my dictionary</button>` : ""}</div>` : ""}
+        issue.kind === "spelling" ? `<button class="ai-link" data-lt-action="learn">${t("spell.addToDictionary")}</button>` : ""}</div>` : ""}
     </div>`;
 }
 

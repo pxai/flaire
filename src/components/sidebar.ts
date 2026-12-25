@@ -1,4 +1,5 @@
 import { getEntries, getCurrentDir, navigateTo, refreshCurrentDir, onChange } from "../state/sidebar";
+import { t, onLocaleChange } from "../i18n";
 import { createFile, createDirectory, renameEntry, deleteEntry } from "../utils/directory-commands";
 import { createTab, setTabFilePath } from "../state/tabs";
 import { loadFile } from "../utils/file-commands";
@@ -23,7 +24,7 @@ function renderEntries(): string {
   // Hidden files and folders (.flaire, .git, …) are not part of the manuscript
   const entries = getEntries().filter(e => !e.name.startsWith("."));
   const currentDir = getCurrentDir();
-  if (!currentDir) return '<div class="sidebar-empty">No directory open</div>';
+  if (!currentDir) return `<div class="sidebar-empty">${t("explorer.noFolder")}</div>`;
 
   let html = `<div class="sidebar-path" title="${escapeAttr(currentDir)}">${escapeHtml(displayPath(currentDir))}</div>`;
 
@@ -32,7 +33,7 @@ function renderEntries(): string {
   }
 
   if (entries.length === 0) {
-    html += `<div class="sidebar-empty">Empty directory</div>`;
+    html += `<div class="sidebar-empty">${t("explorer.empty")}</div>`;
   }
 
   for (const entry of entries) {
@@ -45,7 +46,7 @@ function renderEntries(): string {
            data-name="${escapeAttr(entry.name)}">
         <span class="sidebar-icon">${icon}</span>
         <span class="sidebar-name">${escapeHtml(entry.name)}</span>
-        ${!entry.isDirectory ? `<button class="sidebar-action sidebar-delete" title="Delete">×</button>` : ""}
+        ${!entry.isDirectory ? `<button class="sidebar-action sidebar-delete" title="${t("explorer.delete")}">×</button>` : ""}
       </div>`;
   }
 
@@ -68,9 +69,9 @@ export function renderSidebar(
   function refresh(): void {
     container.innerHTML = `
       <div class="sidebar-header">
-        <span class="sidebar-title">Explorer</span>
-        <button class="sidebar-new-file" title="New File"><i data-lucide="file-plus" class="lucide-icon sidebar-icon-svg"></i></button>
-        <button class="sidebar-new-dir" title="New Folder"><i data-lucide="folder-plus" class="lucide-icon sidebar-icon-svg"></i></button>
+        <span class="sidebar-title">${t("explorer.title")}</span>
+        <button class="sidebar-new-file" title="${t("explorer.newFile")}"><i data-lucide="file-plus" class="lucide-icon sidebar-icon-svg"></i></button>
+        <button class="sidebar-new-dir" title="${t("explorer.newFolder")}"><i data-lucide="folder-plus" class="lucide-icon sidebar-icon-svg"></i></button>
       </div>
       <div class="sidebar-entries">
         ${renderEntries()}
@@ -118,6 +119,7 @@ export function renderSidebar(
   }
 
   onChange(refresh);
+  onLocaleChange(refresh);
   refresh();
   refreshIcons();
 }
@@ -139,7 +141,7 @@ async function handleNewFile(): Promise<void> {
   const dir = getCurrentDir();
   if (!dir) return;
 
-  const name = prompt("File name (.txt or .md):");
+  const name = prompt(t("explorer.fileNamePrompt"));
   if (!name) return;
 
   const filePath = `${dir.replace(/\/$/, "")}/${name}`;
@@ -156,7 +158,7 @@ async function handleNewDir(): Promise<void> {
   const dir = getCurrentDir();
   if (!dir) return;
 
-  const name = prompt("Directory name:");
+  const name = prompt(t("explorer.folderNamePrompt"));
   if (!name) return;
 
   const dirPath = `${dir.replace(/\/$/, "")}/${name}`;
@@ -169,7 +171,7 @@ async function handleNewDir(): Promise<void> {
 }
 
 async function handleRename(oldPath: string, oldName: string): Promise<void> {
-  const newName = prompt("Rename to:", oldName);
+  const newName = prompt(t("explorer.renamePrompt"), oldName);
   if (!newName || newName === oldName) return;
 
   const parent = oldPath.replace(/\/[^/]+$/, "");
@@ -187,8 +189,8 @@ async function handleRename(oldPath: string, oldName: string): Promise<void> {
 async function handleDelete(path: string, name: string): Promise<void> {
   const recoverable = isHistoryEnabled() && (await findHistoryRoot(path)) !== null;
   const ok = confirm(recoverable
-    ? `Delete "${name}"? You can get it back from Changes.`
-    : `Delete "${name}"? This cannot be undone.`);
+    ? t("explorer.deleteRecoverable", { name })
+    : t("explorer.deleteForever", { name }));
   if (!ok) return;
 
   const result = await deleteEntry(path);

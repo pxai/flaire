@@ -1,3 +1,5 @@
+import { refreshEditorPhrases } from "../i18n/phrases";
+import { t, onLocaleChange, formatNumber } from "../i18n";
 import { createEditor, type EditorConfig } from "../editor/editor";
 import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers, setLineNumbers, setReadOnly } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
@@ -67,10 +69,10 @@ function updateWordCount(text: string): void {
   if (!wordCountEl) return;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
-  let status = `Words: ${words}`;
+  let status = t("status.words", { count: formatNumber(words) });
   if (editorView) {
     const { line, column } = getLineColumn(editorView);
-    status += ` — Ln ${line}, Col ${column}`;
+    status += ` — ${t("status.position", { line, column })}`;
   }
   wordCountEl.textContent = status;
 }
@@ -133,8 +135,8 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       </div>
     </div>
     <div class="status-bar">
-      <button class="pomodoro-timer" id="pomodoro-timer" title="Pomodoro running: click to stop" aria-label="Pomodoro running: click to stop" hidden></button>
-      <span class="word-count" id="word-count">Words: 0</span>
+      <button class="pomodoro-timer" id="pomodoro-timer" title="${t("status.pomodoroStop")}" aria-label="${t("status.pomodoroStop")}" hidden></button>
+      <span class="word-count" id="word-count">${t("status.words", { count: 0 })}</span>
     </div>
   `;
 
@@ -168,7 +170,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   editorView = createEditor(config);
 
   if (!hasAnyTab()) {
-    createTab(null, "# Welcome to Flaire\n\nStart writing your book...\n");
+    createTab(null, t("welcome.text"));
   }
 
   loadTabIntoEditor(getActiveTab()!);
@@ -189,7 +191,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
         if (result.ok) {
           updateSavedContent(id, content);
         onFileSaved(getTabs().find(t => t.id === id)?.filePath ?? null);
-          showStatus("Saved");
+          showStatus(t("status.saved"));
           return true;
         }
         showStatus(result.error, true);
@@ -205,7 +207,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
         setTabFilePath(id, result.path);
         updateSavedContent(id, content);
         onFileSaved(getTabs().find(t => t.id === id)?.filePath ?? null);
-        showStatus("Saved");
+        showStatus(t("status.saved"));
         return true;
       }
       showStatus(result.error, true);
@@ -388,6 +390,22 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   });
 
   setupPomodoro(root);
+
+  // A new interface language: re-render the parts that don't follow it on their own
+  onLocaleChange(() => {
+    if (menuBarEl) refreshMenuBar(menuBarEl);
+    refreshTabBar();
+    renderLeftTabs();
+    renderRightTabs();
+    if (editorView) updateWordCount(getEditorContent(editorView));
+    const timer = root.querySelector("#pomodoro-timer") as HTMLElement;
+    timer.title = t("status.pomodoroStop");
+    timer.setAttribute("aria-label", t("status.pomodoroStop"));
+    if (editorView) {
+      refreshEditorPhrases(editorView);
+      recheckSpelling(editorView); // the messages are translated too
+    }
+  });
   // The forest greets you on the first start of the day, once there is something in it
   const firstStartToday = takeDailyGreeting();
   if (firstStartToday && getSettings().forestOnStart && hasActivity()) showForest();
@@ -522,7 +540,7 @@ function handleNewProject(): void {
         addRecentFile(result.path);
         if (menuBarEl) refreshMenuBar(menuBarEl);
       }
-      showStatus(`Created book project ${projectDir}`);
+      showStatus(t("status.projectCreated", { path: projectDir }));
       void commitProject(projectDir, "Started the book");
     },
   });
@@ -551,7 +569,7 @@ async function handleSave(): Promise<void> {
   updateSavedContent(tab.id, content);
   onFileSaved(getActiveTab()?.filePath ?? null);
   refreshTabBar();
-  showStatus("Saved");
+  showStatus(t("status.saved"));
 }
 
 async function handleSaveAs(): Promise<void> {
@@ -575,7 +593,7 @@ async function handleSaveAs(): Promise<void> {
   updateSavedContent(tab.id, content);
   onFileSaved(getActiveTab()?.filePath ?? null);
   refreshTabBar();
-  showStatus("Saved");
+  showStatus(t("status.saved"));
 }
 
 /** After any save: reload a hand-edited project dictionary, and record the book's history. */
@@ -640,7 +658,7 @@ async function recoverFile(path: string, text: string): Promise<string | null> {
     if (dir && !(await exists(dir).catch(() => false))) await mkdir(dir, { recursive: true });
     await writeTextFile(target, text);
   } catch (e) {
-    showStatus(`Could not recover ${target}: ${String(e)}`, true);
+    showStatus(t("status.recoverError", { file: target, error: String(e) }), true);
     return null;
   }
   await recordChange(target, "Recovered");
@@ -654,8 +672,8 @@ function renderLeftTabs(): void {
   if (!el || !appRoot) return;
   const pane = getLeftPane();
   el.innerHTML = `
-    <button class="left-tab${pane === "explorer" ? " active" : ""}" data-pane="explorer">Explorer</button>
-    <button class="left-tab${pane === "changes" ? " active" : ""}" data-pane="changes">Changes</button>`;
+    <button class="left-tab${pane === "explorer" ? " active" : ""}" data-pane="explorer">${t("explorer.title")}</button>
+    <button class="left-tab${pane === "changes" ? " active" : ""}" data-pane="changes">${t("history.changes")}</button>`;
   el.querySelectorAll<HTMLButtonElement>(".left-tab").forEach(b =>
     b.addEventListener("click", () => setLeftPane(b.dataset.pane as LeftPane)));
   (appRoot.querySelector("#explorer-pane") as HTMLElement).hidden = pane !== "explorer";
@@ -714,7 +732,7 @@ function renderRightTabs(): void {
   if (!el || !appRoot) return;
   const pane = getRightPane();
   el.innerHTML = `
-    <button class="right-tab${pane === "ai" ? " active" : ""}" data-pane="ai">AI Tools</button>
+    <button class="right-tab${pane === "ai" ? " active" : ""}" data-pane="ai">${t("ai.title")}</button>
     <button class="right-tab${pane === "lt" ? " active" : ""}" data-pane="lt">LanguageTool</button>`;
   el.querySelectorAll<HTMLButtonElement>(".right-tab").forEach(b =>
     b.addEventListener("click", () => setRightPane(b.dataset.pane as RightPane)));
@@ -829,7 +847,7 @@ function handleOpenPrompt(name: string): void {
 
 function handleStartPomodoro(): void {
   startPomodoro(getSettings().pomodoroMinutes);
-  showStatus(`Pomodoro started: ${getSettings().pomodoroMinutes} minutes of writing`);
+  showStatus(t("status.pomodoroStarted", { minutes: getSettings().pomodoroMinutes }));
   editorView?.focus();
 }
 
@@ -841,13 +859,13 @@ function setupPomodoro(root: HTMLElement): void {
     timerEl.hidden = !p.running;
     timerEl.innerHTML = p.running ? `${TOMATO_ICON}<span class="pomodoro-time">${formatRemaining(p.remaining)}</span>` : "";
     const left = menuBarEl?.querySelector('[data-action="stop-pomodoro"] .menu-shortcut');
-    if (left && p.running) left.textContent = `${formatRemaining(p.remaining)} left`;
+    if (left && p.running) left.textContent = t("tools.left", { time: formatRemaining(p.remaining) });
     if (p.running !== wasRunning && menuBarEl) refreshMenuBar(menuBarEl);
     wasRunning = p.running;
   });
   onPomodoroFinished(minutes => {
     chime();
-    showStatus(`Pomodoro done: ${minutes} minutes of writing. Time for a break!`);
+    showStatus(t("status.pomodoroDone", { minutes }));
   });
   const p = getPomodoro();
   timerEl.hidden = !p.running;
@@ -893,7 +911,7 @@ function handleQuit(): void {
   if (dirtyTabs.length > 0) {
     const names = dirtyTabs.map(t => t.title).join(", ");
     const ok = confirm(
-      `Unsaved changes in: ${names}\n\nQuit anyway?`,
+      t("status.quitUnsaved", { names }),
     );
     if (!ok) return;
   }

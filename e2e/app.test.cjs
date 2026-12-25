@@ -860,7 +860,7 @@ test("deleted files can be recovered from Changes", async ({ page }) => {
   await page.locator('.sidebar-entry[data-name="chapter002.md"]').hover();
   await page.locator('.sidebar-entry[data-name="chapter002.md"] .sidebar-delete').click();
   await expect(page.locator('.sidebar-entry[data-name="chapter002.md"]')).toHaveCount(0);
-  expect(message).toBe('Delete "chapter002.md"? You can get it back from Changes.');
+  expect(message).toBe("Delete “chapter002.md”? You can get it back from Changes.");
 
   await openChanges(page);
   await expect(page.locator(".change-summary").first()).toHaveText("Deleted chapter002.md");
@@ -1083,3 +1083,45 @@ test("Pomodoro Settings sets the length, and the timer stops from Tools or the t
   await expect(page.locator("#pomodoro-timer")).toBeHidden();
 });
 
+
+test("the interface language changes from Settings, live", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".menu-trigger").first()).toHaveText("File");
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="settings"]').click();
+  await expect(page.locator("#setting-ui-language option")).toHaveText([/^Same as the system/, "English", "Español", "Français", "Deutsch", "Italiano", "Português"]);
+  await expect(page.locator("#setting-lt-language option")).toHaveCount(50); // "auto" and 49 languages
+  await page.locator("#setting-ui-language").selectOption("es");
+  await page.locator('.modal-actions [data-action="save"]').click();
+
+  await expect(page.locator(".menu-trigger")).toHaveText(["Archivo", "Edición", "Herramientas", "Ver"]);
+  await expect(page.locator("#word-count")).toContainText("Palabras:");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await page.locator('.menu-trigger[data-menu="edit"]').click();
+  await page.locator('[data-action="find"]').click();
+  await expect(page.locator(".cm-search [name=search]")).toHaveAttribute("placeholder", "Buscar");
+
+  // The choice is kept, and other languages work too
+  await page.reload();
+  await expect(page.locator(".menu-trigger").first()).toHaveText("Archivo");
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="settings"]').click();
+  await expect(page.locator(".modal h2")).toHaveText("Ajustes");
+  await page.locator("#setting-ui-language").selectOption("de");
+  await page.locator('.modal-actions [data-action="save"]').click();
+  await expect(page.locator(".menu-trigger").first()).toHaveText("Datei");
+});
+
+test("the interface follows the system language, with Spanish spelling", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "es-ES" });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator(".menu-trigger").first()).toHaveText("Archivo");
+  await typeInEditor(page, "¿Dónde está el faro? El perro perro corría por el kampo.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveText("kampo", { timeout: 15000 });
+  await expect(page.locator(".cm-lintRange-warning")).toHaveText("perro perro");
+  await page.locator(".cm-lintRange-error").hover();
+  await expect(page.locator(".cm-tooltip-lint")).toContainText("Palabra desconocida");
+  await expect(page.locator(".cm-tooltip-lint .cm-diagnosticAction", { hasText: /^campo$/ })).toBeVisible();
+  await context.close();
+});

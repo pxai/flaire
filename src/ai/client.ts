@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import Anthropic from "@anthropic-ai/sdk";
 import { isTauri } from "@tauri-apps/api/core";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
@@ -84,16 +85,16 @@ async function requestAnthropic(
     const message = await stream.finalMessage();
 
     if (message.stop_reason === "refusal") {
-      return { ok: false, error: "The model declined to review this text." };
+      return { ok: false, error: t("aiErr.declined") };
     }
     const text = message.content
       .map(b => (b.type === "text" ? b.text : ""))
       .join("")
       .trim();
     if (message.stop_reason === "max_tokens") {
-      return { ok: false, error: "The AI reply was cut off before it finished. Try again on a shorter file." };
+      return { ok: false, error: t("aiErr.cutOff") };
     }
-    if (!text) return { ok: false, error: "The AI returned an empty reply." };
+    if (!text) return { ok: false, error: t("aiErr.empty") };
     return { ok: true, text };
   } catch (e) {
     return anthropicError(e, endpoint);
@@ -101,13 +102,13 @@ async function requestAnthropic(
 }
 
 function anthropicError(e: unknown, endpoint: AiEndpoint): ReviewReply {
-  if (e instanceof Anthropic.APIUserAbortError) return { ok: false, error: "Cancelled.", cancelled: true };
-  if (e instanceof Anthropic.AuthenticationError) return { ok: false, error: "Anthropic rejected the API key. Check it in Settings." };
-  if (e instanceof Anthropic.PermissionDeniedError) return { ok: false, error: "This API key is not allowed to use that model." };
-  if (e instanceof Anthropic.NotFoundError) return { ok: false, error: `Model "${endpoint.model}" was not found. Check the model in Settings.` };
-  if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "Rate limit reached. Wait a moment and try again." };
-  if (e instanceof Anthropic.APIConnectionError) return { ok: false, error: `Could not reach ${endpoint.baseUrl}. Check the URL and your connection.` };
-  if (e instanceof Anthropic.APIError) return { ok: false, error: `Anthropic API error ${e.status ?? ""}: ${e.message}`.trim() };
+  if (e instanceof Anthropic.APIUserAbortError) return { ok: false, error: t("common.cancelled"), cancelled: true };
+  if (e instanceof Anthropic.AuthenticationError) return { ok: false, error: t("aiErr.badKey", { provider: "Anthropic" }) };
+  if (e instanceof Anthropic.PermissionDeniedError) return { ok: false, error: t("aiErr.notAllowed") };
+  if (e instanceof Anthropic.NotFoundError) return { ok: false, error: t("aiErr.noModel", { model: endpoint.model }) };
+  if (e instanceof Anthropic.RateLimitError) return { ok: false, error: t("aiErr.rateLimit") };
+  if (e instanceof Anthropic.APIConnectionError) return { ok: false, error: t("common.unreachable", { target: endpoint.baseUrl }) };
+  if (e instanceof Anthropic.APIError) return { ok: false, error: t("aiErr.apiError", { provider: "Anthropic", status: e.status ?? "", detail: e.message }).trim() };
   return { ok: false, error: e instanceof Error ? e.message : String(e) };
 }
 
@@ -145,9 +146,9 @@ async function requestOpenAiCompatible(
     });
   } catch (e) {
     if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) {
-      return { ok: false, error: "Cancelled.", cancelled: true };
+      return { ok: false, error: t("common.cancelled"), cancelled: true };
     }
-    return { ok: false, error: `Could not reach ${endpoint.baseUrl}. Check the URL and your connection.` };
+    return { ok: false, error: t("common.unreachable", { target: endpoint.baseUrl }) };
   }
 
   let body: ChatCompletion | null = null;
@@ -161,17 +162,17 @@ async function requestOpenAiCompatible(
   if (!res.ok) {
     const label = endpoint.provider.label;
     const detail = typeof body?.error === "string" ? body.error : body?.error?.message ?? raw.slice(0, 200);
-    if (res.status === 401 || res.status === 403) return { ok: false, error: `${label} rejected the API key. Check it in Settings.` };
-    if (res.status === 404) return { ok: false, error: `${label} could not find model "${endpoint.model}" or the URL. ${detail}`.trim() };
-    if (res.status === 429) return { ok: false, error: "Rate limit reached. Wait a moment and try again." };
-    return { ok: false, error: `${label} error ${res.status}: ${detail}`.trim() };
+    if (res.status === 401 || res.status === 403) return { ok: false, error: t("aiErr.badKey", { provider: label }) };
+    if (res.status === 404) return { ok: false, error: `${t("aiErr.notFound", { provider: label, model: endpoint.model })} ${detail}`.trim() };
+    if (res.status === 429) return { ok: false, error: t("aiErr.rateLimit") };
+    return { ok: false, error: t("aiErr.apiError", { provider: label, status: res.status, detail }).trim() };
   }
 
   const choice = body?.choices?.[0];
   const text = choice?.message?.content?.trim() ?? "";
   if (choice?.finish_reason === "length") {
-    return { ok: false, error: "The AI reply was cut off before it finished. Try again on a shorter file." };
+    return { ok: false, error: t("aiErr.cutOff") };
   }
-  if (!text) return { ok: false, error: "The AI returned an empty reply." };
+  if (!text) return { ok: false, error: t("aiErr.empty") };
   return { ok: true, text };
 }
