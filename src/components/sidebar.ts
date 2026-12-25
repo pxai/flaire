@@ -77,6 +77,7 @@ export function renderSidebar(
       </div>
     `;
 
+    refreshIcons(); // the new HTML has placeholders again
     container.querySelector(".sidebar-new-file")?.addEventListener("click", handleNewFile);
     container.querySelector(".sidebar-new-dir")?.addEventListener("click", handleNewDir);
 

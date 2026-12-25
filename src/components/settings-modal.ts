@@ -151,7 +151,8 @@ export function openSettingsModal(onSaved?: () => void): void {
         <label>Model
           <input type="text" id="setting-ai-model" value="${escapeAttr(settings.aiModel)}">
         </label>
-        <p class="settings-hint" id="setting-ai-detected"></p>
+        <p class="settings-hint" id="setting-ai-detected"></p>${import.meta.env.MODE === "demo" ? `
+        <p class="settings-hint" id="setting-demo-keys">In the online demo, requests go straight from your browser to the provider. Your key is stored in this browser for this website until you delete it here. Use a key with a spending limit.</p>` : ""}
         <p class="settings-hint">Works with Anthropic (Claude), OpenRouter, OpenAI, OpenCode Zen, Google Gemini, Ollama and other OpenAI-compatible servers; the provider is detected from the URL. The key is stored on this computer and sent only to that URL.</p>
       </div>
 

@@ -12,6 +12,7 @@ import {
   setTabEditorContent,
   isTabDirty,
   hasAnyTab,
+  closeTab,
   Tab,
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
@@ -101,7 +102,12 @@ function loadTabIntoEditor(tab: Tab): void {
   refreshAiReview(getTabs().map(t => t.id));
 }
 
-export function createApp(root: HTMLElement): void {
+export interface AppOptions {
+  /** A file to open at start, in place of the welcome text (the online demo's first chapter). */
+  initialFile?: string;
+}
+
+export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   appRoot = root;
   root.innerHTML = `
     <div class="menu-bar" id="menu-bar"></div>
@@ -360,6 +366,16 @@ export function createApp(root: HTMLElement): void {
   });
 
   document.addEventListener("keydown", handleKeyboard);
+
+  if (options.initialFile) {
+    const welcome = getActiveTab();
+    void openFileInTab(options.initialFile).then(opened => {
+      if (opened && welcome && !isTabDirty(welcome.id) && getActiveTab()?.id !== welcome.id) {
+        closeTab(welcome.id);
+        refreshTabBar();
+      }
+    });
+  }
 
   // Auto-load last opened folder on startup
   loadLastFolder().then(loaded => {

@@ -70,6 +70,9 @@
     .btn:active { transform: translateY(1px); }
     .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
     .btn-lg { font-size: 18px; padding: 14px 28px; border-radius: 10px; }
+    .btn-outline { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+    .btn-outline:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .cta-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
     /* ── Hero ── */
     .hero { text-align: center; padding: 72px 0 40px; }
@@ -154,6 +157,7 @@
     <div class="wrap">
       <a class="brand" href="#top"><img src="assets/icon-256.png" alt="" width="32" height="32">Flaire</a>
       <div class="nav-links">
+        <a href="demo/">Try online</a>
         <a href="#editorial">Editorial tools</a>
         <a href="#features">Features</a>
         <a href="#download">Downloads</a>
@@ -177,10 +181,13 @@
           project, and revise with an AI editor and a grammar checker that point at the exact words.
         </p>
         <div class="cta">
-          <a class="btn btn-lg" id="hero-download" href="#download" data-download>
-            <svg aria-hidden="true"><use href="#i-download"/></svg><span data-download-label>Download Flaire</span>
-          </a>
-          <span class="other">Free for Windows, macOS and Linux · <a href="#download">All downloads</a></span>
+          <div class="cta-buttons">
+            <a class="btn btn-lg" id="hero-download" href="#download" data-download>
+              <svg aria-hidden="true"><use href="#i-download"/></svg><span data-download-label>Download Flaire</span>
+            </a>
+            <a class="btn btn-lg btn-outline" id="hero-try" href="demo/">Try it in your browser</a>
+          </div>
+          <span class="other">Free for Windows, macOS and Linux · <a href="#download">All downloads</a> · The online demo opens a sample book and saves nothing</span>
         </div>
       </div>
     </header>

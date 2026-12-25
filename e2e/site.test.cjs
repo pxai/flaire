@@ -52,6 +52,12 @@ test.describe("homepage content", () => {
     }
   });
 
+  test("links to the online demo", async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator("#hero-try")).toHaveAttribute("href", "demo/");
+    await expect(page.locator('.nav-links a[href="demo/"]')).toHaveText("Try online");
+  });
+
   test("has a download button in the navbar and in the centre of the page", async ({ page }) => {
     await open(page);
     await expect(page.locator(".nav #nav-download")).toBeVisible();
