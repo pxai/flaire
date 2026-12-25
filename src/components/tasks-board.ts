@@ -8,6 +8,8 @@ import {
  * Tools → Tasks…: the book's task board, a page over the editor. Columns (Todo, Doing, Done
  * to start with) hold cards of one size; a card opens in an editor for its description and
  * checklist. Cards move by dragging, or with Alt+arrows. Every change is saved to the book.
+ * Dragging follows the pointer itself rather than HTML drag and drop, which the desktop
+ * app's web view doesn't deliver reliably (it keeps drags for files dropped on the window).
  */
 
 export interface TasksOptions {
@@ -94,7 +96,7 @@ export async function openTasks(opts: TasksOptions): Promise<void> {
     const pct = total ? Math.round((done / total) * 100) : 0;
     const label = card.title || t("tasks.untitled");
     return `
-      <li class="tasks-card${total && done === total ? " complete" : ""}" data-card-id="${card.id}" draggable="true" tabindex="0"
+      <li class="tasks-card${total && done === total ? " complete" : ""}" data-card-id="${card.id}" tabindex="0"
           role="button" aria-label="${escapeHtml(label)}${total ? `, ${escapeHtml(t("tasks.progress", { done, total }))}` : ""}">
         <h3 class="tasks-card-title${card.title ? "" : " untitled"}">${escapeHtml(label)}</h3>
         ${card.description ? `<p class="tasks-card-desc">${escapeHtml(card.description)}</p>` : ""}
@@ -248,47 +250,150 @@ export async function openTasks(opts: TasksOptions): Promise<void> {
   });
 
   // ── Dragging cards ──
-  let dragId: string | null = null;
+  // Press on a card and move a few pixels: a copy of the card follows the pointer and a bar
+  // shows where it will land, in any column. Let go to drop it there; Escape cancels.
+  const DRAG_START = 5;
+  let drag: {
+    id: string;
+    card: HTMLElement;
+    pointer: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+    ghost: HTMLElement | null;
+    target: { column: string; index: number } | null;
+  } | null = null;
+  let justDragged = false;
+  let scrollTimer = 0;
+  let lastPoint = { x: 0, y: 0 };
   const marker = document.createElement("li");
   marker.className = "tasks-drop";
+  marker.setAttribute("aria-hidden", "true");
   const dropIndex = (list: HTMLElement, y: number) => {
     const cards = [...list.querySelectorAll<HTMLElement>(".tasks-card:not(.dragging)")];
     const i = cards.findIndex(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
     return { cards, index: i < 0 ? cards.length : i };
   };
-  columnsEl.addEventListener("dragstart", e => {
-    const card = (e.target as HTMLElement).closest?.(".tasks-card") as HTMLElement | null;
-    if (!card) return;
-    dragId = card.dataset.cardId!;
-    e.dataTransfer?.setData("text/plain", card.querySelector(".tasks-card-title")?.textContent ?? "");
-    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-    requestAnimationFrame(() => card.classList.add("dragging"));
-  });
-  columnsEl.addEventListener("dragover", e => {
-    const column = (e.target as HTMLElement).closest(".tasks-column");
-    if (!dragId || !column) return;
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+
+  /** The column under the pointer; between columns, the nearest one. */
+  const columnAt = (x: number, y: number): HTMLElement | null => {
+    const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>(".tasks-column");
+    if (hit && columnsEl.contains(hit)) return hit;
+    const columns = [...columnsEl.querySelectorAll<HTMLElement>(".tasks-column")];
+    let best: HTMLElement | null = null;
+    let bestDistance = Infinity;
+    for (const col of columns) {
+      const r = col.getBoundingClientRect();
+      const d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      if (d < bestDistance) { bestDistance = d; best = col; }
+    }
+    return bestDistance < 140 ? best : null;
+  };
+
+  const placeMarker = (x: number, y: number) => {
+    if (!drag) return;
+    const column = columnAt(x, y);
+    if (!column) { marker.remove(); drag.target = null; return; }
     const list = column.querySelector(".tasks-cards") as HTMLElement;
-    const { cards, index } = dropIndex(list, e.clientY);
-    if (cards[index]) list.insertBefore(marker, cards[index]);
-    else list.appendChild(marker);
+    const { cards, index } = dropIndex(list, y);
+    if (cards[index]) { if (marker.nextSibling !== cards[index] || marker.parentElement !== list) list.insertBefore(marker, cards[index]); }
+    else if (list.lastElementChild !== marker) list.appendChild(marker);
+    drag.target = { column: column.dataset.columnId!, index };
+  };
+
+  /** Near an edge, scroll the board sideways or the column's list up and down. */
+  const autoScroll = () => {
+    if (!drag?.ghost) return;
+    const { x, y } = lastPoint;
+    const edge = 48;
+    const speed = (d: number) => Math.ceil((edge - d) / 4);
+    const board = columnsEl.getBoundingClientRect();
+    let moved = false;
+    if (x < board.left + edge) { columnsEl.scrollLeft -= speed(x - board.left); moved = true; }
+    else if (x > board.right - edge) { columnsEl.scrollLeft += speed(board.right - x); moved = true; }
+    const list = columnAt(x, y)?.querySelector<HTMLElement>(".tasks-cards");
+    if (list) {
+      const r = list.getBoundingClientRect();
+      if (y < r.top + edge && list.scrollTop > 0) { list.scrollTop -= speed(Math.max(0, y - r.top)); moved = true; }
+      else if (y > r.bottom - edge && list.scrollTop < list.scrollHeight - list.clientHeight) { list.scrollTop += speed(Math.max(0, r.bottom - y)); moved = true; }
+    }
+    if (moved) placeMarker(x, y);
+    scrollTimer = requestAnimationFrame(autoScroll);
+  };
+
+  const endDrag = (drop: boolean) => {
+    if (!drag) return;
+    const { id, card, ghost, target, pointer } = drag;
+    drag = null;
+    cancelAnimationFrame(scrollTimer);
+    document.removeEventListener("keydown", onDragKey, true);
+    if (card.hasPointerCapture?.(pointer)) card.releasePointerCapture(pointer);
+    marker.remove();
+    ghost?.remove();
+    card.classList.remove("dragging");
+    columnsEl.classList.remove("tasks-dragging");
+    if (!ghost) return; // just a click
+    // The click that follows letting go must not open the card
+    justDragged = true;
+    setTimeout(() => { justDragged = false; });
+    if (drop && target) commit(moveCard(board, id, target.column, target.index), `[data-card-id="${id}"]`);
+    else card.focus();
+  };
+
+  const onDragKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && drag) { e.preventDefault(); e.stopPropagation(); endDrag(false); }
+  };
+
+  columnsEl.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || drag) return;
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".tasks-card");
+    if (!card || (e.target as HTMLElement).closest("input, button, textarea, select, a")) return;
+    const r = card.getBoundingClientRect();
+    drag = {
+      id: card.dataset.cardId!, card, pointer: e.pointerId,
+      startX: e.clientX, startY: e.clientY, offsetX: e.clientX - r.left, offsetY: e.clientY - r.top,
+      ghost: null, target: null,
+    };
+    card.setPointerCapture?.(e.pointerId);
   });
-  columnsEl.addEventListener("drop", e => {
-    const column = (e.target as HTMLElement).closest(".tasks-column") as HTMLElement | null;
-    if (!dragId || !column) return;
+
+  columnsEl.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    lastPoint = { x: e.clientX, y: e.clientY };
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < DRAG_START) return;
+      const r = drag.card.getBoundingClientRect();
+      const ghost = drag.card.cloneNode(true) as HTMLElement;
+      ghost.classList.add("tasks-card-ghost");
+      ghost.removeAttribute("tabindex");
+      ghost.removeAttribute("data-card-id");
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.style.width = `${r.width}px`;
+      ghost.style.height = `${r.height}px`;
+      page.appendChild(ghost);
+      drag.ghost = ghost;
+      drag.card.classList.add("dragging");
+      columnsEl.classList.add("tasks-dragging");
+      document.addEventListener("keydown", onDragKey, true);
+      scrollTimer = requestAnimationFrame(autoScroll);
+    }
     e.preventDefault();
-    const { index } = dropIndex(column.querySelector(".tasks-cards") as HTMLElement, e.clientY);
-    const id = dragId;
-    dragId = null;
-    marker.remove();
-    commit(moveCard(board, id, column.dataset.columnId!, index), `[data-card-id="${id}"]`);
+    drag.ghost.style.transform = `translate(${e.clientX - drag.offsetX}px, ${e.clientY - drag.offsetY}px) rotate(2deg)`;
+    placeMarker(e.clientX, e.clientY);
   });
-  columnsEl.addEventListener("dragend", () => {
-    dragId = null;
-    marker.remove();
-    columnsEl.querySelectorAll(".dragging").forEach(el => el.classList.remove("dragging"));
+
+  columnsEl.addEventListener("pointerup", e => {
+    if (drag && e.pointerId === drag.pointer) endDrag(true);
   });
+  columnsEl.addEventListener("pointercancel", e => {
+    if (drag && e.pointerId === drag.pointer) endDrag(false);
+  });
+  // The browser's own drag (of a card's text, say) would take the pointer away
+  columnsEl.addEventListener("dragstart", e => { if ((e.target as HTMLElement).closest?.(".tasks-card")) e.preventDefault(); });
+  columnsEl.addEventListener("click", e => {
+    if (justDragged) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
 
   // ── The card editor ──
   let editor: HTMLElement | null = null;
@@ -424,6 +529,7 @@ export async function openTasks(opts: TasksOptions): Promise<void> {
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || editor) return;
+    if (drag) { e.preventDefault(); e.stopPropagation(); endDrag(false); return; } // cancels the drag
     const target = e.target as HTMLElement;
     if (target.classList?.contains("tasks-column-rename")) return; // cancels the rename
     if (menuFor) { e.stopPropagation(); const id = menuFor; menuFor = null; confirmDelete = null; render(`[data-column-id="${id}"] .tasks-column-menu`); return; }
