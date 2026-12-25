@@ -1,5 +1,5 @@
 import { refreshEditorPhrases } from "../i18n/phrases";
-import { t, onLocaleChange, formatNumber } from "../i18n";
+import { t, tn, onLocaleChange, formatNumber } from "../i18n";
 import { createEditor, type EditorConfig } from "../editor/editor";
 import { setEditorContent, getEditorContent, undoChange, redoChange, cutSelection, copySelection, pasteClipboard, openFind, getLineColumn, toggleLineNumbers, setLineNumbers, setReadOnly } from "../editor/editor-commands";
 import { EditorView } from "codemirror";
@@ -37,6 +37,8 @@ import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar, setActiveFormats } from "./menu-bar";
 import { openAppearanceModal } from "./appearance-modal";
 import { openThemesModal } from "./themes-modal";
+import { openExportModal } from "./export-modal";
+import { collectBook } from "../export/book";
 import { applyFormat, activeFormats, isFormat } from "../editor/markdown-format";
 import { setLivePreview } from "../editor/live-preview";
 import { installFullScreen, toggleFullScreen, onFullScreenChange } from "./full-screen";
@@ -335,6 +337,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       case "new-project": handleNewProject(); break;
       case "save": handleSave(); break;
       case "save-as": handleSaveAs(); break;
+      case "export": void handleExport(); break;
       case "open-recent":
         if (payload) handleOpenRecent(payload);
         break;
@@ -862,6 +865,9 @@ function handleKeyboard(e: KeyboardEvent): void {
     e.preventDefault();
     if (e.shiftKey) handleSaveAs();
     else handleSave();
+  } else if ((e.key === "e" || e.key === "E") && e.shiftKey) {
+    e.preventDefault();
+    void handleExport();
   } else if (e.key === "n") {
     e.preventDefault();
     handleNew();
@@ -872,6 +878,16 @@ function handleKeyboard(e: KeyboardEvent): void {
     e.preventDefault();
     handleQuit();
   }
+}
+
+/** File → Export…: the book's chapters (with unsaved changes) in a format to share or print. */
+async function handleExport(): Promise<void> {
+  syncTabContent();
+  const source = await collectBook();
+  openExportModal(source, ({ path, missing }) => {
+    const name = path.split(/[\\/]/).pop() || path;
+    showStatus(missing ? tn("status.exportedMissing", missing, { name }) : t("status.exported", { name }));
+  });
 }
 
 async function handleOpenRecent(path: string): Promise<void> {

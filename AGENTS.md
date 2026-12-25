@@ -237,7 +237,6 @@ then run `npx tauri icon src-tauri/icons/source/icon-1024.png -o src-tauri/icons
 - Rich text formatting (bold, italic, etc.) - plain text/Markdown only
 - Cloud sync
 - Multiple document tabs (single document view)
-- Export to PDF/EPUB (future consideration)
 
 ## Active Technologies
 - TypeScript 5.x (frontend), Rust 1.75+ (Tauri backend) + Tauri 2.x, CodeMirror 6, Vitest, Playwrigh (001-ai-writing-assistant)
