@@ -910,3 +910,49 @@ test("history can be turned off in Settings", async ({ page }) => {
   await page.locator('[data-changes-action="settings"]').click();
   await expect(page.locator("#setting-history")).not.toBeChecked();
 });
+
+// ── US-022: full screen ──
+
+test("full screen shows only the page, and Esc brings everything back", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "# Chapter 1\n\nThe storm had been building since noon.\n");
+  const chrome = [".menu-bar", ".tab-bar", ".status-bar"];
+
+  await openView(page);
+  await expect(viewItem(page, "toggle-full-screen")).toContainText("⇧⌘F");
+  await viewItem(page, "toggle-full-screen").click();
+  await expect(page.locator("body")).toHaveClass(/full-screen/);
+  for (const sel of chrome) await expect(page.locator(sel)).toBeHidden();
+  await expect(page.locator(".full-screen-hint")).toHaveText("Press Esc to leave full screen");
+  await expect(page.locator(".editor-container .cm-editor")).toBeVisible();
+
+  // The page fills the screen, and writing goes on
+  const desk = await page.locator(".editor-container").boundingBox();
+  const viewport = page.viewportSize();
+  expect(desk.width).toBe(viewport.width);
+  expect(desk.height).toBe(viewport.height);
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("Mara climbed.");
+  await expect(page.locator(".cm-content")).toContainText("Mara climbed.");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).not.toHaveClass(/full-screen/);
+  for (const sel of chrome) await expect(page.locator(sel)).toBeVisible();
+  await expect(page.locator(".full-screen-hint")).toHaveCount(0);
+});
+
+test("full screen toggles with the keyboard, and Esc closes the search panel first", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+Shift+F");
+  await expect(page.locator("body")).toHaveClass(/full-screen/);
+
+  await page.keyboard.press("ControlOrMeta+f");
+  await expect(page.locator(".cm-search")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".cm-search")).toHaveCount(0);
+  await expect(page.locator("body")).toHaveClass(/full-screen/);
+
+  await page.keyboard.press("F11");
+  await expect(page.locator("body")).not.toHaveClass(/full-screen/);
+});
