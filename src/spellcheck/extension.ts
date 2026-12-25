@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { linter, forceLinting, type Diagnostic, type Action } from "@codemirror/lint";
+import { hunspellFor, prepareSpeller, usesHunspell } from "./hunspell";
 import { Compartment, StateEffect, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { checkText, type Issue } from "./checker";
@@ -97,11 +98,24 @@ export function spellcheck(getContext: () => SpellcheckContext): Extension {
     const ctx = getContext();
     if (ctx.readOnly) return [];
     const text = view.state.doc.toString();
-    const [speller, root] = await Promise.all([
-      loadDictionary(ctx.language),
-      ctx.filePath ? findProjectRoot(ctx.filePath) : Promise.resolve(null),
-    ]);
+    const root = ctx.filePath ? await findProjectRoot(ctx.filePath) : null;
     const ignore = [...BUILTIN_WORDS, ...getUserWords(), ...(root ? await getProjectWords(root) : [])];
+
+    if (usesHunspell(ctx.language)) {
+      let prepared;
+      try {
+        prepared = await prepareSpeller(hunspellFor(ctx.language), text, { ignore, language: ctx.language });
+      } catch (e) {
+        console.error("Spell checking is unavailable:", e);
+        return [];
+      }
+      if (view.state.doc.toString() !== text) return [];
+      // Fetch the rest of the suggestions with another check soon
+      if (prepared.pending) setTimeout(() => { if (view.state.doc.toString() === text) forceLinting(view); }, 50);
+      return toDiagnostics(checkText(text, prepared.speller, { ignore, language: ctx.language }), root);
+    }
+
+    const speller = await loadDictionary(ctx.language);
     // The document changed while the dictionary loaded: the linter runs again for the new text.
     if (view.state.doc.toString() !== text) return [];
     return toDiagnostics(checkText(text, speller, { ignore, language: ctx.language }), root);

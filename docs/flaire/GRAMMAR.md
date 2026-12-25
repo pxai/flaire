@@ -78,6 +78,41 @@ After completing all previous revision passes, review the manuscript for the fol
 
 ---
 
+### 8. Manuscripts Not in English
+
+The checks above are written with English in mind. When the chapter is in another language,
+apply that language's own grammar, punctuation and spelling standards instead, and skip the
+English-only checks (articles a/an, British vs American spelling, English contractions).
+Write every issue and suggestion in the chapter's language.
+
+#### Basque (euskara)
+
+Judge the text by standard Basque (euskara batua) as set by Euskaltzaindia, unless the author
+clearly writes in a dialect on purpose (for example in dialogue): then respect the dialect and
+only flag inconsistencies within it.
+
+* **Case and agreement:** the ergative *-k* on the subject of transitive verbs (*Marak lanpara
+  zeukan*, not *Mara lanpara zeukan*), and an auxiliary that agrees with subject, object and
+  indirect object (nor / nor-nori / nor-nork / nor-nori-nork: *ikusi dut*, *ikusi ditut*,
+  *eman diot*, *eman dizkiot*)
+* **Number:** plural determiners and the auxiliary that goes with them (*liburuak ekarri ditut*);
+  *-ak* as plural vs as singular ergative; singular vs plural case endings (*etxean* / *etxeetan*)
+* **Verb forms:** synthetic vs periphrastic forms used correctly (*nator* / *etortzen naiz*),
+  the right aspect (*joaten*, *joan*, *joango*), and *-n* / *-la* subordinate endings
+  (*etorri dela esan du*, *etorri den gizona*)
+* **Word order and focus:** the focus (galdegaia) immediately before the verb; flag sentences
+  where the order makes the focus unclear rather than "wrong" order as such
+* **Spelling:** batua spelling of *h*, *tz / tx / ts* vs *z / x / s*, *-tasun*, compounds
+  written together, with a hyphen or apart (*itsasargia*, *olio-lanpara*), and capitals
+  (days and months are lower case: *astelehena*, *urtarrila*)
+* **Punctuation:** commas around subordinate clauses and after long sentence openings;
+  dialogue introduced with a dash (—) as is usual in Basque books, used consistently
+* **Loans and calques:** Spanish or French constructions translated word for word
+  (*-rekin* overuse, *daukat egiteko* for *egin behar dut*), and doubtful loanwords where a
+  standard Basque word exists
+
+---
+
 ## Output Format for Issues
 
 All issues must be recorded clearly and separated into **technical corrections** vs **narrative concerns**.

@@ -6,3 +6,5 @@ declare module "dictionary-es-files/index.aff?raw" { const content: string; expo
 declare module "dictionary-es-files/index.dic?raw" { const content: string; export default content; }
 declare module "dictionary-nl-files/index.aff?raw" { const content: string; export default content; }
 declare module "dictionary-nl-files/index.dic?raw" { const content: string; export default content; }
+declare module "dictionary-eu-files/index.aff?raw" { const content: string; export default content; }
+declare module "dictionary-eu-files/index.dic?raw" { const content: string; export default content; }

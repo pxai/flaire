@@ -47,7 +47,7 @@ describe("interface languages", () => {
     expect(localeFor("es-MX")).toBe("es");
     expect(localeFor("pt_BR")).toBe("pt");
     expect(localeFor("ja")).toBe("en");
-    vi.spyOn(navigator, "languages", "get").mockReturnValue(["eu-ES", "es-ES", "en"]);
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["gl-ES", "es-ES", "en"]);
     expect(systemLocale()).toBe("es");
     setLocale("auto");
     expect(getLocale()).toBe("es");
@@ -71,6 +71,21 @@ describe("interface languages", () => {
     expect(languageName("de-DE")).toMatch(/^Alemán/);
   });
 
+  it("speaks Basque", () => {
+    expect(LOCALES.find(l => l.id === "eu")?.label).toBe("Euskara");
+    expect(localeFor("eu-ES")).toBe("eu");
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["eu-ES", "es-ES"]);
+    expect(systemLocale()).toBe("eu");
+    setLocale("eu");
+    expect(document.documentElement.lang).toBe("eu");
+    expect(t("menu.file")).toBe("Fitxategia");
+    expect(t("explorer.deleteRecoverable", { name: "bat.md" })).toBe("“bat.md” ezabatu? Aldaketak atalean berreskura dezakezu.");
+    expect(tn("forest.words", 1)).toBe("Hitz 1");
+    expect(tn("forest.words", 2500)).toBe("2.500 hitz");
+    expect(languageName("eu")).toBe("Euskara");
+    expect(languageName("en-GB")).toBe("Britainia Handiko ingelesa");
+  });
+
   it("shows Flaire's history messages in the interface language", () => {
     setLocale("es");
     expect(displaySummary("Saved Chapters/one.md")).toBe("Guardado Chapters/one.md");
@@ -81,8 +96,8 @@ describe("interface languages", () => {
 });
 
 describe("spelling and grammar in more languages", () => {
-  it("has built-in dictionaries for English, Spanish and Dutch", () => {
-    expect(SPELL_LANGUAGES.map(l => l.id)).toEqual(["en-US", "en-GB", "es", "nl"]);
+  it("has built-in dictionaries for English, Spanish, Basque and Dutch", () => {
+    expect(SPELL_LANGUAGES.map(l => l.id)).toEqual(["en-US", "en-GB", "es", "eu", "nl"]);
     expect(spellLanguageFor("es-AR")).toBe("es");
     expect(spellLanguageFor("en-AU")).toBe("en-GB");
     expect(spellLanguageFor("nl-BE")).toBe("nl");

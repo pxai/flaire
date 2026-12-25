@@ -403,7 +403,7 @@ const en = {
   "settings.projectDictionary": "Words for one book are kept in {file} in the book's folder.",
   "settings.serverUrl": "Server URL",
   "settings.spellLanguage": "Language",
-  "settings.spellLanguagesHint": "Built-in dictionaries: English, Spanish and Dutch. Grammar rules such as “a/an” are for English only. For German, French, Italian, Portuguese, Catalan and many more languages, turn on LanguageTool below.",
+  "settings.spellLanguagesHint": "Built-in dictionaries: English, Spanish, Basque and Dutch. Grammar rules such as “a/an” are for English only. For German, French, Italian, Portuguese, Catalan and many more languages, turn on LanguageTool below. LanguageTool has no Basque: for Basque grammar, use the Grammar tool in AI Tools.",
   "settings.system": "System",
   "settings.systemLanguage": "Same as the system ({language})",
   "settings.theme": "Theme",

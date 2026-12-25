@@ -1096,7 +1096,7 @@ test("the interface language changes from Settings, live", async ({ page }) => {
   await expect(page.locator(".menu-trigger").first()).toHaveText("File");
   await page.locator('.menu-trigger[data-menu="file"]').click();
   await page.locator('[data-action="settings"]').click();
-  await expect(page.locator("#setting-ui-language option")).toHaveText([/^Same as the system/, "English", "Español", "Français", "Deutsch", "Italiano", "Português"]);
+  await expect(page.locator("#setting-ui-language option")).toHaveText([/^Same as the system/, "English", "Español", "Français", "Deutsch", "Italiano", "Português", "Euskara"]);
   await expect(page.locator("#setting-lt-language option")).toHaveCount(50); // "auto" and 49 languages
   await page.locator("#setting-ui-language").selectOption("es");
   await page.locator('.modal-actions [data-action="save"]').click();
@@ -1130,6 +1130,35 @@ test("the interface follows the system language, with Spanish spelling", async (
   await page.locator(".cm-lintRange-error").hover();
   await expect(page.locator(".cm-tooltip-lint")).toContainText("Palabra desconocida");
   await expect(page.locator(".cm-tooltip-lint .cm-diagnosticAction", { hasText: /^campo$/ })).toBeVisible();
+  await context.close();
+});
+
+// US-031: Basque
+test("in a Basque system the interface is in Basque, with Basque spelling from Hunspell", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "eu-ES" });
+  const page = await context.newPage();
+  // (Tauri isn't there in these tests: only the spelling engine's errors count)
+  const errors = [];
+  page.on("console", m => { if (m.type() === "error" && /spell|wasm|hunspell/i.test(m.text())) errors.push(m.text()); });
+  await page.goto("/");
+  await expect(page.locator(".menu-trigger")).toHaveText(["Fitxategia", "Editatu", "Tresnak", "Ikusi"]);
+  await expect(page.locator("html")).toHaveAttribute("lang", "eu");
+  await typeInEditor(page, "Ekaitza eguerditik ari zen indartzen. Gizonarekn hitz egin zuen etxeetako atarian.");
+  await expect(page.locator(".cm-lintRange-error")).toHaveText("Gizonarekn", { timeout: 20000 });
+  await page.locator(".cm-lintRange-error").hover();
+  await expect(page.locator(".cm-tooltip-lint")).toContainText("Hitz ezezaguna: “Gizonarekn”");
+  await page.locator(".cm-tooltip-lint .cm-diagnosticAction", { hasText: /^Gizonarekin$/ }).click();
+  await expect(page.locator(".cm-content")).toContainText("Gizonarekin hitz egin zuen");
+  await expect(page.locator(".cm-lintRange-error")).toHaveCount(0);
+
+  // Settings: Basque is a built-in dictionary, and LanguageTool's lack of Basque is explained
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="settings"]').click();
+  await expect(page.locator(".modal h2")).toHaveText("Ezarpenak");
+  await expect(page.locator("#setting-spell-language")).toHaveValue("eu");
+  await expect(page.locator("#setting-spell-language option:checked")).toHaveText("Euskara");
+  await expect(page.locator(".settings-hint", { hasText: "LanguageToolek ez du euskara onartzen" })).toBeVisible();
+  expect(errors).toEqual([]);
   await context.close();
 });
 
