@@ -1,13 +1,7 @@
 import { t, LOCALES, languageName, systemLocale } from "../i18n";
 import {
   getSettings,
-  setTheme,
-  setFontSize,
-  setFontFamily,
-  setEditorBackground,
-  setPageWidth,
   setShowLineNumbers,
-  clampPageWidth,
   setAutoSaveInterval,
   setSpellcheck,
   setSpellLanguage,
@@ -21,39 +15,18 @@ import {
   type UiLanguage,
   setPomodoroMinutes,
   setForestOnStart,
-  applyTheme,
-  clampFontSize,
-  getAvailableThemes,
-  getResolvedFontSize,
-  getResolvedEditorBackground,
-  type Settings,
-  type Theme,
 } from "../state/settings";
 import { detectProvider, PROVIDERS } from "../ai/providers";
 import { LT_LANGUAGES, resolveLtEndpoint } from "../languagetool/client";
 import { SPELL_LANGUAGES, type SpellLanguage } from "../spellcheck/dictionary";
 import { getUserWords, setUserWords } from "../spellcheck/dictionaries";
-import { FONT_FAMILIES, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH } from "../themes/presets";
+import { openAppearanceModal } from "./appearance-modal";
 
 export function openSettingsModal(onSaved?: () => void): void {
   const settings = getSettings();
 
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
-
-  const themeOptions = [
-    `<option value="system" ${settings.theme === "system" ? "selected" : ""}>${t("settings.system")}</option>`,
-    ...getAvailableThemes().map(t =>
-      `<option value="${escapeAttr(t.id)}" ${settings.theme === t.id ? "selected" : ""}>${escapeAttr(t.name)}</option>`),
-  ].join("");
-
-  const fontOptions = [
-    `<option value="" ${settings.fontFamily === null ? "selected" : ""}>${t("menu.themeDefault")}</option>`,
-    ...FONT_FAMILIES.map(f =>
-      `<option value="${escapeAttr(f.value)}" ${settings.fontFamily === f.value ? "selected" : ""}>${escapeAttr(f.label)}</option>`),
-  ].join("");
-
-  const bgValue = getResolvedEditorBackground();
 
   overlay.innerHTML = `
     <div class="modal settings-modal">
@@ -71,29 +44,12 @@ export function openSettingsModal(onSaved?: () => void): void {
 
       <div class="settings-section">
         <h3>${t("settings.appearance")}</h3>
-        <label>${t("settings.theme")}
-          <select id="setting-theme">${themeOptions}</select>
-        </label>
-        <label>${t("settings.background")}
-          <input type="color" id="setting-background" value="${/^#[0-9a-f]{6}$/i.test(bgValue) ? bgValue : "#fffff0"}">
-        </label>
-        <label class="settings-inline">
-          <input type="checkbox" id="setting-background-default" ${settings.editorBackground === null ? "checked" : ""}>
-          ${t("settings.useThemeBackground")}
-        </label>
+        <p class="settings-hint">${t("appearance.hint")}</p>
+        <button type="button" class="settings-button" data-action="open-appearance">${t("menu.appearance")}</button>
       </div>
 
       <div class="settings-section">
         <h3>${t("settings.editor")}</h3>
-        <label>${t("settings.fontFamily")}
-          <select id="setting-font-family">${fontOptions}</select>
-        </label>
-        <label>${t("settings.fontSize")}
-          <input type="number" id="setting-font-size" value="${getResolvedFontSize()}" min="${MIN_FONT_SIZE}" max="${MAX_FONT_SIZE}">
-        </label>
-        <label>${t("settings.pageWidth")}
-          <input type="number" id="setting-page-width" value="${settings.pageWidth}" min="${MIN_PAGE_WIDTH}" max="${MAX_PAGE_WIDTH}" step="5">
-        </label>
         <label class="settings-inline">
           <input type="checkbox" id="setting-line-numbers" ${settings.showLineNumbers ? "checked" : ""}>
           ${t("settings.lineNumbers")}
@@ -190,44 +146,9 @@ export function openSettingsModal(onSaved?: () => void): void {
     </div>
   `;
 
-  const themeSelect = overlay.querySelector("#setting-theme") as HTMLSelectElement;
-  const fontSizeInput = overlay.querySelector("#setting-font-size") as HTMLInputElement;
-  const fontFamilySelect = overlay.querySelector("#setting-font-family") as HTMLSelectElement;
-  const bgInput = overlay.querySelector("#setting-background") as HTMLInputElement;
-  const bgDefault = overlay.querySelector("#setting-background-default") as HTMLInputElement;
-
-  const pageWidthInput = overlay.querySelector("#setting-page-width") as HTMLInputElement;
   const lineNumbersInput = overlay.querySelector("#setting-line-numbers") as HTMLInputElement;
 
-  const readForm = (): Partial<Settings> => {
-    const size = parseInt(fontSizeInput.value, 10);
-    const width = parseInt(pageWidthInput.value, 10);
-    return {
-      pageWidth: Number.isNaN(width) ? settings.pageWidth : clampPageWidth(width),
-      theme: themeSelect.value as Theme,
-      fontSize: Number.isNaN(size) ? null : clampFontSize(size),
-      fontFamily: fontFamilySelect.value || null,
-      editorBackground: bgDefault.checked ? null : bgInput.value,
-    };
-  };
-
-  // Live preview without persisting
-  const preview = () => applyTheme(readForm());
-  themeSelect.addEventListener("change", () => {
-    // A new theme brings its own background
-    bgDefault.checked = true;
-    preview();
-  });
-  fontSizeInput.addEventListener("input", preview);
-  pageWidthInput.addEventListener("input", preview);
-  fontFamilySelect.addEventListener("change", preview);
-  bgInput.addEventListener("input", () => { bgDefault.checked = false; preview(); });
-  bgDefault.addEventListener("change", preview);
-
-  const close = () => {
-    applyTheme();
-    overlay.remove();
-  };
+  const close = () => overlay.remove();
 
   const aiUrlInput = overlay.querySelector("#setting-ai-url") as HTMLInputElement;
   const aiKeyInput = overlay.querySelector("#setting-ai-key") as HTMLInputElement;
@@ -274,19 +195,18 @@ export function openSettingsModal(onSaved?: () => void): void {
     btn.addEventListener("click", (e) => {
       const action = (e.target as HTMLElement).getAttribute("data-action");
 
+      if (action === "open-appearance") {
+        close();
+        openAppearanceModal(onSaved);
+        return;
+      }
+
       if (action === "save") {
-        const form = readForm();
         const autoSaveVal = parseInt((overlay.querySelector("#setting-auto-save") as HTMLInputElement).value, 10) || 0;
         const aiUrl = (overlay.querySelector("#setting-ai-url") as HTMLInputElement).value;
         const aiKey = (overlay.querySelector("#setting-ai-key") as HTMLInputElement).value;
         const aiModel = (overlay.querySelector("#setting-ai-model") as HTMLInputElement).value;
 
-        setTheme(form.theme!);
-        setFontFamily(form.fontFamily ?? null);
-        // Only store an override if it differs from what the theme provides
-        setFontSize(settings.fontSize === null && form.fontSize === getResolvedFontSize() ? null : form.fontSize ?? null);
-        setEditorBackground(form.editorBackground ?? null);
-        setPageWidth(form.pageWidth ?? settings.pageWidth);
         setShowLineNumbers(lineNumbersInput.checked);
         setAutoSaveInterval(autoSaveVal * 1000);
         setSpellcheck((overlay.querySelector("#setting-spellcheck") as HTMLInputElement).checked);

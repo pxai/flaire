@@ -32,7 +32,10 @@ import { setLtState } from "../languagetool/store";
 import { resolveLtEndpoint } from "../languagetool/client";
 import { renderLtPanel } from "./lt-panel";
 import { addRecentFile } from "../state/recent-files";
-import { renderMenuBar, refreshMenuBar } from "./menu-bar";
+import { renderMenuBar, refreshMenuBar, setActiveFormats } from "./menu-bar";
+import { openAppearanceModal } from "./appearance-modal";
+import { applyFormat, activeFormats, isFormat } from "../editor/markdown-format";
+import { setLivePreview } from "../editor/live-preview";
 import { installFullScreen, toggleFullScreen, onFullScreenChange } from "./full-screen";
 import { renderAiSidebar, refreshAiReview, selectAiIssue } from "./ai-sidebar";
 import { setAiMarks, setActiveAiMark, getAiMarkRange, type AiMark } from "../ai/extension";
@@ -55,7 +58,7 @@ import {
   getResolvedEditorBackground,
 } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
-import { setSpellcheck, setLanguageTool, setForestOnStart } from "../state/settings";
+import { setSpellcheck, setLanguageTool, setForestOnStart, setFormatBar, setAdvancedFormat, setMarkdownSource } from "../state/settings";
 import { spellcheckCompartment, spellcheck, recheckSpelling, type SpellcheckContext } from "../spellcheck/extension";
 import { isProjectDictionary, reloadDictionaries } from "../spellcheck/dictionaries";
 import { openLintPanel } from "@codemirror/lint";
@@ -154,7 +157,13 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
     parent: editorContainer,
     initialContent: "",
     checker: checkingExtension(),
-    extensions: [activityTracker(added => recordActivity(added))],
+    extensions: [
+      activityTracker(added => recordActivity(added)),
+      // Press the format bar's buttons for the formats at the cursor
+      EditorView.updateListener.of(update => {
+        if ((update.selectionSet || update.docChanged) && menuBarEl) setActiveFormats(menuBarEl, activeFormats(update.state));
+      }),
+    ],
     onAiIssueClick: id => {
       showAiSidebar();
       selectAiIssue(id);
@@ -371,6 +380,29 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
           if (!getSettings().spellcheck) setSpellcheckEnabled(true);
           openLintPanel(editorView);
         }
+        break;
+      case "format":
+        if (editorView && isFormat(payload)) applyFormat(editorView, payload);
+        break;
+      case "toggle-format-bar":
+        setFormatBar(!getSettings().formatBar);
+        if (menuBarEl) refreshMenuBar(menuBarEl);
+        break;
+      case "toggle-advanced-format":
+        setAdvancedFormat(!getSettings().advancedFormat);
+        if (getSettings().advancedFormat) setFormatBar(true); // the advanced buttons live on the bar
+        if (menuBarEl) refreshMenuBar(menuBarEl);
+        break;
+      case "toggle-markdown-source":
+        setMarkdownSource(!getSettings().markdownSource);
+        if (editorView) {
+          setLivePreview(editorView, !getSettings().markdownSource);
+          editorView.focus();
+        }
+        if (menuBarEl) refreshMenuBar(menuBarEl);
+        break;
+      case "open-appearance":
+        openAppearanceModal(() => { if (menuBarEl) refreshMenuBar(menuBarEl); });
         break;
       case "toggle-line-numbers":
         if (editorView) toggleLineNumbers(editorView);
@@ -786,7 +818,12 @@ function handleKeyboard(e: KeyboardEvent): void {
 
   if (!mod) return;
 
-  if (e.key === "=" || e.key === "+") {
+  if (e.key === "\\") {
+    e.preventDefault();
+    toggleSidebar();
+    appRoot?.querySelector("#sidebar")?.classList.toggle("collapsed", !isSidebarOpen());
+    if (menuBarEl) refreshMenuBar(menuBarEl);
+  } else if (e.key === "=" || e.key === "+") {
     e.preventDefault();
     handleAppearanceAction("font-increase");
   } else if (e.key === "-") {

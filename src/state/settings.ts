@@ -19,8 +19,16 @@ export interface Settings {
   fontSize: number | null;
   /** null = use the active theme's font family */
   fontFamily: string | null;
-  /** null = use the active theme's editor background */
+  /** Page colour; null = use the active theme's editor background */
   editorBackground: string | null;
+  /** Colour around the page; null = a shade of the page colour */
+  deskBackground: string | null;
+  /** Show the format bar (headings, bold, italic) on the menu bar */
+  formatBar: boolean;
+  /** Add the advanced buttons (quote, lists, link…) to the format bar */
+  advancedFormat: boolean;
+  /** Show the Markdown source instead of the formatted text */
+  markdownSource: boolean;
   showLineNumbers: boolean;
   /** Underline spelling and grammar problems */
   spellcheck: boolean;
@@ -56,6 +64,10 @@ const DEFAULTS: Settings = {
   fontSize: null,
   fontFamily: null,
   editorBackground: null,
+  deskBackground: null,
+  formatBar: true,
+  advancedFormat: false,
+  markdownSource: false,
   showLineNumbers: false,
   spellcheck: true,
   // The system's language when there is a built-in dictionary for it
@@ -156,10 +168,11 @@ export function getResolvedEditorBackground(s: Settings = current): string {
   return s.editorBackground ?? themeFor(s.theme).colors.editorBackground;
 }
 
-/** Switching theme drops any background override so text stays readable. */
+/** Switching theme drops any colour overrides so text stays readable. */
 export function setTheme(theme: Theme): void {
   current.theme = theme;
   current.editorBackground = null;
+  current.deskBackground = null;
   save();
   applyTheme();
 }
@@ -193,6 +206,27 @@ export function setEditorBackground(color: string | null): void {
   current.editorBackground = color && color.trim() ? color : null;
   save();
   applyTheme();
+}
+
+export function setDeskBackground(color: string | null): void {
+  current.deskBackground = color && color.trim() ? color : null;
+  save();
+  applyTheme();
+}
+
+export function setFormatBar(visible: boolean): void {
+  current.formatBar = visible;
+  save();
+}
+
+export function setAdvancedFormat(on: boolean): void {
+  current.advancedFormat = on;
+  save();
+}
+
+export function setMarkdownSource(on: boolean): void {
+  current.markdownSource = on;
+  save();
 }
 
 export function setShowLineNumbers(visible: boolean): void {
@@ -306,6 +340,9 @@ export function applyTheme(preview: Partial<Settings> = {}): void {
     "--page-width": `${clampPageWidth(s.pageWidth)}%`,
   };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  // Around the page: the chosen colour, or (unset) a shade of the page from the stylesheet
+  if (s.deskBackground) root.style.setProperty("--desk-bg", s.deskBackground);
+  else root.style.removeProperty("--desk-bg");
 }
 
 // Listen for system theme changes

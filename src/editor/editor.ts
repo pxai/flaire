@@ -2,8 +2,10 @@ import { phrasesCompartment, editorPhrases } from "../i18n/phrases";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { livePreviewCompartment, livePreview, markdownStyle } from "./live-preview";
+import { formatKeymap } from "./markdown-format";
+import { getSettings } from "../state/settings";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { lintKeymap } from "@codemirror/lint";
 import { lineNumbersCompartment, lineNumbersExtension, readOnlyCompartment } from "./editor-commands";
@@ -73,8 +75,11 @@ export function createEditor(config: EditorConfig): EditorView {
       spellcheckCompartment.of(checker ?? (spell?.enabled ? spellcheck(spell.context) : [])),
       aiReview(onAiIssueClick),
       history(),
-      markdown(),
-      syntaxHighlighting(defaultHighlightStyle),
+      // GitHub-flavoured: adds ~~strikethrough~~ and task lists
+      markdown({ base: markdownLanguage }),
+      markdownStyle,
+      livePreviewCompartment.of(livePreview(!getSettings().markdownSource)),
+      formatKeymap,
       highlightSelectionMatches(),
       keymap.of([
         ...defaultKeymap,
