@@ -1375,3 +1375,34 @@ test("Markdown in a .txt file is shown formatted, like in .md", async ({ page })
   await expect(page.locator(".cm-line.cm-md-h1")).toContainText("The Storm");
   await expect(page.locator(".cm-content")).not.toContainText("**");
 });
+
+test("View → Themes… shows previews and applies a theme from a code editor", async ({ page }) => {
+  await page.goto("/");
+  await typeInEditor(page, "# The Storm\n\nIt was **very** dark.\n\nEnd.");
+  await openView(page);
+  await viewItem(page, "open-themes").click();
+
+  const gallery = page.locator(".themes-modal");
+  await expect(gallery).toBeVisible();
+  await expect(gallery.locator("h3")).toHaveText(["Light", "Dark"]);
+  for (const name of ["Solarized Light", "GitHub Light", "Dracula", "Nord", "Monokai", "One Dark", "Tokyo Night"]) {
+    await expect(gallery.locator(".theme-name", { hasText: name })).toBeVisible();
+  }
+  await expect(gallery.locator('.theme-card[data-theme-id="light"]')).toHaveAttribute("aria-pressed", "true");
+
+  await gallery.locator('.theme-card[data-theme-id="dracula"]').click();
+  await expect(gallery.locator('.theme-card[data-theme-id="dracula"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  // The page and the formatted Markdown take Dracula's colours
+  await expect(page.locator(".cm-editor")).toHaveCSS("background-color", "rgb(40, 42, 54)");
+  await expect(page.locator(".cm-line.cm-md-h1 span").last()).toHaveCSS("color", "rgb(189, 147, 249)");
+  await page.keyboard.press("Escape");
+  await expect(gallery).toHaveCount(0);
+
+  // Kept after a reload, and the dark toggle goes back to the built-in Light
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme-id", "dracula");
+  await openView(page);
+  await viewItem(page, "toggle-dark-theme").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme-id", "light");
+});

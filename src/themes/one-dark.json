@@ -1,0 +1,27 @@
+{
+  "id": "one-dark",
+  "name": "One Dark",
+  "type": "dark",
+  "colors": {
+    "background": "#282c34",
+    "foreground": "#abb2bf",
+    "toolbarBackground": "#21252b",
+    "toolbarBorder": "#181a1f",
+    "accent": "#61afef",
+    "accentForeground": "#282c34",
+    "editorBackground": "#282c34",
+    "editorForeground": "#abb2bf",
+    "cursor": "#528bff",
+    "selection": "#3e4451",
+    "gutterBackground": "#282c34",
+    "gutterForeground": "#4b5263"
+  },
+  "markdown": {
+    "heading": "#e06c75",
+    "strong": "#d19a66",
+    "emphasis": "#c678dd",
+    "link": "#61afef",
+    "code": "#98c379",
+    "quote": "#9da5b4"
+  }
+}

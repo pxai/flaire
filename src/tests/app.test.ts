@@ -279,7 +279,6 @@ describe("App — View menu appearance (US-014)", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(css("--editor-font-size")).toBe("24px");
     expect(css("--editor-font-family")).toContain("Libre Baskerville");
-    expect(viewItem("set-theme", "light").textContent).toContain("✓");
     expect(viewItem("toggle-dark-theme").textContent).not.toContain("✓");
   });
 
@@ -288,14 +287,16 @@ describe("App — View menu appearance (US-014)", () => {
     viewItem("toggle-dark-theme").click();
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(viewItem("toggle-dark-theme").textContent).toContain("✓");
-    expect(viewItem("set-theme", "dark").textContent).toContain("✓");
     expect(JSON.parse(localStorage.getItem("flaire-settings")!).theme).toBe("dark");
   });
 
-  it("lists themes from the themes directory", () => {
+  it("View → Themes… opens the gallery; a card applies its theme", () => {
     createApp(root);
-    viewItem("set-theme", "sepia").click();
+    viewItem("open-themes").click();
+    document.querySelector<HTMLElement>('.theme-card[data-theme-id="sepia"]')!.click();
     expect(document.documentElement.getAttribute("data-theme-id")).toBe("sepia");
+    document.querySelector<HTMLElement>('.themes-modal [data-action="done"]')!.click();
+    expect(document.querySelector(".themes-modal")).toBeNull();
   });
 
   it("changes font size from the View menu", () => {

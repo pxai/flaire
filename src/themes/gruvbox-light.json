@@ -1,0 +1,27 @@
+{
+  "id": "gruvbox-light",
+  "name": "Gruvbox Light",
+  "type": "light",
+  "colors": {
+    "background": "#fbf1c7",
+    "foreground": "#3c3836",
+    "toolbarBackground": "#ebdbb2",
+    "toolbarBorder": "#d5c4a1",
+    "accent": "#076678",
+    "accentForeground": "#ffffff",
+    "editorBackground": "#fbf1c7",
+    "editorForeground": "#3c3836",
+    "cursor": "#3c3836",
+    "selection": "#ebdbb2",
+    "gutterBackground": "#fbf1c7",
+    "gutterForeground": "#a89984"
+  },
+  "markdown": {
+    "heading": "#9d0006",
+    "strong": "#af3a03",
+    "emphasis": "#8f3f71",
+    "link": "#076678",
+    "code": "#79740e",
+    "quote": "#504945"
+  }
+}

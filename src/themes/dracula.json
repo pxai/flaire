@@ -1,0 +1,27 @@
+{
+  "id": "dracula",
+  "name": "Dracula",
+  "type": "dark",
+  "colors": {
+    "background": "#282a36",
+    "foreground": "#f8f8f2",
+    "toolbarBackground": "#21222c",
+    "toolbarBorder": "#191a21",
+    "accent": "#bd93f9",
+    "accentForeground": "#282a36",
+    "editorBackground": "#282a36",
+    "editorForeground": "#f8f8f2",
+    "cursor": "#f8f8f2",
+    "selection": "#44475a",
+    "gutterBackground": "#282a36",
+    "gutterForeground": "#6272a4"
+  },
+  "markdown": {
+    "heading": "#bd93f9",
+    "strong": "#ffb86c",
+    "emphasis": "#f1fa8c",
+    "link": "#8be9fd",
+    "code": "#50fa7b",
+    "quote": "#f1fa8c"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "monokai",
+  "name": "Monokai",
+  "type": "dark",
+  "colors": {
+    "background": "#272822",
+    "foreground": "#f8f8f2",
+    "toolbarBackground": "#1e1f1c",
+    "toolbarBorder": "#3e3d32",
+    "accent": "#a6e22e",
+    "accentForeground": "#272822",
+    "editorBackground": "#272822",
+    "editorForeground": "#f8f8f2",
+    "cursor": "#f8f8f0",
+    "selection": "#49483e",
+    "gutterBackground": "#272822",
+    "gutterForeground": "#90908a"
+  },
+  "markdown": {
+    "heading": "#a6e22e",
+    "strong": "#fd971f",
+    "emphasis": "#e6db74",
+    "link": "#66d9ef",
+    "code": "#ae81ff",
+    "quote": "#e6db74"
+  }
+}

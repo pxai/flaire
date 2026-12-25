@@ -1,0 +1,27 @@
+{
+  "id": "rose-pine",
+  "name": "Rosé Pine",
+  "type": "dark",
+  "colors": {
+    "background": "#191724",
+    "foreground": "#e0def4",
+    "toolbarBackground": "#1f1d2e",
+    "toolbarBorder": "#26233a",
+    "accent": "#c4a7e7",
+    "accentForeground": "#191724",
+    "editorBackground": "#191724",
+    "editorForeground": "#e0def4",
+    "cursor": "#e0def4",
+    "selection": "#403d52",
+    "gutterBackground": "#191724",
+    "gutterForeground": "#6e6a86"
+  },
+  "markdown": {
+    "heading": "#ebbcba",
+    "strong": "#f6c177",
+    "emphasis": "#c4a7e7",
+    "link": "#9ccfd8",
+    "code": "#eb6f92",
+    "quote": "#908caa"
+  }
+}

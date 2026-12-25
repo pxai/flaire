@@ -165,14 +165,16 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
  * (Replaces CodeMirror's default style, which underlines headings like links.)
  */
 export const bookHighlightStyle = HighlightStyle.define([
-  { tag: tags.heading, fontWeight: "700" },
-  { tag: tags.strong, fontWeight: "700" },
-  { tag: tags.emphasis, fontStyle: "italic" },
+  // Colours come from the theme (--md-*, see src/themes); unset, text keeps the page colour
+  // Quote first: bold, links and code inside a quote keep their own colour (later rules win)
+  { tag: tags.quote, fontStyle: "italic", color: "var(--md-quote, inherit)" },
+  { tag: tags.heading, fontWeight: "700", color: "var(--md-heading, inherit)" },
+  { tag: tags.strong, fontWeight: "700", color: "var(--md-strong, inherit)" },
+  { tag: tags.emphasis, fontStyle: "italic", color: "var(--md-emphasis, inherit)" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.link, color: "var(--accent-color)", textDecoration: "underline" },
-  { tag: tags.url, color: "var(--accent-color)" },
-  { tag: tags.monospace, fontFamily: "'SF Mono', Menlo, Consolas, monospace", fontSize: "0.85em" },
-  { tag: tags.quote, fontStyle: "italic" },
+  { tag: tags.link, color: "var(--md-link, var(--accent-color))", textDecoration: "underline" },
+  { tag: tags.url, color: "var(--md-link, var(--accent-color))" },
+  { tag: tags.monospace, fontFamily: "'SF Mono', Menlo, Consolas, monospace", fontSize: "0.85em", color: "var(--md-code, inherit)" },
   { tag: [tags.processingInstruction, tags.contentSeparator], opacity: "0.45" },
   { tag: tags.meta, opacity: "0.6" },
 ]);
@@ -186,7 +188,7 @@ const livePreviewTheme = EditorView.theme({
   ".cm-line.cm-md-h3": { fontSize: "1.15em" },
   // The bar sits beside the text, inside the page margin (lines have 32px of padding)
   ".cm-line.cm-md-quote": {
-    backgroundImage: "linear-gradient(color-mix(in srgb, var(--editor-fg) 25%, transparent), color-mix(in srgb, var(--editor-fg) 25%, transparent))",
+    backgroundImage: "linear-gradient(color-mix(in srgb, var(--md-quote, var(--editor-fg)) 30%, transparent), color-mix(in srgb, var(--md-quote, var(--editor-fg)) 30%, transparent))",
     backgroundSize: "3px 100%",
     backgroundPosition: "32px 0",
     backgroundRepeat: "no-repeat",

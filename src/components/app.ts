@@ -36,6 +36,7 @@ import { renderLtPanel } from "./lt-panel";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar, setActiveFormats } from "./menu-bar";
 import { openAppearanceModal } from "./appearance-modal";
+import { openThemesModal } from "./themes-modal";
 import { applyFormat, activeFormats, isFormat } from "../editor/markdown-format";
 import { setLivePreview } from "../editor/live-preview";
 import { installFullScreen, toggleFullScreen, onFullScreenChange } from "./full-screen";
@@ -412,6 +413,9 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
           editorView.focus();
         }
         if (menuBarEl) refreshMenuBar(menuBarEl);
+        break;
+      case "open-themes":
+        openThemesModal(() => { if (menuBarEl) refreshMenuBar(menuBarEl); });
         break;
       case "open-appearance":
         openAppearanceModal(() => { if (menuBarEl) refreshMenuBar(menuBarEl); });
