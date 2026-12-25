@@ -2,17 +2,40 @@ import nspell from "nspell";
 
 export type SpellChecker = ReturnType<typeof nspell>;
 
-export type SpellLanguage = "en-US" | "en-GB";
+export type SpellLanguage = "en-US" | "en-GB" | "es" | "nl";
 
-export const SPELL_LANGUAGES: { id: SpellLanguage; label: string }[] = [
-  { id: "en-US", label: "English (US)" },
-  { id: "en-GB", label: "English (UK)" },
+/**
+ * Built-in dictionaries. nspell is too slow or memory-hungry for French, Italian, Portuguese and
+ * Catalan, and misses German inflections and compounds: LanguageTool covers those.
+ */
+export const SPELL_LANGUAGES: { id: SpellLanguage }[] = [
+  { id: "en-US" },
+  { id: "en-GB" },
+  { id: "es" },
+  { id: "nl" },
 ];
+
+/** Built-in grammar rules beyond spelling and punctuation (a/an, contractions, “I”) are English. */
+export function isEnglish(language: string): boolean {
+  return language.startsWith("en");
+}
+
+/** The built-in dictionary for a language tag such as "es-MX" or "de", or null. */
+export function spellLanguageFor(tag: string): SpellLanguage | null {
+  const t = tag.toLowerCase();
+  if (t === "en-gb" || t.startsWith("en-gb") || ["en-au", "en-nz", "en-ie", "en-za", "en-in"].includes(t)) return "en-GB";
+  if (t.startsWith("en")) return "en-US";
+  if (t.startsWith("es")) return "es";
+  if (t.startsWith("nl")) return "nl";
+  return null;
+}
 
 // Each dictionary (~550 KB) is its own chunk, loaded on first use.
 const LOADERS: Record<SpellLanguage, () => Promise<[{ default: string }, { default: string }]>> = {
   "en-US": () => Promise.all([import("dictionary-en-files/index.aff?raw"), import("dictionary-en-files/index.dic?raw")]),
   "en-GB": () => Promise.all([import("dictionary-en-gb-files/index.aff?raw"), import("dictionary-en-gb-files/index.dic?raw")]),
+  "es": () => Promise.all([import("dictionary-es-files/index.aff?raw"), import("dictionary-es-files/index.dic?raw")]),
+  "nl": () => Promise.all([import("dictionary-nl-files/index.aff?raw"), import("dictionary-nl-files/index.dic?raw")]),
 };
 
 const loading = new Map<SpellLanguage, Promise<SpellChecker>>();

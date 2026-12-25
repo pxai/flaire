@@ -1,3 +1,4 @@
+import { t, tn, formatNumber, formatDate } from "../i18n";
 import { lastDays, summary, treeFor, LINES_PER_TIER, type Day, type Tree } from "../productivity/stats";
 
 /**
@@ -36,15 +37,15 @@ export function openForest(opts: ForestOptions): void {
   page.className = "forest-page";
   page.id = "forest-page";
   page.setAttribute("role", "dialog");
-  page.setAttribute("aria-label", "Your writing forest");
+  page.setAttribute("aria-label", t("forest.title"));
   page.innerHTML = `
     <div class="forest-inner">
       <header class="forest-header">
         <div>
-          <h1>Your writing forest</h1>
-          <p class="forest-lead">One pine a day. It grows taller the longer you write, and gains a row of branches for every ${LINES_PER_TIER} lines you add.</p>
+          <h1>${t("forest.title")}</h1>
+          <p class="forest-lead">${t("forest.lead", { lines: LINES_PER_TIER })}</p>
         </div>
-        <button class="forest-close" aria-label="Close" title="Close (Esc)">×</button>
+        <button class="forest-close" aria-label="${t("common.close")}" title="${t("common.closeEsc")}">×</button>
       </header>
 
       <div class="forest-strip">
@@ -56,24 +57,24 @@ export function openForest(opts: ForestOptions): void {
       </div>
 
       <div class="forest-stats">
-        ${tile("Words today", s.today.words, "today-words")}
-        ${tile("Minutes today", s.today.minutes, "today-minutes")}
-        ${tile("Lines today", s.today.lines, "today-lines")}
-        ${tile("Pomodoros today", s.today.pomodoros, "today-pomodoros")}
-        ${tile("Day streak", s.streak, "streak")}
-        ${tile("Words this week", s.week.words, "week-words")}
-        ${tile("Words in total", s.total.words, "total-words", `on ${s.total.days} day${s.total.days === 1 ? "" : "s"}`)}
+        ${tile(t("forest.wordsToday"), s.today.words, "today-words")}
+        ${tile(t("forest.minutesToday"), s.today.minutes, "today-minutes")}
+        ${tile(t("forest.linesToday"), s.today.lines, "today-lines")}
+        ${tile(t("forest.pomodorosToday"), s.today.pomodoros, "today-pomodoros")}
+        ${tile(t("forest.streak"), s.streak, "streak")}
+        ${tile(t("forest.wordsWeek"), s.week.words, "week-words")}
+        ${tile(t("forest.wordsTotal"), s.total.words, "total-words", tn("forest.onDays", s.total.days))}
       </div>
 
       <div class="forest-charts">
-        ${barChart("Words added per day", days, d => d.words, "words", "words")}
-        ${barChart("Minutes writing per day", days, d => d.minutes, "minutes", "min")}
+        ${barChart(t("forest.chartWords"), days, d => d.words, "words", v => tn("forest.words", v))}
+        ${barChart(t("forest.chartMinutes"), days, d => d.minutes, "minutes", v => t("tools.minutes", { n: formatNumber(v) }))}
       </div>
 
       <details class="forest-table">
-        <summary>Show as a table</summary>
+        <summary>${t("forest.showTable")}</summary>
         <table>
-          <thead><tr><th>Day</th><th>Words</th><th>Lines</th><th>Minutes</th><th>Pomodoros</th></tr></thead>
+          <thead><tr><th>${t("forest.colDay")}</th><th>${t("forest.colWords")}</th><th>${t("forest.colLines")}</th><th>${t("forest.colMinutes")}</th><th>${t("forest.colPomodoros")}</th></tr></thead>
           <tbody>${days.slice().reverse().map(d => `
             <tr><td>${escapeHtml(dayLabel(d.date, now, true))}</td><td>${d.words}</td><td>${d.lines}</td><td>${d.minutes}</td><td>${d.pomodoros}</td></tr>`).join("")}
           </tbody>
@@ -81,10 +82,10 @@ export function openForest(opts: ForestOptions): void {
       </details>
 
       <footer class="forest-footer">
-        <label class="settings-inline"><input type="checkbox" class="forest-on-start" ${opts.showOnStart ? "checked" : ""}> Show this page when Flaire first opens each day</label>
+        <label class="settings-inline"><input type="checkbox" class="forest-on-start" ${opts.showOnStart ? "checked" : ""}> ${t("forest.showOnStart")}</label>
         <div class="forest-actions modal-actions">
-          <button class="forest-pomodoro">Start a pomodoro (${opts.pomodoroMinutes} min)</button>
-          <button class="primary forest-write">Start writing</button>
+          <button class="forest-pomodoro">${t("forest.startPomodoro", { minutes: opts.pomodoroMinutes })}</button>
+          <button class="primary forest-write">${t("forest.startWriting")}</button>
         </div>
       </footer>
     </div>
@@ -126,7 +127,7 @@ export function openForest(opts: ForestOptions): void {
 function tile(label: string, value: number, key: string, note = ""): string {
   return `
     <div class="forest-tile" data-stat="${key}">
-      <div class="forest-tile-value">${value.toLocaleString("en-US")}</div>
+      <div class="forest-tile-value">${formatNumber(value)}</div>
       <div class="forest-tile-label">${escapeHtml(label)}${note ? ` <span>${escapeHtml(note)}</span>` : ""}</div>
     </div>`;
 }
@@ -140,15 +141,16 @@ export function dayLabel(key: string, now: Date, long = false): string {
   const date = parseDate(key);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const diff = Math.round((today.getTime() - date.getTime()) / 86400000);
-  if (diff === 0) return "Today";
-  if (diff === 1 && long) return "Yesterday";
-  if (long) return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  return `${date.toLocaleDateString("en-US", { weekday: "short" })} ${date.getDate()}`;
+  if (diff === 0) return t("date.today");
+  if (diff === 1 && long) return t("date.yesterday");
+  if (long) return formatDate(date, { weekday: "short", month: "short", day: "numeric" });
+  return `${formatDate(date, { weekday: "short" }).replace(/\.$/, "")} ${date.getDate()}`;
 }
 
 function treeTitle(d: Day): string {
-  if (d.minutes === 0) return "Nothing written";
-  return `${d.minutes} min · ${d.lines} lines · ${d.words} words${d.pomodoros ? ` · ${d.pomodoros} pomodoro${d.pomodoros === 1 ? "" : "s"}` : ""}`;
+  if (d.minutes === 0) return t("forest.nothing");
+  return [t("tools.minutes", { n: d.minutes }), tn("forest.lines", d.lines), tn("forest.words", d.words),
+    ...(d.pomodoros ? [tn("forest.pomodoros", d.pomodoros)] : [])].join(" · ");
 }
 
 const W = 64;
@@ -185,7 +187,7 @@ export function pineSvg(tree: Tree): string {
 }
 
 /** Bars from the baseline, rounded at the data end, with a hover tooltip and a recessive grid. */
-function barChart(title: string, days: Day[], value: (d: Day) => number, key: string, unit: string): string {
+function barChart(title: string, days: Day[], value: (d: Day) => number, key: string, amount: (v: number) => string): string {
   const width = 440;
   const height = 150;
   const left = 32;
@@ -209,21 +211,21 @@ function barChart(title: string, days: Day[], value: (d: Day) => number, key: st
     const path = h === 0 ? "" : `<path class="chart-bar" d="M${x} ${10 + plotH} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + barW - r} Q${x + barW} ${y} ${x + barW} ${y + r} V${10 + plotH} Z"/>`;
     const label = i % 2 === (days.length - 1) % 2
       ? `<text class="chart-axis" x="${x + barW / 2}" y="${height - 6}" text-anchor="middle">${parseDate(d.date).getDate()}</text>` : "";
-    const tip = `${dayLabelShort(d.date)}: ${v.toLocaleString("en-US")} ${unit}`;
+    const tip = `${dayLabelShort(d.date)}: ${amount(v)}`;
     return `<g class="chart-col" data-tip="${escapeHtml(tip)}">${path}
       <rect class="chart-hit" x="${left + i * step}" y="10" width="${step}" height="${plotH}"><title>${escapeHtml(tip)}</title></rect>${label}</g>`;
   }).join("");
   return `
     <figure class="forest-chart" data-chart="${key}">
       <figcaption>${escapeHtml(title)}</figcaption>
-      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(title)}, last ${days.length} days">
+      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(t("forest.chartLabel", { title, days: days.length }))}">
         ${grid}<line class="chart-baseline" x1="${left}" x2="${width}" y1="${10 + plotH}" y2="${10 + plotH}"/>${bars}
       </svg>
     </figure>`;
 }
 
 function dayLabelShort(key: string): string {
-  return parseDate(key).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return formatDate(parseDate(key), { weekday: "short", month: "short", day: "numeric" });
 }
 
 /** A round top for the axis: 1, 2, 5 or 10 times a power of ten. */

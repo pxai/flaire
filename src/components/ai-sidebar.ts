@@ -1,6 +1,7 @@
+import { t, tn, onLocaleChange } from "../i18n";
 import { onChange } from "../state/ai-sidebar";
 import { getSettings } from "../state/settings";
-import { AI_TOOLS, getTool, type AiTool } from "../ai/prompt";
+import { AI_TOOLS, type AiTool } from "../ai/prompt";
 import { runReview, locateIssues, type AiIssue, type AiReview } from "../ai/review";
 import { detectProvider, PROVIDERS, resolveEndpoint } from "../ai/providers";
 import type { AiMark } from "../ai/extension";
@@ -28,10 +29,20 @@ const ICONS: Record<AiTool, () => string> = {
   grammar: grammarIcon,
 };
 
-const CATEGORY_LABELS: Record<string, string> = {
-  structure: "Structure", character: "Character", conflict: "Conflict", show_vs_tell: "Show vs tell",
-  dialogue: "Dialogue", pacing: "Pacing", prose: "Prose", grammar: "Grammar", immersion: "Immersion", other: "Other",
-};
+const CATEGORY_KEYS = {
+  structure: "aiCat.structure", character: "aiCat.character", conflict: "aiCat.conflict", show_vs_tell: "aiCat.showVsTell",
+  dialogue: "aiCat.dialogue", pacing: "aiCat.pacing", prose: "aiCat.prose", grammar: "aiCat.grammar", immersion: "aiCat.immersion", other: "aiCat.other",
+} as const;
+
+function categoryLabel(category: string): string {
+  const key = CATEGORY_KEYS[category as keyof typeof CATEGORY_KEYS];
+  return key ? t(key) : category;
+}
+
+/** "Story", "Character"… in the interface language */
+export function toolLabel(tool: AiTool): string {
+  return t(`review.${tool}`);
+}
 
 interface TabReview {
   review: AiReview;
@@ -56,6 +67,7 @@ export function renderAiSidebar(container: HTMLElement, h: AiSidebarHost): void 
   root = container;
   render();
   onChange(render);
+  onLocaleChange(render);
 }
 
 /**
@@ -114,7 +126,7 @@ async function run(tool: AiTool): Promise<void> {
   const settings = getSettings();
   const endpoint = resolveEndpoint(settings);
   const via = endpoint.ok ? ` · ${endpoint.endpoint.provider.label}` : "";
-  status = { kind: "running", tabId: doc.tabId, tool, label: `${getTool(tool).label} review of ${doc.title}${via}` };
+  status = { kind: "running", tabId: doc.tabId, tool, label: `${t("ai.reviewOf", { tool: toolLabel(tool), file: doc.title })}${via}` };
   render();
 
   const result = await runReview(
@@ -164,13 +176,13 @@ function render(): void {
 
   root.innerHTML = `
     <div class="ai-sidebar-header">
-      <span class="ai-sidebar-title">AI Tools</span>
+      <span class="ai-sidebar-title">${t("ai.title")}</span>
     </div>
     ${providerLine()}
     <div class="ai-tools">
-      ${AI_TOOLS.map(t => `
-        <button class="ai-tool-btn${entry?.review.tool === t.id ? " active" : ""}" data-tool="${t.id}"${running ? " disabled" : ""}>
-          <span class="ai-tool-icon">${ICONS[t.id]()}</span> ${escapeHtml(t.label)}
+      ${AI_TOOLS.map(tool => `
+        <button class="ai-tool-btn${entry?.review.tool === tool.id ? " active" : ""}" data-tool="${tool.id}"${running ? " disabled" : ""}>
+          <span class="ai-tool-icon">${ICONS[tool.id]()}</span> ${escapeHtml(toolLabel(tool.id))}
         </button>
       `).join("")}
     </div>
@@ -205,34 +217,34 @@ function providerLine(): string {
   const s = getSettings();
   const id = detectProvider(s.aiUrl, s.aiKey);
   if (!id) {
-    return `<div class="ai-provider ai-provider-missing">No AI provider set up. <button class="ai-link" data-ai-action="settings">Set up…</button></div>`;
+    return `<div class="ai-provider ai-provider-missing">${t("ai.noProvider")} <button class="ai-link" data-ai-action="settings">${t("ai.setUp")}</button></div>`;
   }
-  const model = s.aiModel.trim() || PROVIDERS[id].defaultModel || "no model chosen";
-  return `<div class="ai-provider" title="Change in Settings → AI Configuration">${escapeHtml(PROVIDERS[id].label)} · ${escapeHtml(model)}</div>`;
+  const model = s.aiModel.trim() || PROVIDERS[id].defaultModel || t("ai.noModel");
+  return `<div class="ai-provider" title="${t("ai.changeInSettings")}">${escapeHtml(PROVIDERS[id].label)} · ${escapeHtml(model)}</div>`;
 }
 
 function resultsHtml(tabId: string | null, entry: TabReview | null): string {
   if (status.kind === "running") {
-    const elsewhere = status.tabId !== tabId ? " (in another tab)" : "";
+    const elsewhere = status.tabId !== tabId ? ` ${t("ai.inAnotherTab")}` : "";
     return `
       <div class="ai-loading"><span class="ai-spinner"></span>${escapeHtml(status.label)}${elsewhere}…</div>
-      <button class="ai-small-btn" data-ai-action="cancel">Cancel</button>`;
+      <button class="ai-small-btn" data-ai-action="cancel">${t("common.cancel")}</button>`;
   }
   let html = "";
   if (status.kind === "error" && status.tabId === tabId) {
     html += `<div class="ai-error">${escapeHtml(status.message)}${
-      status.needsSetup ? ` <button class="ai-link" data-ai-action="settings">Open Settings</button>` : ""}</div>`;
+      status.needsSetup ? ` <button class="ai-link" data-ai-action="settings">${t("ai.openSettings")}</button>` : ""}</div>`;
   }
   if (!entry) {
-    return html || `<div class="ai-placeholder">Choose a tool to review the open file. Issues are underlined in the text and explained here.</div>`;
+    return html || `<div class="ai-placeholder">${t("ai.placeholder")}</div>`;
   }
 
   const { review, missing } = entry;
   const count = review.issues.length;
   html += `
     <div class="ai-review-head">
-      <span><strong>${escapeHtml(getTool(review.tool).label)}</strong> · ${count === 0 ? "no issues" : `${count} issue${count === 1 ? "" : "s"}`}</span>
-      <button class="ai-small-btn" data-ai-action="clear" title="Remove this review and its underlines">Clear</button>
+      <span><strong>${escapeHtml(toolLabel(review.tool))}</strong> · ${count === 0 ? t("ai.noIssues") : tn("ai.issues", count)}</span>
+      <button class="ai-small-btn" data-ai-action="clear" title="${t("ai.clearTitle")}">${t("ai.clear")}</button>
     </div>
     ${review.summary ? `<p class="ai-summary">${escapeHtml(review.summary)}</p>` : ""}
     <div class="ai-issues">${review.issues.map(i => issueHtml(i, missing.has(i.id))).join("")}</div>
@@ -243,24 +255,24 @@ function resultsHtml(tabId: string | null, entry: TabReview | null): string {
 function issueHtml(issue: AiIssue, missing: boolean): string {
   const whole = /^(the )?(entire|whole) chapter$/i.test(issue.extract.trim());
   const where = whole
-    ? `<div class="ai-issue-extract ai-whole">Whole chapter</div>`
+    ? `<div class="ai-issue-extract ai-whole">${t("ai.wholeChapter")}</div>`
     : `<div class="ai-issue-extract">“${escapeHtml(truncate(issue.extract, 90))}”</div>${
-      missing ? `<div class="ai-issue-missing">Passage not found in the text</div>` : ""}`;
+      missing ? `<div class="ai-issue-missing">${t("ai.passageMissing")}</div>` : ""}`;
   return `
     <div class="ai-issue sev-${issue.severity}${issue.id === activeIssue ? " active" : ""}" data-id="${escapeHtml(issue.id)}">
       <div class="ai-issue-top">
-        <span class="ai-sev" title="${severityLabel(issue.severity)} priority"></span>
-        <span class="ai-cat">${escapeHtml(CATEGORY_LABELS[issue.category] ?? issue.category)}</span>
-        <button class="ai-dismiss" data-ai-action="dismiss" title="Dismiss">×</button>
+        <span class="ai-sev" title="${severityLabel(issue.severity)}"></span>
+        <span class="ai-cat">${escapeHtml(categoryLabel(issue.category))}</span>
+        <button class="ai-dismiss" data-ai-action="dismiss" title="${t("ai.dismiss")}">×</button>
       </div>
       ${where}
       <div class="ai-issue-text">${escapeHtml(issue.issue)}</div>
-      ${issue.suggestion ? `<div class="ai-issue-suggestion"><span>Suggestion</span> ${escapeHtml(issue.suggestion)}</div>` : ""}
+      ${issue.suggestion ? `<div class="ai-issue-suggestion"><span>${t("ai.suggestion")}</span> ${escapeHtml(issue.suggestion)}</div>` : ""}
     </div>`;
 }
 
 function severityLabel(s: AiSeverity): string {
-  return s === "high" ? "High" : s === "low" ? "Low" : "Medium";
+  return s === "high" ? t("ai.priorityHigh") : s === "low" ? t("ai.priorityLow") : t("ai.priorityMedium");
 }
 
 function truncate(s: string, n: number): string {

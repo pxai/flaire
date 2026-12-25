@@ -1,3 +1,4 @@
+import { phrasesCompartment, editorPhrases } from "../i18n/phrases";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
@@ -84,6 +85,7 @@ export function createEditor(config: EditorConfig): EditorView {
       updateListener,
       appearanceTheme,
       EditorView.lineWrapping,
+      phrasesCompartment.of(editorPhrases()),
       config.extensions ?? [],
     ],
   });

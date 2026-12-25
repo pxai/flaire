@@ -1,3 +1,4 @@
+import { t, LOCALES, languageName, systemLocale } from "../i18n";
 import {
   getSettings,
   setTheme,
@@ -16,6 +17,8 @@ import {
   setLanguageTool,
   setLanguageToolConfig,
   setHistoryEnabled,
+  setUiLanguage,
+  type UiLanguage,
   setPomodoroMinutes,
   setForestOnStart,
   applyTheme,
@@ -39,13 +42,13 @@ export function openSettingsModal(onSaved?: () => void): void {
   overlay.className = "modal-overlay";
 
   const themeOptions = [
-    `<option value="system" ${settings.theme === "system" ? "selected" : ""}>System</option>`,
+    `<option value="system" ${settings.theme === "system" ? "selected" : ""}>${t("settings.system")}</option>`,
     ...getAvailableThemes().map(t =>
       `<option value="${escapeAttr(t.id)}" ${settings.theme === t.id ? "selected" : ""}>${escapeAttr(t.name)}</option>`),
   ].join("");
 
   const fontOptions = [
-    `<option value="" ${settings.fontFamily === null ? "selected" : ""}>Theme default</option>`,
+    `<option value="" ${settings.fontFamily === null ? "selected" : ""}>${t("menu.themeDefault")}</option>`,
     ...FONT_FAMILIES.map(f =>
       `<option value="${escapeAttr(f.value)}" ${settings.fontFamily === f.value ? "selected" : ""}>${escapeAttr(f.label)}</option>`),
   ].join("");
@@ -54,72 +57,83 @@ export function openSettingsModal(onSaved?: () => void): void {
 
   overlay.innerHTML = `
     <div class="modal settings-modal">
-      <h2>Settings</h2>
+      <h2>${t("settings.title")}</h2>
 
       <div class="settings-section">
-        <h3>Appearance</h3>
-        <label>Theme
+        <h3>${t("settings.language")}</h3>
+        <label>${t("settings.uiLanguage")}
+          <select id="setting-ui-language">
+            <option value="auto" ${settings.uiLanguage === "auto" ? "selected" : ""}>${t("settings.systemLanguage", { language: LOCALES.find(l => l.id === systemLocale())!.label })}</option>
+            ${LOCALES.map(l => `<option value="${l.id}" ${settings.uiLanguage === l.id ? "selected" : ""}>${l.label}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h3>${t("settings.appearance")}</h3>
+        <label>${t("settings.theme")}
           <select id="setting-theme">${themeOptions}</select>
         </label>
-        <label>Editor Background
+        <label>${t("settings.background")}
           <input type="color" id="setting-background" value="${/^#[0-9a-f]{6}$/i.test(bgValue) ? bgValue : "#fffff0"}">
         </label>
         <label class="settings-inline">
           <input type="checkbox" id="setting-background-default" ${settings.editorBackground === null ? "checked" : ""}>
-          Use theme background
+          ${t("settings.useThemeBackground")}
         </label>
       </div>
 
       <div class="settings-section">
-        <h3>Editor</h3>
-        <label>Font Family
+        <h3>${t("settings.editor")}</h3>
+        <label>${t("settings.fontFamily")}
           <select id="setting-font-family">${fontOptions}</select>
         </label>
-        <label>Font Size
+        <label>${t("settings.fontSize")}
           <input type="number" id="setting-font-size" value="${getResolvedFontSize()}" min="${MIN_FONT_SIZE}" max="${MAX_FONT_SIZE}">
         </label>
-        <label>Page Width (%)
+        <label>${t("settings.pageWidth")}
           <input type="number" id="setting-page-width" value="${settings.pageWidth}" min="${MIN_PAGE_WIDTH}" max="${MAX_PAGE_WIDTH}" step="5">
         </label>
         <label class="settings-inline">
           <input type="checkbox" id="setting-line-numbers" ${settings.showLineNumbers ? "checked" : ""}>
-          Show line numbers
+          ${t("settings.lineNumbers")}
         </label>
       </div>
 
       <div class="settings-section">
-        <h3>Spelling &amp; Grammar</h3>
+        <h3>${t("menu.spelling")}</h3>
         <label class="settings-inline">
           <input type="checkbox" id="setting-spellcheck" ${settings.spellcheck ? "checked" : ""}>
-          Underline spelling and grammar problems
+          ${t("settings.underline")}
         </label>
-        <label>Language
+        <label>${t("settings.spellLanguage")}
           <select id="setting-spell-language">${SPELL_LANGUAGES.map(l =>
-            `<option value="${l.id}" ${settings.spellLanguage === l.id ? "selected" : ""}>${l.label}</option>`).join("")}</select>
+            `<option value="${l.id}" ${settings.spellLanguage === l.id ? "selected" : ""}>${languageName(l.id)}</option>`).join("")}</select>
         </label>
-        <label class="settings-stacked">My dictionary <small>(one word per line, used in every file)</small>
+        <p class="settings-hint">${t("settings.spellLanguagesHint")}</p>
+        <label class="settings-stacked">${t("settings.myDictionary")} <small>${t("settings.myDictionaryNote")}</small>
           <textarea id="setting-user-words" rows="4" spellcheck="false">${escapeAttr(getUserWords().join("\n"))}</textarea>
         </label>
-        <p class="settings-hint">Words for one book are kept in <code>.flaire/dictionary.txt</code> in the book's folder.</p>
+        <p class="settings-hint">${t("settings.projectDictionary", { file: "<code>.flaire/dictionary.txt</code>" })}</p>
       </div>
 
       <div class="settings-section">
-        <h3>History</h3>
+        <h3>${t("settings.history")}</h3>
         <label class="settings-inline">
           <input type="checkbox" id="setting-history" ${settings.historyEnabled ? "checked" : ""}>
-          Keep a history of book projects
+          ${t("settings.keepHistory")}
         </label>
-        <p class="settings-hint">Every save, rename and delete is recorded with git in the book's <code>.git</code> folder, so you can see what changed and get back deleted files and text. Nothing leaves your computer.</p>
+        <p class="settings-hint">${t("settings.historyHint", { folder: "<code>.git</code>" })}</p>
       </div>
 
       <div class="settings-section">
-        <h3>Productivity</h3>
-        <label>Pomodoro length (minutes)
+        <h3>${t("settings.productivity")}</h3>
+        <label>${t("settings.pomodoroLength")}
           <input type="number" id="setting-pomodoro" min="1" max="180" value="${settings.pomodoroMinutes}">
         </label>
         <label class="settings-inline">
           <input type="checkbox" id="setting-forest-on-start" ${settings.forestOnStart ? "checked" : ""}>
-          Show the Writing Forest when Flaire first opens each day
+          ${t("settings.forestOnStart")}
         </label>
       </div>
 
@@ -127,51 +141,51 @@ export function openSettingsModal(onSaved?: () => void): void {
         <h3>LanguageTool</h3>
         <label class="settings-inline">
           <input type="checkbox" id="setting-lt-enabled" ${settings.ltEnabled ? "checked" : ""}>
-          Check with LanguageTool (replaces the built-in check)
+          ${t("settings.ltEnable")}
         </label>
-        <label>Server URL
+        <label>${t("settings.serverUrl")}
           <input type="text" id="setting-lt-url" value="${escapeAttr(settings.ltUrl)}" placeholder="languagetool.org">
         </label>
-        <label>Username (e-mail)
-          <input type="text" id="setting-lt-username" value="${escapeAttr(settings.ltUsername)}" placeholder="Premium only" autocomplete="off">
+        <label>${t("settings.username")}
+          <input type="text" id="setting-lt-username" value="${escapeAttr(settings.ltUsername)}" placeholder="${t("settings.premiumOnly")}" autocomplete="off">
         </label>
-        <label>API Key
-          <input type="password" id="setting-lt-key" value="${escapeAttr(settings.ltApiKey)}" placeholder="Premium only">
+        <label>${t("settings.apiKey")}
+          <input type="password" id="setting-lt-key" value="${escapeAttr(settings.ltApiKey)}" placeholder="${t("settings.premiumOnly")}">
         </label>
-        <label>Language
-          <select id="setting-lt-language">${LT_LANGUAGES.map(l =>
-            `<option value="${l.code}" ${settings.ltLanguage === l.code ? "selected" : ""}>${l.label}</option>`).join("")}</select>
+        <label>${t("settings.spellLanguage")}
+          <select id="setting-lt-language">${LT_LANGUAGES.map(code =>
+            `<option value="${code}" ${settings.ltLanguage === code ? "selected" : ""}>${code === "auto" ? t("settings.detectLanguage") : languageName(code)}</option>`).join("")}</select>
         </label>
         <p class="settings-hint" id="setting-lt-service"></p>
-        <p class="settings-hint">While it is on, your text is sent to that LanguageTool server as you write. Without an account the free service has limits (about 20 requests a minute). Your dictionaries apply too.</p>
+        <p class="settings-hint">${t("settings.ltHint")}</p>
       </div>
 
       <div class="settings-section">
-        <h3>Auto-save</h3>
-        <label>Interval (seconds, 0 = off)
+        <h3>${t("settings.autoSave")}</h3>
+        <label>${t("settings.autoSaveInterval")}
           <input type="number" id="setting-auto-save" value="${Math.floor(settings.autoSaveInterval / 1000)}" min="0" max="600">
         </label>
       </div>
 
       <div class="settings-section">
-        <h3>AI Configuration</h3>
-        <label>API URL
+        <h3>${t("settings.ai")}</h3>
+        <label>${t("settings.apiUrl")}
           <input type="text" id="setting-ai-url" value="${escapeAttr(settings.aiUrl)}" placeholder="https://api.anthropic.com">
         </label>
-        <label>API Key
+        <label>${t("settings.apiKey")}
           <input type="password" id="setting-ai-key" value="${escapeAttr(settings.aiKey)}" placeholder="sk-...">
         </label>
-        <label>Model
+        <label>${t("settings.model")}
           <input type="text" id="setting-ai-model" value="${escapeAttr(settings.aiModel)}">
         </label>
         <p class="settings-hint" id="setting-ai-detected"></p>${import.meta.env.MODE === "demo" ? `
-        <p class="settings-hint" id="setting-demo-keys">In the online demo, requests go straight from your browser to the provider. Your key is stored in this browser for this website until you delete it here. Use a key with a spending limit.</p>` : ""}
-        <p class="settings-hint">Works with Anthropic (Claude), OpenRouter, OpenAI, OpenCode Zen, Google Gemini, Ollama and other OpenAI-compatible servers; the provider is detected from the URL. The key is stored on this computer and sent only to that URL.</p>
+        <p class="settings-hint" id="setting-demo-keys">${t("settings.demoKeys")}</p>` : ""}
+        <p class="settings-hint">${t("settings.aiHint")}</p>
       </div>
 
       <div class="modal-actions">
-        <button data-action="cancel">Cancel</button>
-        <button class="primary" data-action="save">Save</button>
+        <button data-action="cancel">${t("common.cancel")}</button>
+        <button class="primary" data-action="save">${t("menu.save")}</button>
       </div>
     </div>
   `;
@@ -222,13 +236,15 @@ export function openSettingsModal(onSaved?: () => void): void {
   const updateDetected = () => {
     const id = detectProvider(aiUrlInput.value, aiKeyInput.value);
     if (!id) {
-      aiDetected.textContent = "Enter the API URL of your AI provider to use the AI tools.";
+      aiDetected.textContent = t("settings.aiNone");
       aiModelInput.placeholder = "";
       return;
     }
     const p = PROVIDERS[id];
-    aiDetected.textContent = `Detected: ${p.label}${aiUrlInput.value.trim() ? "" : ` (${p.defaultUrl})`}` +
-      (p.defaultModel ? `. Leave the model empty to use ${p.defaultModel}.` : ". Enter a model.");
+    const provider = `${p.label}${aiUrlInput.value.trim() ? "" : ` (${p.defaultUrl})`}`;
+    aiDetected.textContent = p.defaultModel
+      ? t("settings.aiDetectedDefault", { provider, model: p.defaultModel })
+      : t("settings.aiDetected", { provider });
     aiModelInput.placeholder = p.modelHint;
   };
   aiUrlInput.addEventListener("input", updateDetected);
@@ -248,8 +264,8 @@ export function openSettingsModal(onSaved?: () => void): void {
     const v = ltValues();
     const ep = resolveLtEndpoint({ ...v, preferredVariant: "" });
     const partial = (v.username.trim() === "") !== (v.apiKey.trim() === "");
-    ltService.textContent = `Uses ${ep.label}${ep.service === "custom" ? "" : ` (${ep.url.replace(/\/v2\/check$/, "")})`}.` +
-      (partial ? " Premium needs both the username and the API key." : "");
+    const service = `${ep.label}${ep.service === "custom" ? "" : ` (${ep.url.replace(/\/v2\/check$/, "")})`}`;
+    ltService.textContent = t("settings.ltUses", { service }) + (partial ? ` ${t("settings.ltPartial")}` : "");
   };
   ltInputs.forEach(el => el.addEventListener("input", updateLtService));
   updateLtService();
@@ -280,6 +296,7 @@ export function openSettingsModal(onSaved?: () => void): void {
         setAiKey(aiKey);
         setAiModel(aiModel);
         setHistoryEnabled((overlay.querySelector("#setting-history") as HTMLInputElement).checked);
+        setUiLanguage((overlay.querySelector("#setting-ui-language") as HTMLSelectElement).value as UiLanguage);
         setPomodoroMinutes(Number((overlay.querySelector("#setting-pomodoro") as HTMLInputElement).value));
         setForestOnStart((overlay.querySelector("#setting-forest-on-start") as HTMLInputElement).checked);
         setLanguageTool((overlay.querySelector("#setting-lt-enabled") as HTMLInputElement).checked);

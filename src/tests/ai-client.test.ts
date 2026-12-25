@@ -126,7 +126,7 @@ describe("requestReview: OpenAI-compatible providers", () => {
 
   it.each([
     [401, /rejected the API key/],
-    [404, /could not find model "m"/],
+    [404, /could not find model “m”/],
     [429, /Rate limit/],
     [500, /OpenAI error 500: boom/],
   ])("explains HTTP %i", async (status, message) => {

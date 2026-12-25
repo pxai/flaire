@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
 import { PROJECT_DIR, PROJECT_DICTIONARY, projectDictionaryContent } from "../spellcheck/dictionaries";
 
@@ -69,8 +70,8 @@ export type BookProjectResult =
  */
 export async function createBookProject(parentDir: string, title: string): Promise<BookProjectResult> {
   const folderName = sanitizeFolderName(title);
-  if (!folderName) return { ok: false, error: "Please enter a book title." };
-  if (!parentDir) return { ok: false, error: "Please choose a location." };
+  if (!folderName) return { ok: false, error: t("project.needTitle") };
+  if (!parentDir) return { ok: false, error: t("project.needLocation") };
 
   const projectDir = joinPath(parentDir, folderName);
 
@@ -78,7 +79,7 @@ export async function createBookProject(parentDir: string, title: string): Promi
     // Non-recursive: errors if the folder already exists, so we never overwrite a project
     await mkdir(projectDir);
   } catch (e) {
-    return { ok: false, error: `Could not create "${folderName}" (does it already exist?): ${String(e)}` };
+    return { ok: false, error: t("project.createError", { folder: folderName, error: String(e) }) };
   }
 
   try {
@@ -93,7 +94,7 @@ export async function createBookProject(parentDir: string, title: string): Promi
     await mkdir(joinPath(projectDir, PROJECT_DIR));
     await writeTextFile(joinPath(projectDir, PROJECT_DICTIONARY), projectDictionaryContent([]));
   } catch (e) {
-    return { ok: false, error: `Could not finish creating the project: ${String(e)}` };
+    return { ok: false, error: t("project.finishError", { error: String(e) }) };
   }
 
   return { ok: true, projectDir, firstFile: joinPath(projectDir, FIRST_FILE) };

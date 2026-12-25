@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { linter, forceLinting, type Diagnostic, type Action } from "@codemirror/lint";
 import { Compartment, StateEffect, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
@@ -47,12 +48,12 @@ export function toDiagnostics(issues: Issue[], projectRoot: string | null): Diag
     if (issue.kind === "spelling") {
       if (projectRoot) {
         actions.push({
-          name: "Add to project",
+          name: t("spell.addToProject"),
           apply: () => { void addProjectWord(projectRoot, issue.actual); },
         });
       }
       actions.push({
-        name: "Add to my dictionary",
+        name: t("spell.addToDictionary"),
         apply: () => addUserWord(issue.actual),
       });
     }
@@ -61,7 +62,7 @@ export function toDiagnostics(issues: Issue[], projectRoot: string | null): Diag
       from: issue.from,
       to: issue.to,
       severity: issue.kind === "spelling" ? "error" : "warning",
-      source: issue.kind === "spelling" ? "Spelling" : "Grammar",
+      source: issue.kind === "spelling" ? t("spell.spelling") : t("review.grammar"),
       message: issue.message,
       markClass: `cm-spell-${issue.kind}`,
       actions,
@@ -103,7 +104,7 @@ export function spellcheck(getContext: () => SpellcheckContext): Extension {
     const ignore = [...BUILTIN_WORDS, ...getUserWords(), ...(root ? await getProjectWords(root) : [])];
     // The document changed while the dictionary loaded: the linter runs again for the new text.
     if (view.state.doc.toString() !== text) return [];
-    return toDiagnostics(checkText(text, speller, { ignore }), root);
+    return toDiagnostics(checkText(text, speller, { ignore, language: ctx.language }), root);
   };
 
   return [

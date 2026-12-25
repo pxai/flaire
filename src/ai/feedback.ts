@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /**
  * The review format defined in docs/flaire/AGENT_EDITOR.md ("OUTPUT FORMAT"), parsed leniently
  * because not every provider can enforce a JSON schema.
@@ -53,7 +54,7 @@ export type ParseResult = { ok: true; feedback: AiFeedback } | { ok: false; erro
 export function parseFeedback(text: string): ParseResult {
   const json = extractJson(text);
   if (json === undefined) {
-    return { ok: false, error: "The AI reply was not in the expected format. Try again, or try another model." };
+    return { ok: false, error: t("aiErr.format") };
   }
 
   let summary = "";

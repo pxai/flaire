@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -111,7 +112,7 @@ function showHint(): void {
   const hint = document.createElement("div");
   hint.className = "full-screen-hint";
   hint.setAttribute("role", "status");
-  hint.textContent = "Press Esc to leave full screen";
+  hint.textContent = t("fullScreen.hint");
   document.body.appendChild(hint);
   hintTimer = setTimeout(() => {
     hint.classList.add("fading");

@@ -1,3 +1,4 @@
+import { t, tn, formatDate, onLocaleChange } from "../i18n";
 import {
   findHistoryRoot, getRepoState, getHistory, getChanges, getVersions, onHistoryChange, turnOnHistory, isHistoryEnabled,
 } from "../history/service";
@@ -49,6 +50,7 @@ export function renderChangesPanel(el: HTMLElement, h: ChangesHost): void {
   host = h;
   el.addEventListener("click", onClick);
   onHistoryChange(root => { if (root === state.root) void refreshChanges(); });
+  onLocaleChange(render);
   render();
 }
 
@@ -95,7 +97,7 @@ async function load(): Promise<void> {
     }
     state.error = null;
   } catch (e) {
-    state.error = `Could not read the history: ${String(e)}`;
+    state.error = t("history.readError", { error: String(e) });
   }
   state.loading = false;
   render();
@@ -106,33 +108,33 @@ function render(): void {
   const folderName = state.root ? nameOf(state.root) : "";
   let body: string;
   if (!isHistoryEnabled()) {
-    body = `<p class="changes-empty">History is turned off.</p>
-      <p class="changes-hint"><button class="link-button" data-changes-action="settings">Turn it on in Settings</button></p>`;
+    body = `<p class="changes-empty">${t("history.off")}</p>
+      <p class="changes-hint"><button class="link-button" data-changes-action="settings">${t("history.turnOnInSettings")}</button></p>`;
   } else if (!state.folder) {
-    body = `<p class="changes-empty">Open a book project to see its history.</p>`;
+    body = `<p class="changes-empty">${t("history.openProject")}</p>`;
   } else if (!state.root) {
-    body = `<p class="changes-empty">This folder isn't a book project, so no history is kept.</p>
-      <button class="changes-turn-on" data-changes-action="turn-on">Keep history for “${escapeHtml(nameOf(state.folder))}”</button>`;
+    body = `<p class="changes-empty">${t("history.notProject")}</p>
+      <button class="changes-turn-on" data-changes-action="turn-on">${t("history.keepFor", { folder: escapeHtml(nameOf(state.folder)) })}</button>`;
   } else if (state.loading) {
-    body = `<p class="changes-empty">Loading history…</p>`;
+    body = `<p class="changes-empty">${t("history.loading")}</p>`;
   } else if (state.error) {
     body = `<p class="changes-error" role="alert">${escapeHtml(state.error)}</p>`;
   } else if (state.repo === "external") {
-    body = `<p class="changes-empty">This book already has a git repository that Flaire doesn't manage, so changes aren't recorded automatically.</p>
-      <button class="changes-turn-on" data-changes-action="turn-on">Record changes in this repository</button>
+    body = `<p class="changes-empty">${t("history.external")}</p>
+      <button class="changes-turn-on" data-changes-action="turn-on">${t("history.recordHere")}</button>
       ${renderEntries()}`;
   } else if (state.repo === "none" || state.entries.length === 0) {
-    body = `<p class="changes-empty">No history yet. It starts with the next save.</p>`;
+    body = `<p class="changes-empty">${t("history.none")}</p>`;
   } else {
     body = renderEntries();
   }
 
   const count = state.entries.length;
-  const versions = count ? ` · ${count}${count >= state.depth ? "+" : ""} version${count === 1 ? "" : "s"}` : "";
+  const versions = count ? ` · ${count >= state.depth ? t("history.versionsMore", { count }) : tn("history.versions", count)}` : "";
   container.innerHTML = `
     <div class="sidebar-path changes-project">
-      <span class="changes-project-name" title="${escapeAttr(state.root ?? "")}">${state.root ? `${escapeHtml(folderName)}${versions}` : "History"}</span>
-      <button class="changes-refresh" data-changes-action="refresh" title="Refresh">↻</button>
+      <span class="changes-project-name" title="${escapeAttr(state.root ?? "")}">${state.root ? `${escapeHtml(folderName)}${versions}` : t("settings.history")}</span>
+      <button class="changes-refresh" data-changes-action="refresh" title="${t("history.refresh")}">↻</button>
     </div>
     <div class="changes-body">${body}</div>`;
 }
@@ -150,32 +152,32 @@ function renderEntries(): string {
     html += `<li class="change-entry${open ? " expanded" : ""}" data-oid="${e.oid}">
       <button class="change-head" data-changes-action="toggle" title="${escapeAttr(e.message)}">
         <span class="change-time">${timeLabel(e.time)}</span>
-        <span class="change-summary">${escapeHtml(shortSummary(e.summary))}</span>
+        <span class="change-summary">${escapeHtml(shortSummary(displaySummary(e.summary)))}</span>
       </button>
       ${open ? renderFiles(e.oid) : ""}
     </li>`;
   }
   html += `</ul>`;
   if (state.entries.length >= state.depth) {
-    html += `<button class="changes-more" data-changes-action="more">Show older changes</button>`;
+    html += `<button class="changes-more" data-changes-action="more">${t("history.older")}</button>`;
   }
   return html;
 }
 
 const BADGE: Record<FileChange["kind"], string> = { added: "A", modified: "M", deleted: "D" };
-const KIND_TITLE: Record<FileChange["kind"], string> = { added: "Added", modified: "Changed", deleted: "Deleted" };
+const KIND_KEY = { added: "history.added", modified: "history.modified", deleted: "history.deleted" } as const;
 
 function renderFiles(oid: string): string {
   const files = state.changes.get(oid);
-  if (!files) return `<div class="change-files-loading">Loading…</div>`;
-  if (!files.length) return `<div class="change-files-loading">No file changes</div>`;
+  if (!files) return `<div class="change-files-loading">${t("common.loading")}</div>`;
+  if (!files.length) return `<div class="change-files-loading">${t("history.noFiles")}</div>`;
   return `<ul class="change-files">${files.map(f => `
     <li class="change-file change-${f.kind}" data-path="${escapeAttr(f.path)}" data-kind="${f.kind}">
-      <button class="change-file-open" data-changes-action="diff" title="${KIND_TITLE[f.kind]}: ${escapeAttr(f.path)}">
+      <button class="change-file-open" data-changes-action="diff" title="${t(KIND_KEY[f.kind])}: ${escapeAttr(f.path)}">
         <span class="change-badge">${BADGE[f.kind]}</span>
         <span class="change-file-name">${escapeHtml(f.path)}</span>
       </button>
-      ${f.kind === "deleted" ? `<button class="change-recover" data-changes-action="recover" title="Get this file back">Recover</button>` : ""}
+      ${f.kind === "deleted" ? `<button class="change-recover" data-changes-action="recover" title="${t("history.recoverTitle")}">${t("history.recover")}</button>` : ""}
     </li>`).join("")}</ul>`;
 }
 
@@ -200,9 +202,9 @@ async function onClick(ev: Event): Promise<void> {
       if (!dir) return;
       try {
         await turnOnHistory(dir);
-        host.notify(`Keeping history for ${nameOf(dir)}`);
+        host.notify(t("history.keeping", { folder: nameOf(dir) }));
       } catch (e) {
-        host.notify(`Could not start the history: ${String(e)}`, true);
+        host.notify(t("history.startError", { error: String(e) }), true);
       }
       state.entries = [];
       await refreshChanges();
@@ -234,11 +236,11 @@ async function onClick(ev: Event): Promise<void> {
 async function recover(oid: string, path: string): Promise<void> {
   const { before } = await getVersions(state.root!, oid, path);
   if (before === null) {
-    host!.notify(`${path} can't be recovered (it isn't a text file)`, true);
+    host!.notify(t("history.notText", { file: path }), true);
     return;
   }
   const written = await host!.recoverFile(`${state.root}/${path}`, before);
-  if (written) host!.notify(`Recovered ${nameOf(written)}`);
+  if (written) host!.notify(t("history.recovered", { file: nameOf(written) }));
 }
 
 async function showDiff(oid: string, path: string, kind: FileChange["kind"]): Promise<void> {
@@ -246,25 +248,25 @@ async function showDiff(oid: string, path: string, kind: FileChange["kind"]): Pr
   const entry = state.entries.find(e => e.oid === oid);
   const { before, after } = await getVersions(root, oid, path);
   if (before === null && after === null) {
-    host!.notify(`${path} isn't a text file, so its changes can't be shown`, true);
+    host!.notify(t("history.cantShow", { file: path }), true);
     return;
   }
   const fullPath = `${root}/${path}`;
   const when = entry ? `${dayLabel(entry.time)}, ${timeLabel(entry.time)}` : "";
   const actions = [];
   if (kind === "deleted") {
-    actions.push({ label: "Recover file", primary: true, run: async () => { await recover(oid, path); return true; } });
+    actions.push({ label: t("history.recoverFile"), primary: true, run: async () => { await recover(oid, path); return true; } });
   } else {
     if (before !== null) {
-      actions.push({ label: "Restore the version before", run: () => restore(fullPath, before) });
+      actions.push({ label: t("history.restoreBefore"), run: () => restore(fullPath, before) });
     }
     if (after !== null) {
-      actions.push({ label: "Restore this version", primary: true, run: () => restore(fullPath, after) });
+      actions.push({ label: t("history.restoreThis"), primary: true, run: () => restore(fullPath, after) });
     }
   }
   openDiffViewer({
     title: path,
-    subtitle: [entry?.summary, when].filter(Boolean).join(" · "),
+    subtitle: [entry ? displaySummary(entry.summary) : "", when].filter(Boolean).join(" · "),
     before: before ?? "",
     after: after ?? "",
     actions,
@@ -274,21 +276,42 @@ async function showDiff(oid: string, path: string, kind: FileChange["kind"]): Pr
 
 async function restore(fullPath: string, text: string): Promise<boolean> {
   const ok = await host!.applyText(fullPath, () => text);
-  if (ok) host!.notify(`Restored ${nameOf(fullPath)}. Save to keep it, or undo.`);
+  if (ok) host!.notify(t("history.restored", { file: nameOf(fullPath) }));
   return ok;
 }
 
 async function putBackChange(fullPath: string, change: Extract<DiffBlock, { type: "change" }>): Promise<boolean> {
   const ok = await host!.applyText(fullPath, current => putBack(current, change));
   host!.notify(ok
-    ? `Put the text back into ${nameOf(fullPath)}. Save to keep it, or undo.`
-    : `Couldn't find where that text was in ${nameOf(fullPath)}. Copy it instead.`, !ok);
+    ? t("history.putBack", { file: nameOf(fullPath) })
+    : t("history.putBackFailed", { file: nameOf(fullPath) }), !ok);
   return ok;
 }
 
 /** "Saved Chapters/chapter001.md" → "Saved chapter001.md"; the full text is in the tooltip. */
 export function shortSummary(summary: string): string {
   return summary.replace(/(?:[^\s/]+\/)+([^\s/]+)/g, "$1");
+}
+
+/**
+ * Commit messages are written in English ("Saved Chapters/one.md"), so the history reads the
+ * same in every language; show the ones Flaire writes in the interface language.
+ */
+export function displaySummary(summary: string): string {
+  const known: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
+    [/^Started the book$/, () => t("history.msgStarted")],
+    [/^Closed Flaire$/, () => t("history.msgClosed")],
+    [/^Saved(?: (.+))?$/, m => t("history.msgSaved", { file: m[1] ?? "" }).trim()],
+    [/^Created(?: (.+))?$/, m => t("history.msgCreated", { file: m[1] ?? "" }).trim()],
+    [/^Deleted(?: (.+))?$/, m => t("history.msgDeleted", { file: m[1] ?? "" }).trim()],
+    [/^Recovered(?: (.+))?$/, m => t("history.msgRecovered", { file: m[1] ?? "" }).trim()],
+    [/^Renamed (.+?) to (.+)$/, m => t("history.msgRenamed", { from: m[1], to: m[2] })],
+  ];
+  for (const [re, fmt] of known) {
+    const m = summary.match(re);
+    if (m) return fmt(m);
+  }
+  return summary;
 }
 
 function nameOf(path: string): string {
@@ -300,9 +323,9 @@ function dayLabel(time: number): string {
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  if (same(d, today)) return "Today";
-  if (same(d, yesterday)) return "Yesterday";
-  return d.toLocaleDateString(undefined, {
+  if (same(d, today)) return t("date.today");
+  if (same(d, yesterday)) return t("date.yesterday");
+  return formatDate(d, {
     weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
   });
 }

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /**
  * Which AI service the configured URL (or key) points at. Anthropic is called through its
  * official SDK; every other provider speaks the OpenAI-compatible chat-completions API.
@@ -109,12 +110,13 @@ export interface AiEndpoint {
 
 export type EndpointResult = { ok: true; endpoint: AiEndpoint } | { ok: false; error: string };
 
-export const SETUP_HINT = "Open Settings → AI Configuration to set the API URL, key and model.";
+/** Where to set up the AI (a function: it follows the interface language) */
+export const setupHint = () => t("aiErr.setupHint");
 
 /** Turn the user's settings into a usable endpoint, or explain what is missing. */
 export function resolveEndpoint(settings: { aiUrl: string; aiKey: string; aiModel: string }): EndpointResult {
   const id = detectProvider(settings.aiUrl, settings.aiKey);
-  if (!id) return { ok: false, error: `No AI provider is configured. ${SETUP_HINT}` };
+  if (!id) return { ok: false, error: `${t("aiErr.noProvider")} ${setupHint()}` };
 
   const provider = PROVIDERS[id];
   const baseUrl = normalizeBaseUrl(settings.aiUrl.trim() || provider.defaultUrl, id);
@@ -122,10 +124,10 @@ export function resolveEndpoint(settings: { aiUrl: string; aiKey: string; aiMode
   const model = settings.aiModel.trim() || provider.defaultModel || "";
 
   if (provider.needsKey && !apiKey) {
-    return { ok: false, error: `${provider.label} needs an API key. ${SETUP_HINT}` };
+    return { ok: false, error: `${t("aiErr.needsKey", { provider: provider.label })} ${setupHint()}` };
   }
   if (!model) {
-    return { ok: false, error: `Choose a model for ${provider.label} (${provider.modelHint}). ${SETUP_HINT}` };
+    return { ok: false, error: `${t("aiErr.chooseModel", { provider: provider.label, hint: provider.modelHint })} ${setupHint()}` };
   }
   return { ok: true, endpoint: { provider, baseUrl, apiKey, model } };
 }

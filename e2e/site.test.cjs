@@ -137,3 +137,69 @@ test("shows build date and file sizes when the GitHub API answers", async ({ pag
   await expect(page.locator('.file[data-asset="Flaire-macos-universal.dmg"] [data-size]')).toContainText("12.0 MB");
   await expect(page.locator("#build-info")).toContainText("Built");
 });
+
+test.describe("languages (US-025)", () => {
+  const SITE_I18N = (() => {
+    const window = {};
+    new Function("window", fs.readFileSync(path.join(ROOT, "docs/assets/i18n.js"), "utf8"))(window);
+    return window.FLAIRE_SITE_I18N;
+  })();
+
+  test("every language translates every text on the page, keeping its markup", async ({ page }) => {
+    await open(page);
+    const keys = await page.locator("[data-i18n], [data-i18n-alt]").evaluateAll(els => els.map(el => el.dataset.i18n || el.dataset.i18nAlt));
+    const english = await page.locator("[data-i18n]").evaluateAll(els => Object.fromEntries(els.map(el => [el.dataset.i18n, el.innerHTML])));
+    const tags = s => (s.match(/<[^>]+>/g) || []).sort().join();
+    expect(Object.keys(SITE_I18N).sort()).toEqual(["de", "es", "fr", "it", "pt"]);
+    for (const [lang, texts] of Object.entries(SITE_I18N)) {
+      for (const key of [...keys, "meta.title", "meta.description", "dl.windows", "dl.macos", "dl.linux", "build.built", "nav.language"]) {
+        expect(texts[key], `${lang} ${key}`).toBeTruthy();
+        if (english[key]) expect(tags(texts[key]), `${lang} ${key}`).toBe(tags(english[key].trim()));
+      }
+    }
+  });
+
+  test("the language picker translates the page and remembers the choice", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator(".hero .tagline")).toHaveText("A quiet page for writing your book.");
+    await page.locator("#site-language").selectOption("fr");
+    await expect(page.locator(".hero .tagline")).toHaveText("Une page calme pour écrire votre livre.");
+    await expect(page.locator('.nav-links a[href="demo/"]')).toHaveText("Essayer en ligne");
+    await expect(page.locator("#screenshot")).toHaveAttribute("alt", /^Flaire avec un projet de livre/);
+    await expect(page).toHaveTitle("Flaire — un éditeur de livres pour les écrivains");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    // Links inside translated text still work
+    await expect(page.locator('.hero .other a[href="#download"]')).toHaveText("Tous les téléchargements");
+
+    await page.reload();
+    await expect(page.locator("#site-language")).toHaveValue("fr");
+    await page.locator("#site-language").selectOption("en");
+    await expect(page.locator(".hero .tagline")).toHaveText("A quiet page for writing your book.");
+  });
+
+  test("?lang= picks a language", async ({ page }) => {
+    await page.route("https://api.github.com/**", r => r.abort());
+    await page.goto(PAGE + "?lang=it");
+    await expect(page.locator("#editorial h2")).toHaveText("Un editor accanto alla pagina");
+  });
+});
+
+test.describe("in a Spanish browser on macOS", () => {
+  test.use({ locale: "es-ES", userAgent: UA.macos });
+  test("the page is in Spanish, with a translated download button and build date", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }));
+    await page.route("https://api.github.com/repos/pxai/flaire/releases/tags/latest-build", r => r.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ published_at: "2026-12-24T10:00:00Z", assets: [] }),
+    }));
+    await page.goto(PAGE);
+    await expect(page.locator("#site-language")).toHaveValue("es");
+    await expect(page.locator("#hero-download")).toContainText("Descargar para macOS");
+    await expect(page.locator("#features h2")).toHaveText("Todo lo que necesita un manuscrito");
+    await expect(page.locator("#build-info")).toContainText("Generada el 24 de diciembre de 2026");
+    await page.locator("#site-language").selectOption("de");
+    await expect(page.locator("#hero-download")).toContainText("Für macOS herunterladen");
+    await expect(page.locator("#build-info")).toContainText("Gebaut am 24. Dezember 2026");
+  });
+});

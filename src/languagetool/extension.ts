@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { linter, type Diagnostic, type Action } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
@@ -44,8 +45,8 @@ export function toLtDiagnostics(issues: LtIssue[], projectRoot: string | null): 
       apply: (view, from, to) => view.dispatch({ changes: { from, to, insert: value } }),
     }));
     if (issue.kind === "spelling") {
-      if (projectRoot) actions.push({ name: "Add to project", apply: () => void addProjectWord(projectRoot, issue.actual) });
-      actions.push({ name: "Add to my dictionary", apply: () => addUserWord(issue.actual) });
+      if (projectRoot) actions.push({ name: t("spell.addToProject"), apply: () => void addProjectWord(projectRoot, issue.actual) });
+      actions.push({ name: t("spell.addToDictionary"), apply: () => addUserWord(issue.actual) });
     }
     return {
       from: issue.from,

@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 export const dictionaryAlias = {
   "dictionary-en-files": fileURLToPath(new URL("./node_modules/dictionary-en", import.meta.url)),
   "dictionary-en-gb-files": fileURLToPath(new URL("./node_modules/dictionary-en-gb", import.meta.url)),
+  "dictionary-es-files": fileURLToPath(new URL("./node_modules/dictionary-es", import.meta.url)),
+  "dictionary-nl-files": fileURLToPath(new URL("./node_modules/dictionary-nl", import.meta.url)),
 };
 
 const host = process.env.TAURI_DEV_HOST;

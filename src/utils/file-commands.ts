@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 
@@ -22,7 +23,7 @@ export async function openFileDialog(): Promise<string | null> {
       multiple: false,
       filters: [
         {
-          name: "Documents",
+          name: t("fs.documents"),
           extensions: ALLOWED_EXTENSIONS,
         },
       ],
@@ -53,14 +54,14 @@ export async function openFolderDialog(): Promise<string | null> {
 
 export async function loadFile(path: string): Promise<OpenFileResult> {
   if (!isFileTypeAllowed(path)) {
-    return { ok: false, error: `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}` };
+    return { ok: false, error: t("fsErr.unsupported", { types: ALLOWED_EXTENSIONS.join(", ") }) };
   }
 
   try {
     const content = await readTextFile(path);
     return { ok: true, content, path };
   } catch (e) {
-    return { ok: false, error: `Could not read file: ${String(e)}` };
+    return { ok: false, error: t("fsErr.readFile", { error: String(e) }) };
   }
 }
 
@@ -69,7 +70,7 @@ export async function saveFileDialog(): Promise<string | null> {
     const selected = await save({
       filters: [
         {
-          name: "Documents",
+          name: t("fs.documents"),
           extensions: ALLOWED_EXTENSIONS,
         },
       ],
@@ -84,13 +85,13 @@ export async function saveFileDialog(): Promise<string | null> {
 
 export async function writeFile(path: string, content: string): Promise<SaveFileResult> {
   if (!isFileTypeAllowed(path)) {
-    return { ok: false, error: `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}` };
+    return { ok: false, error: t("fsErr.unsupported", { types: ALLOWED_EXTENSIONS.join(", ") }) };
   }
 
   try {
     await writeTextFile(path, content);
     return { ok: true, path };
   } catch (e) {
-    return { ok: false, error: `Could not save file: ${String(e)}` };
+    return { ok: false, error: t("fsErr.saveFile", { error: String(e) }) };
   }
 }

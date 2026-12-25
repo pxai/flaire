@@ -1,3 +1,7 @@
+import { setLocale, LOCALES, type Locale } from "../i18n";
+import { spellLanguageFor } from "../spellcheck/dictionary";
+
+export type UiLanguage = Locale | "auto";
 import { THEMES, getTheme, getBuiltinTheme, type EditorTheme, type ThemeType } from "../themes";
 import type { SpellLanguage } from "../spellcheck/dictionary";
 import { MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH, DEFAULT_PAGE_WIDTH } from "../themes/presets";
@@ -38,6 +42,8 @@ export interface Settings {
   ltLanguage: string;
   /** Keep a git history of book projects, committed on every save, rename and delete */
   historyEnabled: boolean;
+  /** Interface language, or "auto" for the system's */
+  uiLanguage: UiLanguage;
   /** Length of a pomodoro in minutes */
   pomodoroMinutes: number;
   /** Show the Writing Forest when the app opens (once there is something to show) */
@@ -52,7 +58,8 @@ const DEFAULTS: Settings = {
   editorBackground: null,
   showLineNumbers: false,
   spellcheck: true,
-  spellLanguage: "en-US",
+  // The system's language when there is a built-in dictionary for it
+  spellLanguage: typeof navigator === "undefined" ? "en-US" : spellLanguageFor(navigator.language ?? "") ?? "en-US",
   pageWidth: DEFAULT_PAGE_WIDTH,
   autoSaveInterval: 0,
   aiUrl: "",
@@ -64,11 +71,13 @@ const DEFAULTS: Settings = {
   ltApiKey: "",
   ltLanguage: "auto",
   historyEnabled: true,
+  uiLanguage: "auto",
   pomodoroMinutes: 25,
   forestOnStart: true,
 };
 
 let current: Settings = load();
+setLocale(current.uiLanguage);
 
 function migrate(parsed: Partial<Settings>): Partial<Settings> {
   if (!parsed.version || parsed.version < 2) {
@@ -98,12 +107,14 @@ function save(): void {
 /** Re-read settings from storage (used by tests to simulate an app restart). */
 export function reloadSettings(): void {
   current = load();
+  setLocale(current.uiLanguage);
   applyTheme();
 }
 
 export function resetSettings(): void {
   current = { ...DEFAULTS };
   save();
+  setLocale(current.uiLanguage);
   applyTheme();
 }
 
@@ -197,6 +208,12 @@ export function setPomodoroMinutes(minutes: number): void {
 export function setForestOnStart(show: boolean): void {
   current.forestOnStart = show;
   save();
+}
+
+export function setUiLanguage(language: UiLanguage): void {
+  current.uiLanguage = language === "auto" || LOCALES.some(l => l.id === language) ? language : "auto";
+  save();
+  setLocale(current.uiLanguage);
 }
 
 export function setHistoryEnabled(enabled: boolean): void {

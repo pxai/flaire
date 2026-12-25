@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { openFolderDialog } from "../utils/file-commands";
 import { createBookProject, sanitizeFolderName, joinPath, BOOK_LAYOUT, type BookProjectResult } from "../utils/book-project";
 
@@ -17,15 +18,15 @@ export function openNewProjectModal({ defaultLocation, onCreated }: NewProjectOp
 
   overlay.innerHTML = `
     <div class="modal new-project-modal" role="dialog" aria-labelledby="new-project-heading">
-      <h2 id="new-project-heading">New Book Project</h2>
+      <h2 id="new-project-heading">${t("project.title")}</h2>
       <div class="settings-section">
-        <label>Book title
-          <input type="text" id="project-title" placeholder="My Novel" autocomplete="off">
+        <label>${t("project.bookTitle")}
+          <input type="text" id="project-title" placeholder="${t("project.placeholder")}" autocomplete="off">
         </label>
-        <label>Location
+        <label>${t("project.location")}
           <span class="project-location">
-            <input type="text" id="project-location" value="${escapeAttr(defaultLocation ?? "")}" placeholder="Choose a folder…" readonly>
-            <button type="button" data-action="browse">Browse…</button>
+            <input type="text" id="project-location" value="${escapeAttr(defaultLocation ?? "")}" placeholder="${t("project.chooseFolder")}" readonly>
+            <button type="button" data-action="browse">${t("project.browse")}</button>
           </span>
         </label>
         <p class="project-preview" id="project-preview"></p>
@@ -33,8 +34,8 @@ export function openNewProjectModal({ defaultLocation, onCreated }: NewProjectOp
         <p class="project-error" id="project-error" role="alert"></p>
       </div>
       <div class="modal-actions">
-        <button data-action="cancel">Cancel</button>
-        <button class="primary" data-action="create" disabled>Create</button>
+        <button data-action="cancel">${t("common.cancel")}</button>
+        <button class="primary" data-action="create" disabled>${t("project.create")}</button>
       </div>
     </div>
   `;
@@ -49,7 +50,7 @@ export function openNewProjectModal({ defaultLocation, onCreated }: NewProjectOp
     const folder = sanitizeFolderName(titleInput.value);
     const location = locationInput.value;
     createBtn.disabled = !folder || !location;
-    preview.textContent = folder && location ? `Creates ${joinPath(location, folder)}` : "";
+    preview.textContent = folder && location ? t("project.creates", { path: joinPath(location, folder) }) : "";
     errorEl.textContent = "";
   };
 
