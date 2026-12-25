@@ -1,4 +1,5 @@
 import { getRecentFiles } from "../state/recent-files";
+import { isFullScreen } from "./full-screen";
 import { isSidebarOpen } from "../state/sidebar";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getAvailableThemes, getResolvedTheme } from "../state/settings";
@@ -103,6 +104,7 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="open-changes">Changes (History)</div>
           <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}Toggle AI Tools</div>
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
+          <div class="menu-item" data-action="toggle-full-screen">${isFullScreen() ? "✓ " : ""}Full Screen<span class="menu-shortcut">⇧⌘F</span></div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-line-numbers">${check(settings.showLineNumbers)}Line Numbers</div>
           <div class="menu-item${settings.ltEnabled ? " menu-item-muted" : ""}" data-action="toggle-spellcheck"${settings.ltEnabled ? ' title="LanguageTool is checking instead"' : ""}>${check(settings.spellcheck)}Spelling &amp; Grammar${settings.ltEnabled ? '<span class="menu-shortcut">LanguageTool on</span>' : ""}</div>

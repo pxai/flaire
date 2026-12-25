@@ -823,3 +823,18 @@ body.demo #app { height: auto; flex: 1; min-height: 0; }
   font-weight: 600; text-decoration: none; white-space: nowrap;
 }
 .demo-download:hover { opacity: 0.9; }
+
+/* ── Full screen: only the desk and the page ── */
+body.full-screen .menu-bar,
+body.full-screen .tab-bar,
+body.full-screen .sidebar,
+body.full-screen .ai-sidebar,
+body.full-screen .status-bar,
+body.full-screen .demo-banner { display: none !important; }
+body.full-screen .editor-container { --page-margin: 56px; }
+.full-screen-hint {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1000;
+  padding: 8px 16px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); color: #fff;
+  font: 13px var(--font-family); pointer-events: none; transition: opacity 0.6s;
+}
+.full-screen-hint.fading { opacity: 0; }

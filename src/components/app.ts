@@ -31,6 +31,7 @@ import { resolveLtEndpoint } from "../languagetool/client";
 import { renderLtPanel } from "./lt-panel";
 import { addRecentFile } from "../state/recent-files";
 import { renderMenuBar, refreshMenuBar } from "./menu-bar";
+import { installFullScreen, toggleFullScreen, onFullScreenChange } from "./full-screen";
 import { renderAiSidebar, refreshAiReview, selectAiIssue } from "./ai-sidebar";
 import { setAiMarks, setActiveAiMark, getAiMarkRange, type AiMark } from "../ai/extension";
 import { openSettingsModal } from "./settings-modal";
@@ -330,6 +331,9 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
         toggleAiSidebar();
         syncAiSidebarVisibility();
         break;
+      case "toggle-full-screen":
+        void toggleFullScreen();
+        break;
       case "toggle-statusbar":
         if (appRoot) {
           const statusBar = appRoot.querySelector(".status-bar") as HTMLElement;
@@ -366,6 +370,12 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   });
 
   document.addEventListener("keydown", handleKeyboard);
+
+  installFullScreen();
+  onFullScreenChange(() => {
+    if (menuBarEl) refreshMenuBar(menuBarEl);
+    editorView?.focus();
+  });
 
   if (options.initialFile) {
     const welcome = getActiveTab();
