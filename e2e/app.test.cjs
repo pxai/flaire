@@ -1662,6 +1662,83 @@ test("File → Export… writes the chosen chapters as an EPUB and a PDF", async
 
 // ── US-030: Tasks ──
 
+test("task cards move between columns by dragging, even where HTML drag and drop never arrives", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  // Like the desktop app's web view, which keeps drag events for files dropped on the window
+  await page.addInitScript(() => {
+    for (const type of ["dragstart", "dragenter", "dragover", "drop", "dragend"]) {
+      window.addEventListener(type, e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    }
+  });
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.__fakeFs.dirs.add("/books/.flaire");
+    window.__fakeFs.files.set("/books/.flaire/project.json", JSON.stringify({ title: "The Storm", created: "2026-01-01T00:00:00.000Z" }));
+  });
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="open-folder"]').click();
+  await expect(page.locator(".sidebar-root.is-book")).toBeVisible();
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await page.locator('[data-action="open-tasks"]').click();
+
+  const board = page.locator(".tasks-page");
+  const column = (i) => board.locator(".tasks-column").nth(i);
+  const titles = (i) => column(i).locator(".tasks-card-title");
+  for (const [i, names] of [[0, ["One", "Two"]], [1, ["Alpha", "Beta"]]]) {
+    for (const name of names) {
+      await column(i).locator(".tasks-add-card input").fill(name);
+      await column(i).locator(".tasks-add-card input").press("Enter");
+    }
+  }
+  await expect(titles(0)).toHaveText(["One", "Two"]);
+  await expect(titles(1)).toHaveText(["Alpha", "Beta"]);
+
+  /** Press on a card, move in steps (as a hand does), let go over a point. */
+  const dragCard = async (card, to, { release = true } = {}) => {
+    const from = await card.boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 });
+    if (release) await page.mouse.up();
+  };
+
+  // Between Alpha and Beta in Doing: the bar shows where, and it lands there
+  const beta = await column(1).locator(".tasks-card").nth(1).boundingBox();
+  await dragCard(column(0).locator(".tasks-card").first(), { x: beta.x + beta.width / 2, y: beta.y + 10 }, { release: false });
+  await expect(board.locator(".tasks-card-ghost")).toHaveCount(1);
+  await expect(column(1).locator(".tasks-drop")).toHaveCount(1);
+  await page.mouse.up();
+  await expect(titles(1)).toHaveText(["Alpha", "One", "Beta"]);
+  await expect(titles(0)).toHaveText(["Two"]);
+  await expect(board.locator(".tasks-card-ghost, .tasks-drop")).toHaveCount(0);
+  // Letting go didn't open the card
+  await expect(page.locator(".task-editor")).toHaveCount(0);
+
+  // Into the empty Done column
+  const done = await column(2).locator(".tasks-cards").boundingBox();
+  await dragCard(column(1).locator(".tasks-card").first(), { x: done.x + done.width / 2, y: done.y + 6 });
+  await expect(titles(2)).toHaveText(["Alpha"]);
+
+  // Escape while dragging puts the card back
+  const todo = await column(0).locator(".tasks-cards").boundingBox();
+  await dragCard(column(2).locator(".tasks-card").first(), { x: todo.x + todo.width / 2, y: todo.y + 4 }, { release: false });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(titles(2)).toHaveText(["Alpha"]);
+  await expect(board).toBeVisible(); // Escape cancelled the drag, not the board
+
+  // A plain click still opens a card
+  await column(0).locator(".tasks-card").first().click();
+  await expect(page.locator(".task-editor")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Saved in the book
+  await page.keyboard.press("Escape");
+  await expect(board).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(window.__fakeFs.files.get("/books/.flaire/tasks.json")));
+  expect(saved.columns.map(c => c.cards.map(card => card.title))).toEqual([["Two"], ["One", "Beta"], ["Alpha"]]);
+});
+
 test("Tools → Tasks… keeps a task board in the book", async ({ page }) => {
   await page.addInitScript(installFakeTauri);
   await page.goto("/");

@@ -1264,6 +1264,12 @@ body.full-screen .editor-container { --page-margin: 56px; }
 .tasks-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
 .tasks-card:focus-visible { outline: 2px solid var(--tb-accent); outline-offset: 2px; }
 .tasks-card.dragging { opacity: 0.35; }
+.tasks-card { touch-action: none; user-select: none; -webkit-user-select: none; }
+.tasks-card-ghost {
+  position: fixed; left: 0; top: 0; z-index: 2000; margin: 0; pointer-events: none; cursor: grabbing;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28); opacity: 0.96;
+}
+.tasks-dragging, .tasks-dragging * { cursor: grabbing !important; }
 .tasks-card-title, .tasks-card-desc { margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .tasks-card-title { font-size: 14px; font-weight: 600; line-height: 1.35; -webkit-line-clamp: 2; line-clamp: 2; }
 .tasks-card-title.untitled { font-style: italic; opacity: 0.6; }
