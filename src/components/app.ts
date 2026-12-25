@@ -16,7 +16,12 @@ import {
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar } from "./sidebar";
-import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir } from "../state/sidebar";
+import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir, refreshCurrentDir, getLeftPane, setLeftPane, onChange as onSidebarChange, type LeftPane } from "../state/sidebar";
+import { renderChangesPanel, refreshChanges, setChangesVisible } from "./changes-panel";
+import { recordChange, commitProject, recordOnClose } from "../history/service";
+import { exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
+import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openNewProjectModal } from "./new-project-modal";
 import { isAiSidebarOpen, toggleAiSidebar, setAiSidebarOpen, getRightPane, setRightPane, onChange as onAiSidebarChange, type RightPane } from "../state/ai-sidebar";
 import { languageTool, type LanguageToolContext } from "../languagetool/extension";
@@ -101,7 +106,11 @@ export function createApp(root: HTMLElement): void {
   root.innerHTML = `
     <div class="menu-bar" id="menu-bar"></div>
     <div class="main-layout">
-      <div class="sidebar collapsed" id="sidebar"></div>
+      <div class="sidebar collapsed" id="sidebar">
+        <div class="left-tabs" id="left-tabs"></div>
+        <div class="left-pane" id="explorer-pane"></div>
+        <div class="left-pane" id="changes-pane" hidden></div>
+      </div>
       <div class="main-content">
         <div class="tab-bar" id="tab-bar"></div>
         <div class="editor-container" id="editor-container"></div>
@@ -122,7 +131,8 @@ export function createApp(root: HTMLElement): void {
   const tabBarEl = root.querySelector("#tab-bar") as HTMLElement;
   const editorContainer = root.querySelector("#editor-container") as HTMLElement;
   wordCountEl = root.querySelector("#word-count") as HTMLElement;
-  const sidebarEl = root.querySelector("#sidebar") as HTMLElement;
+  const explorerEl = root.querySelector("#explorer-pane") as HTMLElement;
+  const changesEl = root.querySelector("#changes-pane") as HTMLElement;
   const aiSidebarEl = root.querySelector("#ai-panel") as HTMLElement;
   const ltPanelEl = root.querySelector("#lt-panel") as HTMLElement;
 
@@ -212,31 +222,27 @@ export function createApp(root: HTMLElement): void {
     },
   );
 
-  renderSidebar(sidebarEl, (path: string) => {
-    if (!editorView) return;
+  renderSidebar(explorerEl, (path: string) => { void openFileInTab(path); });
 
-    // Check if this file is already open in a tab
-    const existing = getTabs().find(t => t.filePath === path);
-    if (existing) {
-      syncTabContent();
-      switchTab(existing.id);
-      loadTabIntoEditor(existing);
-      refreshTabBar();
-      return;
-    }
-
-    loadFile(path).then(result => {
-      if (result.ok) {
-        syncTabContent();
-        const newId = createTab(result.path, result.content);
-        setTabFilePath(newId, result.path);
-        loadTabIntoEditor(getActiveTab()!);
-        refreshTabBar();
-        clearStatus();
-        addRecentFile(result.path);
-      }
-    });
+  renderChangesPanel(changesEl, {
+    getFolder: () => getCurrentDir() ?? parentDir(getActiveTab()?.filePath ?? null),
+    applyText: applyTextToFile,
+    recoverFile,
+    openSettings: handleSettings,
+    notify: (message, isError) => showStatus(message, isError),
   });
+  renderLeftTabs();
+  onSidebarChange(() => {
+    renderLeftTabs();
+    void refreshChanges();
+  });
+
+  // Record the book's state when Flaire closes
+  if (isTauri()) {
+    void getCurrentWindow().onCloseRequested(async () => {
+      await recordOnClose([getCurrentDir(), ...getTabs().map(t => t.filePath)]);
+    });
+  }
 
   renderRightTabs();
   onAiSidebarChange(renderRightTabs);
@@ -329,6 +335,10 @@ export function createApp(root: HTMLElement): void {
         break;
       case "toggle-languagetool":
         setLanguageToolEnabled(!getSettings().ltEnabled);
+        break;
+      case "open-changes":
+        showSidebar();
+        setLeftPane("changes");
         break;
       case "open-languagetool":
         showAiSidebar();
@@ -472,6 +482,7 @@ function handleNewProject(): void {
         if (menuBarEl) refreshMenuBar(menuBarEl);
       }
       showStatus(`Created book project ${projectDir}`);
+      void commitProject(projectDir, "Started the book");
     },
   });
 }
@@ -526,9 +537,89 @@ async function handleSaveAs(): Promise<void> {
   showStatus("Saved");
 }
 
-/** A hand-edited project dictionary takes effect as soon as it is saved. */
+/** After any save: reload a hand-edited project dictionary, and record the book's history. */
 function onFileSaved(path: string | null): void {
   if (isProjectDictionary(path)) reloadDictionaries();
+  if (path) void recordChange(path, "Saved");
+}
+
+function parentDir(path: string | null): string | null {
+  return path ? path.replace(/[\\/][^\\/]*$/, "") || "/" : null;
+}
+
+/** Show a file in the editor: switch to its tab, or open it in a new one. */
+async function openFileInTab(path: string): Promise<boolean> {
+  if (!editorView) return false;
+  const existing = getTabs().find(t => t.filePath === path);
+  if (existing) {
+    if (existing.id !== getActiveTab()?.id) {
+      syncTabContent();
+      switchTab(existing.id);
+      loadTabIntoEditor(existing);
+      refreshTabBar();
+    }
+    return true;
+  }
+  const result = await loadFile(path);
+  if (!result.ok) {
+    showStatus(result.error, true);
+    return false;
+  }
+  syncTabContent();
+  const newId = createTab(result.path, result.content);
+  setTabFilePath(newId, result.path);
+  loadTabIntoEditor(getActiveTab()!);
+  refreshTabBar();
+  clearStatus();
+  addRecentFile(result.path);
+  return true;
+}
+
+/** Open a file and replace its text in one undoable edit, leaving it unsaved. */
+async function applyTextToFile(path: string, transform: (current: string) => string | null): Promise<boolean> {
+  if (!(await openFileInTab(path)) || !editorView) return false;
+  const current = getEditorContent(editorView);
+  const next = transform(current);
+  if (next === null) return false;
+  if (next !== current) {
+    editorView.dispatch({ changes: { from: 0, to: editorView.state.doc.length, insert: next } });
+  }
+  editorView.focus();
+  return true;
+}
+
+/** Write a deleted file back, under a new name if its old one is taken, then open it. */
+async function recoverFile(path: string, text: string): Promise<string | null> {
+  let target = path;
+  if (await exists(target).catch(() => false)) {
+    target = path.replace(/(\.[^./\\]+)?$/, ext => ` (recovered)${ext}`);
+  }
+  try {
+    const dir = parentDir(target);
+    if (dir && !(await exists(dir).catch(() => false))) await mkdir(dir, { recursive: true });
+    await writeTextFile(target, text);
+  } catch (e) {
+    showStatus(`Could not recover ${target}: ${String(e)}`, true);
+    return null;
+  }
+  await recordChange(target, "Recovered");
+  await refreshCurrentDir();
+  if (/\.(md|txt)$/i.test(target)) await openFileInTab(target);
+  return target;
+}
+
+function renderLeftTabs(): void {
+  const el = appRoot?.querySelector("#left-tabs") as HTMLElement | null;
+  if (!el || !appRoot) return;
+  const pane = getLeftPane();
+  el.innerHTML = `
+    <button class="left-tab${pane === "explorer" ? " active" : ""}" data-pane="explorer">Explorer</button>
+    <button class="left-tab${pane === "changes" ? " active" : ""}" data-pane="changes">Changes</button>`;
+  el.querySelectorAll<HTMLButtonElement>(".left-tab").forEach(b =>
+    b.addEventListener("click", () => setLeftPane(b.dataset.pane as LeftPane)));
+  (appRoot.querySelector("#explorer-pane") as HTMLElement).hidden = pane !== "explorer";
+  (appRoot.querySelector("#changes-pane") as HTMLElement).hidden = pane !== "changes";
+  setChangesVisible(pane === "changes" && isSidebarOpen());
 }
 
 /** What the spell checker needs to know about the document in the editor. */
@@ -729,7 +820,8 @@ function handleQuit(): void {
     if (!ok) return;
   }
 
-  window.close();
+  if (isTauri()) void getCurrentWindow().close(); // runs the close handler, which records history
+  else window.close();
 }
 
 export function getEditorView(): EditorView | null {

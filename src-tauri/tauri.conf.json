@@ -39,5 +39,10 @@
     "resources": {
       "../docs/flaire/*": "./flaire-prompts/"
     }
+  },
+  "plugins": {
+    "fs": {
+      "requireLiteralLeadingDot": false
+    }
   }
 }

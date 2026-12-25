@@ -4,6 +4,7 @@ import { createTab, setTabFilePath } from "../state/tabs";
 import { loadFile } from "../utils/file-commands";
 import { addRecentFile } from "../state/recent-files";
 import { refreshIcons } from "../utils/icons";
+import { recordChange, findHistoryRoot, isHistoryEnabled } from "../history/service";
 
 const OPENABLE_EXTENSIONS = ["txt", "md"];
 
@@ -144,6 +145,7 @@ async function handleNewFile(): Promise<void> {
   const result = await createFile(filePath);
   if (result.ok) {
     await refreshCurrentDir();
+    void recordChange(filePath, "Created");
   } else {
     alert(result.error);
   }
@@ -175,18 +177,23 @@ async function handleRename(oldPath: string, oldName: string): Promise<void> {
   const result = await renameEntry(oldPath, newPath);
   if (result.ok) {
     await refreshCurrentDir();
+    void recordChange(newPath, `Renamed ${oldName} to`);
   } else {
     alert(result.error);
   }
 }
 
 async function handleDelete(path: string, name: string): Promise<void> {
-  const ok = confirm(`Delete "${name}"? This cannot be undone.`);
+  const recoverable = isHistoryEnabled() && (await findHistoryRoot(path)) !== null;
+  const ok = confirm(recoverable
+    ? `Delete "${name}"? You can get it back from Changes.`
+    : `Delete "${name}"? This cannot be undone.`);
   if (!ok) return;
 
   const result = await deleteEntry(path);
   if (result.ok) {
     await refreshCurrentDir();
+    void recordChange(path, "Deleted");
   } else {
     alert(result.error);
   }

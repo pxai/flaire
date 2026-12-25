@@ -5,6 +5,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        // Keep access to folders the user opened, so the last folder works after a restart
+        .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_http::init())
         .setup(|app| {
             let args: Vec<String> = std::env::args().collect();
