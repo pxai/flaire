@@ -838,3 +838,74 @@ body.full-screen .editor-container { --page-margin: 56px; }
   font: 13px var(--font-family); pointer-events: none; transition: opacity 0.6s;
 }
 .full-screen-hint.fading { opacity: 0; }
+
+/* ── Productivity: pomodoro timer and the Writing Forest (US-024) ── */
+.status-bar .pomodoro-timer {
+  display: inline-flex; align-items: center; gap: 4px;
+  font: 12px var(--font-family); font-variant-numeric: tabular-nums; color: var(--text-color);
+  background: none; border: 1px solid var(--toolbar-border); border-radius: 10px; padding: 0 8px; cursor: pointer;
+}
+.status-bar .pomodoro-timer:hover { border-color: #e74c3c; color: #e74c3c; }
+.status-bar .pomodoro-timer[hidden] { display: none; }
+
+.forest-page {
+  position: fixed; inset: 0; z-index: 900; overflow-y: auto;
+  background: var(--bg-color); color: var(--text-color);
+}
+.forest-inner { max-width: 980px; margin: 0 auto; padding: 32px 28px 40px; }
+.forest-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.forest-header h1 { font-family: var(--editor-font-family); font-size: 30px; font-weight: 700; margin: 0; }
+.forest-lead { margin: 6px 0 0; color: #888; font-size: 14px; max-width: 620px; }
+.forest-close { background: none; border: none; font-size: 26px; line-height: 1; color: #888; cursor: pointer; }
+.forest-close:hover { color: var(--text-color); }
+
+.forest-strip {
+  display: grid; grid-template-columns: repeat(14, 1fr); align-items: end; gap: 2px;
+  margin: 28px 0 8px; padding: 12px 8px 8px; border-radius: 12px;
+  background: linear-gradient(to bottom, color-mix(in srgb, #8fc9e8 22%, var(--bg-color)), var(--bg-color));
+}
+.forest-tree { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.forest-tree svg { width: 100%; max-width: 64px; height: auto; }
+.forest-tree figcaption { font-size: 11px; color: #888; white-space: nowrap; }
+.forest-tree:last-child figcaption { color: var(--text-color); font-weight: 600; }
+.pine-ground { fill: #c9b48a; opacity: 0.55; }
+.pine-seed { fill: #8a6b3f; }
+.pine-trunk { fill: #8a5a2b; }
+.pine-tier { stroke-linejoin: round; stroke-width: 5; }
+.pine-tier-a { fill: #3f9c5f; stroke: #3f9c5f; }
+.pine-tier-b { fill: #55b571; stroke: #55b571; }
+[data-theme="dark"] .pine-tier-a { fill: #4aa868; stroke: #4aa868; }
+[data-theme="dark"] .pine-tier-b { fill: #62c27e; stroke: #62c27e; }
+[data-theme="dark"] .forest-strip { background: linear-gradient(to bottom, color-mix(in srgb, #2c4a66 45%, var(--bg-color)), var(--bg-color)); }
+
+.forest-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 20px; }
+.forest-tile { border: 1px solid var(--toolbar-border); border-radius: 10px; padding: 12px 14px; background: var(--toolbar-bg); }
+.forest-tile-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.forest-tile-label { font-size: 12px; color: #888; margin-top: 2px; }
+.forest-tile-label span { white-space: nowrap; }
+
+.forest-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 20px; }
+.forest-chart { margin: 0; border: 1px solid var(--toolbar-border); border-radius: 10px; padding: 12px 14px 6px; }
+.forest-chart figcaption { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.forest-chart svg { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: var(--toolbar-border); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart-baseline { stroke: #aaa; stroke-width: 1; }
+.chart-axis { font-size: 10px; fill: #888; font-family: var(--font-family); }
+.chart-bar { fill: var(--accent-color); }
+.chart-hit { fill: transparent; }
+.chart-col.hover .chart-bar { fill: color-mix(in srgb, var(--accent-color) 75%, #000); }
+.chart-col.hover .chart-hit { fill: color-mix(in srgb, var(--accent-color) 8%, transparent); }
+.forest-tooltip {
+  position: fixed; z-index: 1000; pointer-events: none; padding: 4px 8px; border-radius: 6px;
+  background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 12px; white-space: nowrap;
+}
+
+.forest-table { margin-top: 14px; font-size: 13px; }
+.forest-table summary { cursor: pointer; color: #888; }
+.forest-table table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.forest-table th, .forest-table td { padding: 3px 14px 3px 0; text-align: right; }
+.forest-table th:first-child, .forest-table td:first-child { text-align: left; }
+.forest-table th { font-weight: 600; border-bottom: 1px solid var(--toolbar-border); }
+
+.forest-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.menu-item-muted[data-action=""]:hover { background: none; color: inherit; cursor: default; }

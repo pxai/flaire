@@ -51,6 +51,8 @@ export interface EditorConfig {
   checker?: Extension;
   /** Called with the issue id when an AI-review underline is clicked */
   onAiIssueClick?: (id: string) => void;
+  /** More extensions, such as the activity tracker */
+  extensions?: Extension[];
 }
 
 export function createEditor(config: EditorConfig): EditorView {
@@ -82,6 +84,7 @@ export function createEditor(config: EditorConfig): EditorView {
       updateListener,
       appearanceTheme,
       EditorView.lineWrapping,
+      config.extensions ?? [],
     ],
   });
 

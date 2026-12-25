@@ -1,6 +1,7 @@
 import { getRecentFiles } from "../state/recent-files";
 import { isFullScreen } from "./full-screen";
 import { isSidebarOpen } from "../state/sidebar";
+import { getPomodoro, formatRemaining } from "../productivity/pomodoro";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getAvailableThemes, getResolvedTheme } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS, PAGE_WIDTHS } from "../themes/presets";
@@ -98,6 +99,12 @@ function refresh(container: HTMLElement): void {
         </div>
       </div>
       <div class="menu-dropdown">
+        <button class="menu-trigger" data-menu="tools">Tools</button>
+        <div class="menu-panel" data-panel="tools">
+          ${toolsItems()}
+        </div>
+      </div>
+      <div class="menu-dropdown">
         <button class="menu-trigger" data-menu="view">View</button>
         <div class="menu-panel menu-panel-scroll" data-panel="view">
           <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
@@ -177,6 +184,19 @@ function refresh(container: HTMLElement): void {
 }
 
 const outsideClickBound = new WeakSet<HTMLElement>();
+
+function toolsItems(): string {
+  const settings = getSettings();
+  const p = getPomodoro();
+  const item = (action: string, label: string, enabled: boolean, note = "") =>
+    `<div class="menu-item${enabled ? "" : " menu-item-muted"}" data-action="${enabled ? action : ""}">${label}${note ? `<span class="menu-shortcut">${note}</span>` : ""}</div>`;
+  return `
+          ${item("start-pomodoro", "Start Pomodoro", !p.running, `${settings.pomodoroMinutes} min`)}
+          ${item("stop-pomodoro", "Stop Pomodoro", p.running, p.running ? `${formatRemaining(p.remaining)} left` : "")}
+          <div class="menu-item" data-action="pomodoro-settings">Pomodoro Settings…</div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="open-forest">Writing Forest &amp; Stats</div>`;
+}
 
 export function refreshMenuBar(container: HTMLElement): void {
   refresh(container);

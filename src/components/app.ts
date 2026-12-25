@@ -35,6 +35,10 @@ import { installFullScreen, toggleFullScreen, onFullScreenChange } from "./full-
 import { renderAiSidebar, refreshAiReview, selectAiIssue } from "./ai-sidebar";
 import { setAiMarks, setActiveAiMark, getAiMarkRange, type AiMark } from "../ai/extension";
 import { openSettingsModal } from "./settings-modal";
+import { openForest } from "./forest-page";
+import { activityTracker } from "../productivity/activity";
+import { recordActivity, hasActivity, takeDailyGreeting } from "../productivity/stats";
+import { startPomodoro, stopPomodoro, getPomodoro, formatRemaining, onPomodoroTick, onPomodoroFinished, chime, TOMATO_ICON } from "../productivity/pomodoro";
 import { listen } from "@tauri-apps/api/event";
 import { AI_PROMPTS } from "../data/ai-prompts";
 import {
@@ -49,7 +53,7 @@ import {
   getResolvedEditorBackground,
 } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS } from "../themes/presets";
-import { setSpellcheck, setLanguageTool } from "../state/settings";
+import { setSpellcheck, setLanguageTool, setForestOnStart } from "../state/settings";
 import { spellcheckCompartment, spellcheck, recheckSpelling, type SpellcheckContext } from "../spellcheck/extension";
 import { isProjectDictionary, reloadDictionaries } from "../spellcheck/dictionaries";
 import { openLintPanel } from "@codemirror/lint";
@@ -129,6 +133,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       </div>
     </div>
     <div class="status-bar">
+      <button class="pomodoro-timer" id="pomodoro-timer" title="Pomodoro running: click to stop" aria-label="Pomodoro running: click to stop" hidden></button>
       <span class="word-count" id="word-count">Words: 0</span>
     </div>
   `;
@@ -147,6 +152,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
     parent: editorContainer,
     initialContent: "",
     checker: checkingExtension(),
+    extensions: [activityTracker(added => recordActivity(added))],
     onAiIssueClick: id => {
       showAiSidebar();
       selectAiIssue(id);
@@ -296,6 +302,10 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   renderMenuBar(menuEl, (action, payload) => {
     switch (action) {
       case "new": handleNew(); break;
+      case "start-pomodoro": handleStartPomodoro(); break;
+      case "stop-pomodoro": stopPomodoro(); break;
+      case "open-forest": showForest(); break;
+      case "pomodoro-settings": handleSettings(); break;
       case "open": handleOpen(); break;
       case "open-folder": handleOpenFolder(); break;
       case "new-project": handleNewProject(); break;
@@ -376,6 +386,11 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
     if (menuBarEl) refreshMenuBar(menuBarEl);
     editorView?.focus();
   });
+
+  setupPomodoro(root);
+  // The forest greets you on the first start of the day, once there is something in it
+  const firstStartToday = takeDailyGreeting();
+  if (firstStartToday && getSettings().forestOnStart && hasActivity()) showForest();
 
   if (options.initialFile) {
     const welcome = getActiveTab();
@@ -810,6 +825,43 @@ function handleOpenPrompt(name: string): void {
   loadTabIntoEditor(getActiveTab()!);
   refreshTabBar();
   clearStatus();
+}
+
+function handleStartPomodoro(): void {
+  startPomodoro(getSettings().pomodoroMinutes);
+  showStatus(`Pomodoro started: ${getSettings().pomodoroMinutes} minutes of writing`);
+  editorView?.focus();
+}
+
+function setupPomodoro(root: HTMLElement): void {
+  const timerEl = root.querySelector("#pomodoro-timer") as HTMLButtonElement;
+  let wasRunning = false;
+  timerEl.addEventListener("click", () => stopPomodoro());
+  onPomodoroTick(p => {
+    timerEl.hidden = !p.running;
+    timerEl.innerHTML = p.running ? `${TOMATO_ICON}<span class="pomodoro-time">${formatRemaining(p.remaining)}</span>` : "";
+    const left = menuBarEl?.querySelector('[data-action="stop-pomodoro"] .menu-shortcut');
+    if (left && p.running) left.textContent = `${formatRemaining(p.remaining)} left`;
+    if (p.running !== wasRunning && menuBarEl) refreshMenuBar(menuBarEl);
+    wasRunning = p.running;
+  });
+  onPomodoroFinished(minutes => {
+    chime();
+    showStatus(`Pomodoro done: ${minutes} minutes of writing. Time for a break!`);
+  });
+  const p = getPomodoro();
+  timerEl.hidden = !p.running;
+}
+
+function showForest(): void {
+  const settings = getSettings();
+  openForest({
+    showOnStart: settings.forestOnStart,
+    pomodoroMinutes: settings.pomodoroMinutes,
+    onShowOnStartChange: setForestOnStart,
+    onStartPomodoro: handleStartPomodoro,
+    onClose: () => editorView?.focus(),
+  });
 }
 
 function handleSettings(): void {

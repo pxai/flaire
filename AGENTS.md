@@ -158,6 +158,7 @@ cd src-tauri && cargo check && cargo test
 │   ├── demo/                 # Online demo (vite --mode demo): in-memory fs as a fake Tauri, sample book "The Lighthouse"
 │   ├── editor/               # CodeMirror setup and extensions
 │   ├── history/              # Book history: isomorphic-git over Tauri fs, commit service, paragraph/word diff
+│   ├── productivity/         # Pomodoro timer, daily writing stats, tree sizing for the Writing Forest
 │   ├── languagetool/         # LanguageTool client, paragraph cache, CodeMirror lint extension
 │   ├── spellcheck/           # Spelling & grammar: checker, dictionaries, CodeMirror lint extension
 │   ├── state/                # State management
