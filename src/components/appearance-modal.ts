@@ -44,8 +44,10 @@ export function openAppearanceModal(onSaved?: () => void): void {
 
   const themeOptions = [
     `<option value="system" ${settings.theme === "system" ? "selected" : ""}>${t("settings.system")}</option>`,
-    ...getAvailableThemes().map(theme =>
-      `<option value="${escapeAttr(theme.id)}" ${settings.theme === theme.id ? "selected" : ""}>${escapeHtml(theme.name)}</option>`),
+    ...(["light", "dark"] as const).map(type => `<optgroup label="${escapeAttr(t(type === "light" ? "themes.light" : "themes.dark"))}">${
+      getAvailableThemes().filter(theme => theme.type === type).map(theme =>
+        `<option value="${escapeAttr(theme.id)}" ${settings.theme === theme.id ? "selected" : ""}>${escapeHtml(theme.name)}</option>`).join("")
+    }</optgroup>`),
   ].join("");
 
   const swatches = (name: string, presets: Preset[], current: string | null) => presets.map(p => `

@@ -116,7 +116,27 @@
     .ticks li { position: relative; padding-left: 26px; margin: 10px 0; font-size: 15px; }
     .ticks li::before { content: ""; position: absolute; left: 2px; top: 0.45em; width: 12px; height: 7px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
     .ticks code { font-size: 13px; background: color-mix(in srgb, var(--line) 50%, transparent); padding: 1px 5px; border-radius: 4px; }
+    .themes-section { padding: 16px 0 96px; }
+    .themes-section .showcase { margin-top: 0; }
+    .site-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .site-theme { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
+    .tp { display: flex; flex-direction: column; height: 132px; border-radius: 8px; overflow: hidden; border: 1px solid var(--tp-border); background: var(--tp-bar); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+    .tp-bar { display: flex; align-items: center; gap: 4px; height: 14px; padding: 0 8px; border-bottom: 1px solid var(--tp-border); }
+    .tp-bar i { width: 5px; height: 5px; border-radius: 50%; background: var(--tp-fg); opacity: 0.35; }
+    .tp-bar b { margin-left: auto; width: 22px; height: 5px; border-radius: 3px; background: var(--tp-accent); }
+    .tp-desk { flex: 1; display: flex; padding: 8px 14px 0; background: color-mix(in srgb, var(--tp-page) 88%, #000); }
+    .tp.dark .tp-desk { background: color-mix(in srgb, var(--tp-page) 60%, #000); }
+    .tp-page { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; overflow: hidden; background: var(--tp-page); color: var(--tp-fg); border-radius: 2px 2px 0 0; font-family: var(--serif); font-size: 11px; line-height: 1.35; }
+    .tp-page > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tp-h { font-weight: 700; font-size: 14px; color: var(--tp-heading); }
+    .tp-p b { color: var(--tp-strong); }
+    .tp-p em { color: var(--tp-em); }
+    .tp-q { font-style: italic; color: var(--tp-quote); padding-left: 6px; border-left: 2px solid color-mix(in srgb, var(--tp-quote) 40%, transparent); }
+    .tp-lines { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+    .tp-lines i { height: 4px; border-radius: 2px; background: var(--tp-fg); opacity: 0.18; }
+    .tp-lines i:last-child { width: 70%; }
     @media (max-width: 900px) {
+      .site-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .showcase, .showcase.reverse { grid-template-columns: 1fr; gap: 24px; margin-top: 48px; }
       .showcase.reverse .showcase-text { order: 0; }
     }
@@ -168,6 +188,7 @@
       <div class="nav-links">
         <a href="demo/" data-i18n="nav.try">Try online</a>
         <a href="#editorial" data-i18n="nav.editorial">Editorial tools</a>
+        <a href="#themes" data-i18n="nav.themes">Themes</a>
         <a href="#features" data-i18n="nav.features">Features</a>
         <a href="#download" data-i18n="nav.downloads">Downloads</a>
         <a href="https://github.com/pxai/flaire">GitHub</a>
@@ -281,6 +302,98 @@
       </div>
     </section>
 
+    <section class="themes-section" id="themes">
+      <div class="wrap">
+        <div class="showcase">
+          <div class="showcase-text">
+            <span class="eyebrow" data-i18n="th.eyebrow">Themes</span>
+            <h3 data-i18n="th.title">Your page, in the colours you like</h3>
+            <p data-i18n="th.text">Write on warm ivory by day and a dark page at night, or bring the colours you already know from your code editor. Every theme colours the whole window and the formatted text.</p>
+            <ul class="ticks">
+              <li data-i18n="th.li1"><strong>19 themes</strong>, light and dark: Ivory and Sepia, plus favourites from code editors such as Solarized, Dracula, Nord, Gruvbox, One Dark, Monokai, GitHub, Tokyo Night, Catppuccin and Rosé Pine</li>
+              <li data-i18n="th.li2">Headings, bold, italics, quotes and links take the theme's own colours, and every theme is checked to keep your text easy to read</li>
+              <li data-i18n="th.li3">Choose from <strong>View → Themes…</strong>, where each theme shows as a small page, or let Flaire follow your computer's light or dark setting</li>
+              <li data-i18n="th.li4">Fine-tune it in <strong>Appearance</strong>: page colour, the colour around the page, font and size. Or add your own theme with a small JSON file</li>
+            </ul>
+          </div>
+          <div class="showcase-shot site-themes">
+              <div class="site-theme">
+                <div class="tp light" style="--tp-page:#fffff0;--tp-fg:#3a3a3a;--tp-bar:#f2f1e8;--tp-border:#dedcd0;--tp-accent:#3574c0;--tp-heading:#3a3a3a;--tp-strong:#3a3a3a;--tp-em:#3a3a3a;--tp-quote:#3a3a3a" aria-hidden="true">
+                  <div class="tp-bar"><i></i><i></i><i></i><b></b></div>
+                  <div class="tp-desk"><div class="tp-page">
+                    <div class="tp-h" data-i18n="th.sampleTitle">Chapter One</div>
+                    <div class="tp-p" data-i18n="th.sampleLine">The <b>storm</b> came at <em>dusk</em>.</div>
+                    <div class="tp-q" data-i18n="th.sampleQuote">Keep the light burning.</div>
+                    <div class="tp-lines"><i></i><i></i></div>
+                  </div></div>
+                </div>
+                <span>Light (Ivory)</span>
+              </div>
+              <div class="site-theme">
+                <div class="tp light" style="--tp-page:#f4ecd8;--tp-fg:#433422;--tp-bar:#ece2c8;--tp-border:#d6c9a8;--tp-accent:#a0662a;--tp-heading:#433422;--tp-strong:#433422;--tp-em:#433422;--tp-quote:#433422" aria-hidden="true">
+                  <div class="tp-bar"><i></i><i></i><i></i><b></b></div>
+                  <div class="tp-desk"><div class="tp-page">
+                    <div class="tp-h" data-i18n="th.sampleTitle">Chapter One</div>
+                    <div class="tp-p" data-i18n="th.sampleLine">The <b>storm</b> came at <em>dusk</em>.</div>
+                    <div class="tp-q" data-i18n="th.sampleQuote">Keep the light burning.</div>
+                    <div class="tp-lines"><i></i><i></i></div>
+                  </div></div>
+                </div>
+                <span>Sepia</span>
+              </div>
+              <div class="site-theme">
+                <div class="tp light" style="--tp-page:#fdf6e3;--tp-fg:#586e75;--tp-bar:#eee8d5;--tp-border:#d9d2bf;--tp-accent:#2075b3;--tp-heading:#cb4b16;--tp-strong:#073642;--tp-em:#586e75;--tp-quote:#657b83" aria-hidden="true">
+                  <div class="tp-bar"><i></i><i></i><i></i><b></b></div>
+                  <div class="tp-desk"><div class="tp-page">
+                    <div class="tp-h" data-i18n="th.sampleTitle">Chapter One</div>
+                    <div class="tp-p" data-i18n="th.sampleLine">The <b>storm</b> came at <em>dusk</em>.</div>
+                    <div class="tp-q" data-i18n="th.sampleQuote">Keep the light burning.</div>
+                    <div class="tp-lines"><i></i><i></i></div>
+                  </div></div>
+                </div>
+                <span>Solarized Light</span>
+              </div>
+              <div class="site-theme">
+                <div class="tp dark" style="--tp-page:#282a36;--tp-fg:#f8f8f2;--tp-bar:#21222c;--tp-border:#191a21;--tp-accent:#bd93f9;--tp-heading:#bd93f9;--tp-strong:#ffb86c;--tp-em:#f1fa8c;--tp-quote:#f1fa8c" aria-hidden="true">
+                  <div class="tp-bar"><i></i><i></i><i></i><b></b></div>
+                  <div class="tp-desk"><div class="tp-page">
+                    <div class="tp-h" data-i18n="th.sampleTitle">Chapter One</div>
+                    <div class="tp-p" data-i18n="th.sampleLine">The <b>storm</b> came at <em>dusk</em>.</div>
+                    <div class="tp-q" data-i18n="th.sampleQuote">Keep the light burning.</div>
+                    <div class="tp-lines"><i></i><i></i></div>
+                  </div></div>
+                </div>
+                <span>Dracula</span>
+              </div>
+              <div class="site-theme">
+                <div class="tp dark" style="--tp-page:#2e3440;--tp-fg:#d8dee9;--tp-bar:#3b4252;--tp-border:#434c5e;--tp-accent:#88c0d0;--tp-heading:#88c0d0;--tp-strong:#81a1c1;--tp-em:#b48ead;--tp-quote:#e5e9f0" aria-hidden="true">
+                  <div class="tp-bar"><i></i><i></i><i></i><b></b></div>
+                  <div class="tp-desk"><div class="tp-page">
+                    <div class="tp-h" data-i18n="th.sampleTitle">Chapter One</div>
+                    <div class="tp-p" data-i18n="th.sampleLine">The <b>storm</b> came at <em>dusk</em>.</div>
+                    <div class="tp-q" data-i18n="th.sampleQuote">Keep the light burning.</div>
+                    <div class="tp-lines"><i></i><i></i></div>
+                  </div></div>
+                </div>
+                <span>Nord</span>
+              </div>
+              <div class="site-theme">
+                <div class="tp dark" style="--tp-page:#282828;--tp-fg:#ebdbb2;--tp-bar:#1d2021;--tp-border:#3c3836;--tp-accent:#fabd2f;--tp-heading:#fabd2f;--tp-strong:#fe8019;--tp-em:#d3869b;--tp-quote:#bdae93" aria-hidden="true">
+                  <div class="tp-bar"><i></i><i></i><i></i><b></b></div>
+                  <div class="tp-desk"><div class="tp-page">
+                    <div class="tp-h" data-i18n="th.sampleTitle">Chapter One</div>
+                    <div class="tp-p" data-i18n="th.sampleLine">The <b>storm</b> came at <em>dusk</em>.</div>
+                    <div class="tp-q" data-i18n="th.sampleQuote">Keep the light burning.</div>
+                    <div class="tp-lines"><i></i><i></i></div>
+                  </div></div>
+                </div>
+                <span>Gruvbox Dark</span>
+              </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="features" id="features">
       <div class="wrap">
         <h2 data-i18n="ft.title">Everything a manuscript needs</h2>
@@ -299,7 +412,7 @@
           <article class="feature">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.6 1.6 0 0 1 1.6-1.7h2c3 0 5.6-2.5 5.6-5.6C22 6 17.5 2 12 2Z"/></svg>
             <h3 data-i18n="ft.theme.title">Themes and typography</h3>
-            <p data-i18n="ft.theme.text">Ivory light, dark and sepia themes, a choice of book fonts and sizes, and custom page colours. Add your own theme with a small JSON file.</p>
+            <p data-i18n="ft.theme.text">Ivory, sepia and dark, plus well-known themes from code editors such as Dracula, Nord and Solarized. A choice of book fonts and sizes, and custom page colours.</p>
           </article>
           <article class="feature">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>

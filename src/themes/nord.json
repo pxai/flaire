@@ -1,0 +1,27 @@
+{
+  "id": "nord",
+  "name": "Nord",
+  "type": "dark",
+  "colors": {
+    "background": "#2e3440",
+    "foreground": "#d8dee9",
+    "toolbarBackground": "#3b4252",
+    "toolbarBorder": "#434c5e",
+    "accent": "#88c0d0",
+    "accentForeground": "#2e3440",
+    "editorBackground": "#2e3440",
+    "editorForeground": "#d8dee9",
+    "cursor": "#d8dee9",
+    "selection": "#434c5e",
+    "gutterBackground": "#2e3440",
+    "gutterForeground": "#616e88"
+  },
+  "markdown": {
+    "heading": "#88c0d0",
+    "strong": "#81a1c1",
+    "emphasis": "#b48ead",
+    "link": "#8fbcbb",
+    "code": "#a3be8c",
+    "quote": "#e5e9f0"
+  }
+}

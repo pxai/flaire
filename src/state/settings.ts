@@ -2,7 +2,7 @@ import { setLocale, LOCALES, type Locale } from "../i18n";
 import { spellLanguageFor } from "../spellcheck/dictionary";
 
 export type UiLanguage = Locale | "auto";
-import { THEMES, getTheme, getBuiltinTheme, type EditorTheme, type ThemeType } from "../themes";
+import { THEMES, getTheme, getBuiltinTheme, MARKDOWN_COLOR_KEYS, type EditorTheme, type ThemeType } from "../themes";
 import type { SpellLanguage } from "../spellcheck/dictionary";
 import { MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH, DEFAULT_PAGE_WIDTH } from "../themes/presets";
 
@@ -329,6 +329,7 @@ export function applyTheme(preview: Partial<Settings> = {}): void {
     "--toolbar-bg": c.toolbarBackground,
     "--toolbar-border": c.toolbarBorder,
     "--accent-color": c.accent,
+    "--accent-fg": c.accentForeground,
     "--editor-bg": getResolvedEditorBackground(s),
     "--editor-fg": c.editorForeground,
     "--editor-cursor": c.cursor,
@@ -340,6 +341,12 @@ export function applyTheme(preview: Partial<Settings> = {}): void {
     "--page-width": `${clampPageWidth(s.pageWidth)}%`,
   };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  // Formatted Markdown in the theme's colours; unset ones fall back in the stylesheet
+  for (const k of MARKDOWN_COLOR_KEYS) {
+    const v = theme.markdown[k];
+    if (v) root.style.setProperty(`--md-${k}`, v);
+    else root.style.removeProperty(`--md-${k}`);
+  }
   // Around the page: the chosen colour, or (unset) a shade of the page from the stylesheet
   if (s.deskBackground) root.style.setProperty("--desk-bg", s.deskBackground);
   else root.style.removeProperty("--desk-bg");

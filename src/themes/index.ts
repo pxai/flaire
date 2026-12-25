@@ -6,6 +6,8 @@ export interface ThemeColors {
   toolbarBackground: string;
   toolbarBorder: string;
   accent: string;
+  /** Text on the accent colour (menu highlight, buttons); default white */
+  accentForeground: string;
   editorBackground: string;
   editorForeground: string;
   cursor: string;
@@ -14,18 +16,38 @@ export interface ThemeColors {
   gutterForeground: string;
 }
 
+/**
+ * Colours for the formatted Markdown, as in the code editor the theme comes from. Each is
+ * optional and is not taken from the built-in theme: unset, the text keeps the page's colour
+ * (links: the accent).
+ */
+export interface MarkdownColors {
+  heading?: string;
+  strong?: string;
+  emphasis?: string;
+  link?: string;
+  code?: string;
+  quote?: string;
+}
+
+export const MARKDOWN_COLOR_KEYS: (keyof MarkdownColors)[] = ["heading", "strong", "emphasis", "link", "code", "quote"];
+
 export interface EditorTheme {
   id: string;
   name: string;
   type: ThemeType;
   editor: { fontFamily: string; fontSize: number };
   colors: ThemeColors;
+  markdown: MarkdownColors;
 }
 
-type RawTheme = Partial<Omit<EditorTheme, "editor" | "colors">> & {
+type RawTheme = Partial<Omit<EditorTheme, "editor" | "colors" | "markdown">> & {
   editor?: Partial<EditorTheme["editor"]>;
   colors?: Partial<ThemeColors>;
+  markdown?: Record<string, unknown>;
 };
+
+const isColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v);
 
 const modules = import.meta.glob<RawTheme>("./*.json", { eager: true, import: "default" });
 
@@ -35,7 +57,9 @@ export function normalizeTheme(raw: RawTheme, base?: EditorTheme): EditorTheme |
   if (!raw || typeof raw.id !== "string" || !raw.id) return null;
   const type: ThemeType = raw.type === "dark" ? "dark" : "light";
   const fallback = base ?? null;
-  const colors = { ...(fallback?.colors ?? {}), ...(raw.colors ?? {}) } as ThemeColors;
+  const colors = { accentForeground: "#ffffff", ...(fallback?.colors ?? {}), ...(raw.colors ?? {}) } as ThemeColors;
+  const markdown: MarkdownColors = {};
+  for (const k of MARKDOWN_COLOR_KEYS) if (isColor(raw.markdown?.[k])) markdown[k] = raw.markdown![k] as string;
   const editor = { ...(fallback?.editor ?? {}), ...(raw.editor ?? {}) } as EditorTheme["editor"];
   return {
     id: raw.id,
@@ -43,6 +67,7 @@ export function normalizeTheme(raw: RawTheme, base?: EditorTheme): EditorTheme |
     type,
     editor,
     colors,
+    markdown,
   };
 }
 

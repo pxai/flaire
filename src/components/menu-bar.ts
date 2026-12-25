@@ -4,7 +4,7 @@ import { isFullScreen } from "./full-screen";
 import { isSidebarOpen } from "../state/sidebar";
 import { getPomodoro, formatRemaining } from "../productivity/pomodoro";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
-import { getSettings, getAvailableThemes, getResolvedTheme } from "../state/settings";
+import { getSettings, getResolvedTheme } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS, PAGE_WIDTHS } from "../themes/presets";
 import { BASIC_FORMATS, ADVANCED_FORMATS, FORMAT_SHORTCUTS, type Format } from "../editor/markdown-format";
 
@@ -37,8 +37,6 @@ function refresh(container: HTMLElement): void {
   const settings = getSettings();
   const check = (on: boolean) => (on ? "✓ " : "");
 
-  const themeItems = getAvailableThemes().map(t => `
-          <div class="menu-item" data-action="set-theme" data-path="${escapeAttr(t.id)}">${check(settings.theme === t.id)}${escapeHtml(t.name)}</div>`).join("");
 
   const fontItems = [
     `<div class="menu-item" data-action="set-font-family" data-path="">${check(settings.fontFamily === null)}${t("menu.themeDefault")}</div>`,
@@ -130,8 +128,7 @@ function refresh(container: HTMLElement): void {
           ${pageItems}
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-dark-theme">${check(getResolvedTheme() === "dark")}${t("menu.darkTheme")}</div>
-          <div class="menu-item-label">${t("menu.themes")}</div>
-          ${themeItems}
+          <div class="menu-item" data-action="open-themes">${t("menu.themesDialog")}</div>
           <div class="menu-separator"></div>
           <div class="menu-item-label">${t("menu.font")}</div>
           <div class="menu-item" data-action="font-increase">${t("menu.fontIncrease")}<span class="menu-shortcut">⌘=</span></div>

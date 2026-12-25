@@ -1,0 +1,26 @@
+{
+  "id": "solarized-dark",
+  "name": "Solarized Dark",
+  "type": "dark",
+  "colors": {
+    "background": "#002b36",
+    "foreground": "#93a1a1",
+    "toolbarBackground": "#073642",
+    "toolbarBorder": "#0d4451",
+    "accent": "#2075b3",
+    "accentForeground": "#ffffff",
+    "editorBackground": "#002b36",
+    "editorForeground": "#93a1a1",
+    "cursor": "#93a1a1",
+    "selection": "#073642",
+    "gutterBackground": "#002b36",
+    "gutterForeground": "#586e75"
+  },
+  "markdown": {
+    "heading": "#cb4b16",
+    "link": "#6c71c4",
+    "code": "#2aa198",
+    "quote": "#839496",
+    "strong": "#eee8d5"
+  }
+}

@@ -12,6 +12,7 @@
     "toolbarBackground": "#252526",
     "toolbarBorder": "#3e3e3e",
     "accent": "#4a90d9",
+    "accentForeground": "#111820",
     "editorBackground": "#1c1c1c",
     "editorForeground": "#d8d4c8",
     "cursor": "#e8e4d8",

@@ -1,0 +1,25 @@
+{
+  "id": "github-dark",
+  "name": "GitHub Dark",
+  "type": "dark",
+  "colors": {
+    "background": "#0d1117",
+    "foreground": "#e6edf3",
+    "toolbarBackground": "#161b22",
+    "toolbarBorder": "#30363d",
+    "accent": "#4493f8",
+    "accentForeground": "#0d1117",
+    "editorBackground": "#0d1117",
+    "editorForeground": "#e6edf3",
+    "cursor": "#e6edf3",
+    "selection": "#1f3a5f",
+    "gutterBackground": "#0d1117",
+    "gutterForeground": "#6e7681"
+  },
+  "markdown": {
+    "heading": "#79c0ff",
+    "link": "#58a6ff",
+    "code": "#ffa657",
+    "quote": "#9198a1"
+  }
+}

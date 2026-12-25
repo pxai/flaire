@@ -1,0 +1,25 @@
+{
+  "id": "github-light",
+  "name": "GitHub Light",
+  "type": "light",
+  "colors": {
+    "background": "#ffffff",
+    "foreground": "#1f2328",
+    "toolbarBackground": "#f6f8fa",
+    "toolbarBorder": "#d0d7de",
+    "accent": "#0969da",
+    "accentForeground": "#ffffff",
+    "editorBackground": "#ffffff",
+    "editorForeground": "#1f2328",
+    "cursor": "#1f2328",
+    "selection": "#ddf4ff",
+    "gutterBackground": "#ffffff",
+    "gutterForeground": "#8c959f"
+  },
+  "markdown": {
+    "heading": "#0550ae",
+    "link": "#0969da",
+    "code": "#953800",
+    "quote": "#59636e"
+  }
+}

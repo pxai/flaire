@@ -52,6 +52,17 @@ test.describe("homepage content", () => {
     }
   });
 
+  test("explains themes with previews of some of them", async ({ page }) => {
+    await page.goto(PAGE);
+    const section = page.locator("#themes");
+    await expect(section.locator("h3")).toHaveText("Your page, in the colours you like");
+    await expect(section).toContainText("View → Themes…");
+    await expect(section.locator(".site-theme > span")).toHaveText(["Light (Ivory)", "Sepia", "Solarized Light", "Dracula", "Nord", "Gruvbox Dark"]);
+    // Each preview is drawn in its theme's page colour
+    await expect(section.locator(".site-theme .tp-page").nth(3)).toHaveCSS("background-color", "rgb(40, 42, 54)");
+    await expect(page.locator('.nav-links a[href="#themes"]')).toBeVisible();
+  });
+
   test("links to the online demo", async ({ page }) => {
     await page.goto(PAGE);
     await expect(page.locator("#hero-try")).toHaveAttribute("href", "demo/");
