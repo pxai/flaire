@@ -24,6 +24,23 @@ vi.mock("../ai/extension", () => ({
   getAiMarkRange: () => null,
 }));
 
+vi.mock("../editor/live-preview", () => ({
+  livePreviewCompartment: { of: (ext: unknown) => ext },
+  livePreview: () => [],
+  markdownStyle: [],
+  setLivePreview: vi.fn(),
+}));
+
+vi.mock("../editor/markdown-format", () => ({
+  formatKeymap: [],
+  applyFormat: vi.fn(),
+  activeFormats: () => new Set(),
+  isFormat: (f: string) => ["h1", "h2", "h3", "bold", "italic", "strike", "quote", "bullet", "numbered", "link", "code", "scene-break"].includes(f),
+  BASIC_FORMATS: ["h1", "h2", "h3", "bold", "italic"],
+  ADVANCED_FORMATS: ["strike", "quote", "bullet", "numbered", "link", "code", "scene-break"],
+  FORMAT_SHORTCUTS: {},
+}));
+
 vi.mock("@codemirror/view", () => {
   function makeState(content: string) {
     return {
@@ -104,6 +121,7 @@ vi.mock("@codemirror/commands", () => ({
 
 vi.mock("@codemirror/lang-markdown", () => ({
   markdown: () => [],
+  markdownLanguage: {},
 }));
 
 vi.mock("@codemirror/language", () => ({

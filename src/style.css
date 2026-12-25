@@ -470,7 +470,7 @@ html, body {
   /* Desk shows above the page head only; the page runs on past the bottom of the view */
   padding: var(--page-margin) 0 0;
   background: var(--editor-bg);
-  background: color-mix(in srgb, var(--editor-bg) 90%, #000);
+  background: var(--desk-bg, color-mix(in srgb, var(--editor-bg) 90%, #000));
 }
 .editor-container .cm-editor {
   min-height: 100%;
@@ -481,7 +481,7 @@ html, body {
 }
 /* Let the desk do the scrolling so the page's head and foot scroll with it */
 .editor-container .cm-editor .cm-scroller { overflow: visible; flex: 1 0 auto; }
-[data-theme="dark"] .editor-container { background: color-mix(in srgb, var(--editor-bg) 55%, #000); }
+[data-theme="dark"] .editor-container { background: var(--desk-bg, color-mix(in srgb, var(--editor-bg) 55%, #000)); }
 [data-theme="dark"] .editor-container .cm-editor { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 16px rgba(0, 0, 0, 0.5); }
 [data-full-width] .editor-container { padding: 0; }
 [data-full-width] .editor-container .cm-editor { box-shadow: none; border-radius: 0; }
@@ -909,3 +909,82 @@ body.full-screen .editor-container { --page-margin: 56px; }
 
 .forest-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .menu-item-muted[data-action=""]:hover { background: none; color: inherit; cursor: default; }
+
+/* ── Format bar (US-026): on the menu bar, right of the menus ── */
+.menu-bar-inner { align-items: center; }
+.format-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--toolbar-border);
+}
+.format-button {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-color);
+  font: 600 12px/1 var(--font-family);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.format-button b, .format-button i, .format-button s { font-size: 14px; font-family: Georgia, serif; }
+.format-button:hover { background: color-mix(in srgb, var(--text-color) 8%, transparent); }
+.format-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent-color) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent-color) 40%, transparent);
+}
+.format-button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.format-separator { width: 1px; height: 16px; margin: 0 6px; background: var(--toolbar-border); }
+
+/* ── Appearance dialog: beside the page, without dimming it, so changes show as you make them ── */
+.modal-overlay.appearance-overlay {
+  background: transparent;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 48px 16px 16px;
+  pointer-events: none;
+}
+.appearance-modal {
+  pointer-events: auto;
+  align-self: flex-start;
+  width: 340px;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.appearance-modal h2 { margin-bottom: 16px; font-size: 18px; }
+.appearance-modal .settings-section select { width: 190px; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch.selected { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.swatches input[type="color"] { width: 34px; height: 28px; padding: 2px; }
+.range-row { display: inline-flex; align-items: center; gap: 8px; }
+.settings-section .range-row input[type="range"] { width: 110px; padding: 0; border: none; }
+.settings-section .range-row input[type="number"] { width: 64px; }
+.modal-actions .modal-action-left { margin-right: auto; }
+.settings-button {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 4px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  font-size: 13px;
+  cursor: pointer;
+}
+.settings-button:hover { background: var(--toolbar-bg); }
+.settings-section label[hidden] { display: none; }

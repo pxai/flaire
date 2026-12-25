@@ -28,3 +28,18 @@ export const MIN_PAGE_WIDTH = 30;
 export const MAX_PAGE_WIDTH = 100;
 export const DEFAULT_PAGE_WIDTH = 70;
 export const PAGE_WIDTHS: number[] = [50, 60, 70, 80, 90, 100];
+
+/** Colours for around the page (the desk); null in settings = a shade of the page colour. */
+export const DESK_BACKGROUNDS: Preset[] = [
+  { id: "linen", label: "Linen", value: "#e8e2d0" },
+  { id: "stone", label: "Stone", value: "#d8d6cf" },
+  { id: "sage", label: "Sage", value: "#d9e2d3" },
+  { id: "sky", label: "Sky", value: "#d8e2ec" },
+  { id: "slate", label: "Slate", value: "#3b4048" },
+  { id: "night", label: "Night", value: "#111214" },
+];
+
+/** A CSS font-family value for a font installed on the computer. */
+export function systemFontValue(name: string): string {
+  return `"${name.replace(/["\\]/g, "")}", serif`;
+}

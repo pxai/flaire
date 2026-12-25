@@ -6,9 +6,12 @@ import { getPomodoro, formatRemaining } from "../productivity/pomodoro";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getAvailableThemes, getResolvedTheme } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS, PAGE_WIDTHS } from "../themes/presets";
+import { BASIC_FORMATS, ADVANCED_FORMATS, FORMAT_SHORTCUTS, type Format } from "../editor/markdown-format";
 
 let onAction: ((action: string, payload?: string) => void) | null = null;
 let statusBarVisible = true;
+/** Formats at the cursor, shown as pressed buttons; kept across re-renders */
+let activeFormats: Set<string> = new Set();
 
 export function renderMenuBar(
   container: HTMLElement,
@@ -108,9 +111,10 @@ function refresh(container: HTMLElement): void {
       <div class="menu-dropdown">
         <button class="menu-trigger" data-menu="view">${t("menu.view")}</button>
         <div class="menu-panel menu-panel-scroll" data-panel="view">
-          <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}${t("menu.toggleSidebar")}<span class="menu-shortcut">⌘B</span></div>
+          <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}${t("menu.toggleSidebar")}<span class="menu-shortcut">⌘\\</span></div>
           <div class="menu-item" data-action="open-changes">${t("menu.changes")}</div>
           <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}${t("menu.toggleAi")}</div>
+          <div class="menu-item" data-action="toggle-format-bar">${check(settings.formatBar)}${t("menu.formatBar")}</div>
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}${t("menu.toggleStatusBar")}</div>
           <div class="menu-item" data-action="toggle-full-screen">${isFullScreen() ? "✓ " : ""}${t("menu.fullScreen")}<span class="menu-shortcut">⇧⌘F</span></div>
           <div class="menu-separator"></div>
@@ -119,6 +123,8 @@ function refresh(container: HTMLElement): void {
           <div class="menu-item" data-action="toggle-languagetool">${check(settings.ltEnabled)}LanguageTool</div>
           <div class="menu-item" data-action="open-languagetool">${t("menu.ltPanel")}</div>
           <div class="menu-item" data-action="open-problems">${t("menu.problems")}<span class="menu-shortcut">⇧⌘M</span></div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="open-appearance">${t("menu.appearance")}</div>
           <div class="menu-separator"></div>
           <div class="menu-item-label">${t("menu.pageWidth")}</div>
           ${pageItems}
@@ -137,6 +143,7 @@ function refresh(container: HTMLElement): void {
           ${bgItems}
         </div>
       </div>
+      ${settings.formatBar ? formatBar(settings.advancedFormat) : ""}
     </div>
   `;
 
@@ -155,6 +162,13 @@ function refresh(container: HTMLElement): void {
       }
     });
   });
+
+  // Format buttons: keep the editor's selection (mousedown would take the focus)
+  container.querySelectorAll<HTMLButtonElement>(".format-button").forEach(button => {
+    button.addEventListener("mousedown", e => e.preventDefault());
+    button.addEventListener("click", () => onAction?.("format", button.dataset.format));
+  });
+  showActiveFormats(container);
 
   // Menu item clicks
   container.querySelectorAll(".menu-item[data-action]").forEach(item => {
@@ -196,7 +210,55 @@ function toolsItems(): string {
           ${item("stop-pomodoro", t("tools.stopPomodoro"), p.running, p.running ? t("tools.left", { time: formatRemaining(p.remaining) }) : "")}
           <div class="menu-item" data-action="pomodoro-settings">${t("tools.pomodoroSettings")}</div>
           <div class="menu-separator"></div>
-          <div class="menu-item" data-action="open-forest">${t("tools.forest")}</div>`;
+          <div class="menu-item" data-action="open-forest">${t("tools.forest")}</div>
+          <div class="menu-separator"></div>
+          <div class="menu-item" data-action="toggle-advanced-format">${settings.advancedFormat ? "✓ " : ""}${t("tools.advancedFormat")}</div>
+          <div class="menu-item" data-action="toggle-markdown-source">${settings.markdownSource ? "✓ " : ""}${t("tools.markdownSource")}</div>`;
+}
+
+/** Monochrome icons; text labels where a letter says it better (H1, B, I). */
+const FORMAT_ICONS: Record<Format, string> = {
+  h1: "H1",
+  h2: "H2",
+  h3: "H3",
+  bold: "<b>B</b>",
+  italic: "<i>I</i>",
+  strike: "<s>S</s>",
+  code: svg('<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/>'),
+  quote: svg('<path d="M5 5v14"/><path d="M10 8h9M10 12h9M10 16h6"/>'),
+  bullet: svg('<circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/><path d="M10 7h10M10 12h10M10 17h10"/>'),
+  numbered: svg('<path d="M4 5h1.5v4"/><path d="M4 9h3"/><path d="M4 14.5c0-.8.7-1.5 1.5-1.5S7 13.7 7 14.5c0 .9-3 2-3 3.5h3"/><path d="M11 7h9M11 12h9M11 17h9"/>'),
+  link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  "scene-break": "⁂",
+};
+
+function svg(paths: string): string {
+  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+function formatBar(advanced: boolean): string {
+  const button = (f: Format) => {
+    const shortcut = FORMAT_SHORTCUTS[f];
+    const label = t(`format.${f}` as "format.bold");
+    return `<button type="button" class="format-button" data-format="${f}" aria-pressed="false" aria-label="${label}" title="${label}${shortcut ? ` (${shortcut})` : ""}">${FORMAT_ICONS[f]}</button>`;
+  };
+  return `
+      <div class="format-bar" role="toolbar" aria-label="${t("format.toolbar")}">
+        ${BASIC_FORMATS.map(button).join("")}
+        ${advanced ? `<span class="format-separator" aria-hidden="true"></span>${ADVANCED_FORMATS.map(button).join("")}` : ""}
+      </div>`;
+}
+
+function showActiveFormats(container: ParentNode): void {
+  container.querySelectorAll<HTMLButtonElement>(".format-button").forEach(b => {
+    b.setAttribute("aria-pressed", String(activeFormats.has(b.dataset.format ?? "")));
+  });
+}
+
+/** Press the buttons for the formats at the cursor. */
+export function setActiveFormats(container: HTMLElement, formats: Set<string>): void {
+  activeFormats = formats;
+  showActiveFormats(container);
 }
 
 export function refreshMenuBar(container: HTMLElement): void {

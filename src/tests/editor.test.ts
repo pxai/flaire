@@ -20,6 +20,14 @@ vi.mock("../ai/extension", () => ({
   getAiMarkRange: () => null,
 }));
 
+vi.mock("../editor/live-preview", () => ({
+  livePreviewCompartment: { of: (ext: unknown) => ext },
+  livePreview: () => [],
+  markdownStyle: [],
+}));
+
+vi.mock("../editor/markdown-format", () => ({ formatKeymap: [] }));
+
 vi.mock("@codemirror/view", () => {
   class MockEditorView {
     state: unknown;
@@ -73,6 +81,7 @@ vi.mock("@codemirror/commands", () => ({
 
 vi.mock("@codemirror/lang-markdown", () => ({
   markdown: () => [],
+  markdownLanguage: {},
 }));
 
 vi.mock("@codemirror/language", () => ({

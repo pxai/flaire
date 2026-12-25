@@ -1038,7 +1038,7 @@ test("a pomodoro runs from the Tools menu, with a tomato while it runs", async (
   const toolItems = page.locator('[data-panel="tools"] .menu-item');
 
   await tools();
-  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Writing Forest & Stats"]);
+  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Writing Forest & Stats", "Advanced Formatting", "Show Markdown Source"]);
   await expect(toolItems.nth(1)).toHaveClass(/menu-item-muted/);
   await expect(page.locator("#pomodoro-timer")).toBeHidden();
   await toolItems.nth(0).click();
@@ -1124,4 +1124,114 @@ test("the interface follows the system language, with Spanish spelling", async (
   await expect(page.locator(".cm-tooltip-lint")).toContainText("Palabra desconocida");
   await expect(page.locator(".cm-tooltip-lint .cm-diagnosticAction", { hasText: /^campo$/ })).toBeVisible();
   await context.close();
+});
+
+// US-026: formatting and appearance
+test("the format bar writes Markdown and the page shows it formatted", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".format-bar .format-button")).toHaveCount(5);
+  // (Keys that move the cursor the same way on macOS, Windows and Linux)
+  await typeInEditor(page, "Chapter one\n\nThe storm");
+
+  // Heading from the bar, on the first line
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.locator('.format-button[data-format="h2"]').click();
+  await expect(page.locator('.format-button[data-format="h2"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".cm-line.cm-md-h2")).toHaveText("## Chapter one"); // the cursor is on it: marks show
+
+  // Bold with the shortcut, on a selected word
+  await page.keyboard.press("ControlOrMeta+End");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(page.locator('.format-button[data-format="bold"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('.format-button[data-format="italic"]').click();
+
+  // Away from the cursor the marks are hidden
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText(" came.\n\nThen rain.");
+  await expect(page.locator(".cm-line.cm-md-h2")).toHaveText("Chapter one");
+  await expect(page.locator(".cm-md-strong")).toHaveText("storm");
+  await expect(page.locator(".cm-md-em")).toHaveText("storm");
+
+  // Tools → Show Markdown Source shows the marks, and is remembered
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await page.locator('[data-action="toggle-markdown-source"]').click();
+  await expect(page.locator(".cm-content")).toContainText("## Chapter one");
+  await expect(page.locator(".cm-content")).toContainText("The ***storm*** came.Then rain.");
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await expect(page.locator('[data-action="toggle-markdown-source"]')).toContainText("✓");
+});
+
+test("advanced formatting adds quote, lists, link and scene break to the bar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await page.locator('[data-action="toggle-advanced-format"]').click();
+  await expect(page.locator(".format-bar .format-button")).toHaveCount(12);
+
+  await typeInEditor(page, "Keep the light burning.");
+  await page.locator('.format-button[data-format="quote"]').click();
+  await page.keyboard.press("End");
+  await page.locator('.format-button[data-format="scene-break"]').click();
+  await page.keyboard.insertText("oil");
+  await page.locator('.format-button[data-format="bullet"]').click();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator(".cm-line.cm-md-quote")).toHaveText("Keep the light burning.");
+  await expect(page.locator(".cm-md-scene-break")).toHaveCount(1);
+  await expect(page.locator(".cm-md-bullet")).toHaveCount(1); // the cursor is off the list line
+  await page.keyboard.press("ControlOrMeta+End");
+  await expect(page.locator(".cm-md-bullet")).toHaveCount(0); // on it, the "-" shows
+});
+
+test("the format bar can be hidden from the View menu", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="view"]').click();
+  await page.locator('[data-action="toggle-format-bar"]').click();
+  await expect(page.locator(".format-bar")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".format-bar")).toHaveCount(0);
+  await expect(page.locator(".menu-trigger").first()).toHaveText("File");
+});
+
+test("View → Appearance sets page and background colours and the font, with a live preview", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="view"]').click();
+  await page.locator('[data-action="open-appearance"]').click();
+  const dialog = page.locator(".appearance-modal");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#setting-fonts-status")).toContainText(/Fonts on this computer: \d+|^$/);
+
+  await dialog.locator('[data-swatch="page"][data-value="#f4ecd8"]').click();
+  await dialog.locator('[data-swatch="desk"][data-value="#3b4048"]').click();
+  await expect(page.locator(".cm-editor")).toHaveCSS("background-color", "rgb(244, 236, 216)");
+  await expect(page.locator("#editor-container")).toHaveCSS("background-color", "rgb(59, 64, 72)");
+
+  await dialog.locator("#setting-font-family").selectOption("__other__");
+  await dialog.locator("#setting-font-other").fill("Palatino");
+  await dialog.locator("#setting-font-size").fill("28");
+  await dialog.locator('[data-action="save"]').click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator("#editor-container")).toHaveCSS("background-color", "rgb(59, 64, 72)");
+  await expect(page.locator(".cm-scroller")).toHaveCSS("font-family", /Palatino/);
+  await expect(page.locator(".cm-editor")).toHaveCSS("font-size", "28px");
+
+  // Cancel puts things back
+  await page.locator('.menu-trigger[data-menu="view"]').click();
+  await page.locator('[data-action="open-appearance"]').click();
+  await dialog.locator('[data-swatch="desk"][data-value="#d9e2d3"]').click();
+  await expect(page.locator("#editor-container")).toHaveCSS("background-color", "rgb(217, 226, 211)");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#editor-container")).toHaveCSS("background-color", "rgb(59, 64, 72)");
+});
+
+test("⌘\\ shows and hides the sidebar (⌘B is bold now)", async ({ page }) => {
+  await page.goto("/");
+  const sidebar = page.locator("#sidebar");
+  const before = await sidebar.evaluate(el => el.classList.contains("collapsed"));
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+Backslash");
+  await expect(sidebar).toHaveClass(before ? /^(?!.*collapsed)/ : /collapsed/);
+  await page.keyboard.press("ControlOrMeta+Backslash");
+  await expect(sidebar).toHaveClass(before ? /collapsed/ : /^(?!.*collapsed)/);
 });
