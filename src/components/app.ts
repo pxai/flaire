@@ -16,7 +16,11 @@ import {
   hasAnyTab,
   closeTab,
   Tab,
+  onChange as onTabsChange,
 } from "../state/tabs";
+import { getBookRoot, updateBookRoot, onBookChange } from "../state/book";
+import { openTasks } from "./tasks-board";
+import { readProjectInfo } from "../utils/book-project";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
 import { renderSidebar, onEntryMoved, notifyMoved, reloadProjectInfo } from "./sidebar";
 import { openConvertModal, isPlainFolder } from "./convert-modal";
@@ -274,7 +278,11 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   onSidebarChange(() => {
     renderLeftTabs();
     void refreshChanges();
+    void refreshBookRoot();
   });
+  onTabsChange(() => void refreshBookRoot());
+  onBookChange(() => { if (menuBarEl) refreshMenuBar(menuBarEl); });
+  void refreshBookRoot();
 
   // Record the book's state when Flaire closes
   if (isTauri()) {
@@ -331,6 +339,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       case "start-pomodoro": handleStartPomodoro(); break;
       case "stop-pomodoro": stopPomodoro(); break;
       case "open-forest": showForest(); break;
+      case "open-tasks": void showTasks(); break;
       case "pomodoro-settings": handleSettings(); break;
       case "open": handleOpen(); break;
       case "open-folder": handleOpenFolder(); break;
@@ -948,6 +957,27 @@ function setupPomodoro(root: HTMLElement): void {
   });
   const p = getPomodoro();
   timerEl.hidden = !p.running;
+}
+
+/** The book in the explorer, or the one the file being edited belongs to. */
+function refreshBookRoot(): Promise<string | null> {
+  const file = getActiveTab()?.filePath;
+  return updateBookRoot(getCurrentDir() ?? (file ? file.replace(/[\\/][^\\/]*$/, "") : null));
+}
+
+/** Tools → Tasks…: the book's task board. */
+async function showTasks(): Promise<void> {
+  const root = getBookRoot() ?? (await refreshBookRoot());
+  if (!root) {
+    showStatus(t("tasks.needsBook"), true);
+    return;
+  }
+  const info = await readProjectInfo(root);
+  try {
+    await openTasks({ root, bookTitle: info?.title ?? (root.split(/[\\/]/).pop() || root), onClose: () => editorView?.focus() });
+  } catch (e) {
+    showStatus(t("tasks.openError", { error: e instanceof Error ? e.message : String(e) }), true);
+  }
 }
 
 function showForest(): void {

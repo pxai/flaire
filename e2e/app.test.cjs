@@ -1045,7 +1045,7 @@ test("a pomodoro runs from the Tools menu, with a tomato while it runs", async (
   const toolItems = page.locator('[data-panel="tools"] .menu-item');
 
   await tools();
-  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Writing Forest & Stats", "Advanced Formatting", "Show Markdown Source"]);
+  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Writing Forest & Stats", "Tasks…books only", "Advanced Formatting", "Show Markdown Source"]);
   await expect(toolItems.nth(1)).toHaveClass(/menu-item-muted/);
   await expect(page.locator("#pomodoro-timer")).toBeHidden();
   await toolItems.nth(0).click();
@@ -1465,4 +1465,77 @@ test("File → Export… writes the chosen chapters as an EPUB and a PDF", async
   expect(pdf.header).toBe("%PDF-");
   // Font dictionaries sit in compressed streams; the embedded fonts show in the size (~2 KB without)
   expect(pdf.size).toBeGreaterThan(10_000);
+});
+
+// ── US-030: Tasks ──
+
+test("Tools → Tasks… keeps a task board in the book", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.goto("/");
+  const openTools = () => page.locator('.menu-trigger[data-menu="tools"]').click();
+
+  // No book open: the board isn't offered
+  await openTools();
+  await expect(page.locator('.menu-panel[data-panel="tools"] .menu-item', { hasText: "Tasks…" })).toHaveClass(/menu-item-muted/);
+  await page.keyboard.press("Escape");
+
+  // A book: open it, then the board
+  await page.evaluate(() => {
+    window.__fakeFs.dirs.add("/books/.flaire");
+    window.__fakeFs.files.set("/books/.flaire/project.json", JSON.stringify({ title: "The Storm", created: "2026-01-01T00:00:00.000Z" }));
+  });
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="open-folder"]').click();
+  await expect(page.locator(".sidebar-root.is-book")).toBeVisible();
+  await openTools();
+  await page.locator('[data-action="open-tasks"]').click();
+
+  const board = page.locator(".tasks-page");
+  await expect(board.locator(".tasks-book")).toContainText("The Storm");
+  await expect(board.locator(".tasks-column-title")).toHaveText(["Todo", "Doing", "Done"]);
+
+  const todo = board.locator(".tasks-column").nth(0);
+  const doing = board.locator(".tasks-column").nth(1);
+  await todo.locator(".tasks-add-card input").fill("Rewrite the storm");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("A very long card title that goes on and on, well past what a card of this size can show in two lines");
+  await page.keyboard.press("Enter");
+  await expect(todo.locator(".tasks-card")).toHaveCount(2);
+  // Cards are all the same size, however long their text
+  const [a, b] = await todo.locator(".tasks-card").evaluateAll(cards => cards.map(c => c.getBoundingClientRect().height));
+  expect(a).toBe(b);
+
+  // Drag the first card to Doing
+  await todo.locator(".tasks-card").first().dragTo(doing.locator(".tasks-cards"));
+  await expect(doing.locator(".tasks-card-title")).toHaveText(["Rewrite the storm"]);
+
+  // Edit it: description and a checklist
+  await doing.locator(".tasks-card").first().click();
+  const editor = page.locator(".task-editor");
+  await editor.locator(".task-editor-desc").fill("Less weather, more sound.");
+  await editor.locator(".task-editor-add-item input").fill("List the sounds");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Draft the page");
+  await page.keyboard.press("Enter");
+  await editor.locator(".task-item input[type=checkbox]").first().check();
+  await expect(editor.locator(".task-editor-progress")).toHaveText("1/2");
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(doing.locator(".tasks-card-check")).toHaveText("1/2");
+
+  // Escape closes the board; it's saved in the book
+  await page.keyboard.press("Escape");
+  await expect(board).toHaveCount(0);
+  const saved = await page.evaluate(async () => {
+    for (let i = 0; i < 50 && !window.__fakeFs.files.has("/books/.flaire/tasks.json"); i++) await new Promise(r => setTimeout(r, 50));
+    return JSON.parse(window.__fakeFs.files.get("/books/.flaire/tasks.json"));
+  });
+  expect(saved.columns.map(c => c.title)).toEqual(["Todo", "Doing", "Done"]);
+  expect(saved.columns[1].cards[0]).toMatchObject({ title: "Rewrite the storm", description: "Less weather, more sound." });
+  expect(saved.columns[1].cards[0].checklist.map(i => [i.text, i.done])).toEqual([["List the sounds", true], ["Draft the page", false]]);
+
+  // Opening it again shows the same board
+  await openTools();
+  await page.locator('[data-action="open-tasks"]').click();
+  await expect(board.locator(".tasks-column").nth(1).locator(".tasks-card-title")).toHaveText(["Rewrite the storm"]);
 });

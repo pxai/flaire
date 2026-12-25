@@ -87,6 +87,20 @@ describe("theme registry (src/themes)", () => {
     expect(normalizeTheme({ id: "c" })!.colors.accentForeground).toBe("#ffffff");
   });
 
+  it("task board colours, where a theme sets them, keep card text readable", () => {
+    const withTasks = THEMES.filter(t => Object.keys(t.tasks).length);
+    expect(withTasks.map(t => t.id)).toEqual(expect.arrayContaining(["dracula", "nord", "sepia", "solarized-light"]));
+    for (const t of withTasks) {
+      const card = t.tasks.card ?? t.colors.editorBackground;
+      const text = t.tasks.cardText ?? t.colors.editorForeground;
+      expect(contrast(text, card), `${t.id} card text`).toBeGreaterThanOrEqual(4.5);
+      if (t.tasks.column) expect(contrast(t.colors.foreground, t.tasks.column), `${t.id} column title`).toBeGreaterThanOrEqual(4.5);
+    }
+    const parsed = normalizeTheme({ id: "x", tasks: { card: "#123456", accent: "red", other: "#000" } })!;
+    expect(parsed.tasks).toEqual({ card: "#123456" });
+    expect(normalizeTheme({ id: "y" })!.tasks).toEqual({});
+  });
+
   it("rejects themes without an id", () => {
     expect(normalizeTheme({ name: "nope" })).toBeNull();
   });

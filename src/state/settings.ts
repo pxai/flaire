@@ -2,7 +2,7 @@ import { setLocale, LOCALES, type Locale } from "../i18n";
 import { spellLanguageFor } from "../spellcheck/dictionary";
 
 export type UiLanguage = Locale | "auto";
-import { THEMES, getTheme, getBuiltinTheme, MARKDOWN_COLOR_KEYS, type EditorTheme, type ThemeType } from "../themes";
+import { THEMES, getTheme, getBuiltinTheme, MARKDOWN_COLOR_KEYS, TASK_COLOR_KEYS, type EditorTheme, type ThemeType } from "../themes";
 import type { SpellLanguage } from "../spellcheck/dictionary";
 import { MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_PAGE_WIDTH, MAX_PAGE_WIDTH, DEFAULT_PAGE_WIDTH } from "../themes/presets";
 
@@ -346,6 +346,13 @@ export function applyTheme(preview: Partial<Settings> = {}): void {
     const v = theme.markdown[k];
     if (v) root.style.setProperty(`--md-${k}`, v);
     else root.style.removeProperty(`--md-${k}`);
+  }
+  // The task board in the theme's colours; unset ones are shades from the stylesheet
+  const taskVars: Record<string, string> = { board: "--tasks-board", column: "--tasks-column", card: "--tasks-card", cardText: "--tasks-card-fg", accent: "--tasks-accent" };
+  for (const k of TASK_COLOR_KEYS) {
+    const v = theme.tasks[k];
+    if (v) root.style.setProperty(taskVars[k], v);
+    else root.style.removeProperty(taskVars[k]);
   }
   // Around the page: the chosen colour, or (unset) a shade of the page from the stylesheet
   if (s.deskBackground) root.style.setProperty("--desk-bg", s.deskBackground);

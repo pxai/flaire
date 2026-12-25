@@ -32,6 +32,22 @@ export interface MarkdownColors {
 
 export const MARKDOWN_COLOR_KEYS: (keyof MarkdownColors)[] = ["heading", "strong", "emphasis", "link", "code", "quote"];
 
+/**
+ * Colours for the task board (Tools → Tasks…). Each is optional: unset, the board takes shades
+ * of the theme's page, text and accent colours.
+ */
+export interface TaskColors {
+  /** Behind the columns */
+  board?: string;
+  column?: string;
+  card?: string;
+  cardText?: string;
+  /** Progress bars and the drop marker */
+  accent?: string;
+}
+
+export const TASK_COLOR_KEYS: (keyof TaskColors)[] = ["board", "column", "card", "cardText", "accent"];
+
 export interface EditorTheme {
   id: string;
   name: string;
@@ -39,9 +55,11 @@ export interface EditorTheme {
   editor: { fontFamily: string; fontSize: number };
   colors: ThemeColors;
   markdown: MarkdownColors;
+  tasks: TaskColors;
 }
 
-type RawTheme = Partial<Omit<EditorTheme, "editor" | "colors" | "markdown">> & {
+type RawTheme = Partial<Omit<EditorTheme, "editor" | "colors" | "markdown" | "tasks">> & {
+  tasks?: Record<string, unknown>;
   editor?: Partial<EditorTheme["editor"]>;
   colors?: Partial<ThemeColors>;
   markdown?: Record<string, unknown>;
@@ -60,6 +78,8 @@ export function normalizeTheme(raw: RawTheme, base?: EditorTheme): EditorTheme |
   const colors = { accentForeground: "#ffffff", ...(fallback?.colors ?? {}), ...(raw.colors ?? {}) } as ThemeColors;
   const markdown: MarkdownColors = {};
   for (const k of MARKDOWN_COLOR_KEYS) if (isColor(raw.markdown?.[k])) markdown[k] = raw.markdown![k] as string;
+  const tasks: TaskColors = {};
+  for (const k of TASK_COLOR_KEYS) if (isColor(raw.tasks?.[k])) tasks[k] = raw.tasks![k] as string;
   const editor = { ...(fallback?.editor ?? {}), ...(raw.editor ?? {}) } as EditorTheme["editor"];
   return {
     id: raw.id,
@@ -68,6 +88,7 @@ export function normalizeTheme(raw: RawTheme, base?: EditorTheme): EditorTheme |
     editor,
     colors,
     markdown,
+    tasks,
   };
 }
 

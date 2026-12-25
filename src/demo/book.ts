@@ -202,10 +202,14 @@ Tobin
 Venn
 `;
 
+/** The book's task board (Tools → Tasks…). */
+const TASKS = "{\n  \"version\": 1,\n  \"columns\": [\n    {\n      \"id\": \"col-todo\",\n      \"title\": \"Todo\",\n      \"cards\": [\n        {\n          \"id\": \"card-storm\",\n          \"title\": \"Rewrite the storm in chapter 4\",\n          \"description\": \"The storm should feel like it's looking for Mara. Slow the first page down; less weather, more sound.\",\n          \"checklist\": [\n            {\n              \"id\": \"item-1\",\n              \"text\": \"Reread chapter 3's ending\",\n              \"done\": true\n            },\n            {\n              \"id\": \"item-2\",\n              \"text\": \"List the sounds of the tower\",\n              \"done\": false\n            },\n            {\n              \"id\": \"item-3\",\n              \"text\": \"Draft the opening page\",\n              \"done\": false\n            }\n          ]\n        },\n        {\n          \"id\": \"card-keld\",\n          \"title\": \"Decide what Keld knows about the boats\",\n          \"description\": \"\",\n          \"checklist\": []\n        },\n        {\n          \"id\": \"card-map\",\n          \"title\": \"Sketch a map of Harrow Point\",\n          \"description\": \"Where the rocks are, where the boats come in, how far the light reaches.\",\n          \"checklist\": []\n        }\n      ]\n    },\n    {\n      \"id\": \"col-doing\",\n      \"title\": \"Doing\",\n      \"cards\": [\n        {\n          \"id\": \"card-log\",\n          \"title\": \"Chapter 3 — The Log\",\n          \"description\": \"Who wrote “Ashe knows” in the logbook? Leave it open, but plant two clues.\",\n          \"checklist\": [\n            {\n              \"id\": \"item-4\",\n              \"text\": \"First clue: the pencil\",\n              \"done\": true\n            },\n            {\n              \"id\": \"item-5\",\n              \"text\": \"Second clue: the handwriting\",\n              \"done\": false\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"col-done\",\n      \"title\": \"Done\",\n      \"cards\": [\n        {\n          \"id\": \"card-prologue\",\n          \"title\": \"Cut the prologue\",\n          \"description\": \"Moved what mattered into chapter 1; the rest is in ARCHIVE.\",\n          \"checklist\": [\n            {\n              \"id\": \"item-6\",\n              \"text\": \"Move the father's line to chapter 1\",\n              \"done\": true\n            },\n            {\n              \"id\": \"item-7\",\n              \"text\": \"Archive the old opening\",\n              \"done\": true\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}\n";
+
 /** The book as it is now. Paths are relative to the book folder. */
 export const BOOK_FILES: Record<string, string> = {
   "SUMMARY.md": SUMMARY,
   ".flaire/dictionary.txt": DICTIONARY,
+  ".flaire/tasks.json": TASKS,
   "Chapters/chapter001.md": CHAPTER_1,
   "Chapters/chapter002.md": CHAPTER_2,
   "Chapters/chapter003.md": CHAPTER_3,
@@ -240,6 +244,7 @@ export const HISTORY: HistoryStep[] = [
     files: {
       "SUMMARY.md": SUMMARY,
       ".flaire/dictionary.txt": DICTIONARY,
+      ".flaire/tasks.json": TASKS,
       "Chapters/prologue.md": PROLOGUE,
       "Chapters/chapter001.md": CHAPTER_1_DRAFT,
       "Chapters/chapter002.md": CHAPTER_2_DRAFT,

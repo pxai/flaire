@@ -61,6 +61,25 @@ test.describe("homepage content", () => {
     // Each preview is drawn in its theme's page colour
     await expect(section.locator(".site-theme .tp-page").nth(3)).toHaveCSS("background-color", "rgb(40, 42, 54)");
     await expect(page.locator('.nav-links a[href="#themes"]')).toBeVisible();
+    // A screenshot of the Themes gallery, light or dark with the visitor's setting
+    const shot = section.locator(".showcase img");
+    await expect(shot).toHaveAttribute("src", "assets/themes-light.png");
+    await expect(section.locator('.showcase source[srcset="assets/themes-dark.png"]')).toHaveCount(1);
+    await shot.scrollIntoViewIfNeeded();
+    await expect.poll(() => shot.evaluate(i => i.complete && i.naturalWidth === 2560)).toBe(true);
+  });
+
+  test("shows the task board with a screenshot", async ({ page }) => {
+    await page.goto(PAGE);
+    const section = page.locator("#tasks");
+    await expect(section.locator("h3")).toHaveText("Keep track of what the book still needs");
+    await expect(section).toContainText("Tools → Tasks…");
+    await expect(section.locator(".ticks li")).toHaveCount(4);
+    const shot = section.locator(".showcase img");
+    await expect(shot).toHaveAttribute("src", "assets/tasks-light.png");
+    await expect(section.locator('.showcase source[srcset="assets/tasks-dark.png"]')).toHaveCount(1);
+    await shot.scrollIntoViewIfNeeded();
+    await expect.poll(() => shot.evaluate(i => i.complete && i.naturalWidth === 2560)).toBe(true);
   });
 
   test("links to the online demo", async ({ page }) => {
