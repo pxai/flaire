@@ -384,6 +384,7 @@ test("File → New Book Project creates the book layout and opens chapter 1", as
     [...window.__fakeFs.files.keys()].filter(f => !f.includes("/.git/") && !f.endsWith("/.gitignore")).sort());
   expect(created).toEqual([
     "/books/My Novel/.flaire/dictionary.txt",
+    "/books/My Novel/.flaire/project.json",
     "/books/My Novel/Chapters/chapter001.md",
     "/books/My Novel/Chapters/chapter002.md",
     "/books/My Novel/Chapters/chapter003.md",
@@ -396,9 +397,14 @@ test("File → New Book Project creates the book layout and opens chapter 1", as
   const archive = await page.evaluate(() => window.__fakeFs.dirs.has("/books/My Novel/ARCHIVE"));
   expect(archive).toBe(true);
 
-  // Navigating into a folder shows its sample files
-  await page.locator(".sidebar-entry[data-name=\"Chapters\"]").click();
+  // The tree shows the book's title and opens Chapters, with chapter 1 marked as open
+  await expect(page.locator(".sidebar-root .sidebar-path")).toHaveText("My Novel");
   await expect(page.locator(".sidebar-entry[data-name=\"chapter002.md\"]")).toBeVisible();
+  await expect(page.locator(".sidebar-entry.active")).toHaveAttribute("data-name", "chapter001.md");
+  // Folders fold away in place
+  await page.locator(".sidebar-entry[data-name=\"Chapters\"]").click();
+  await expect(page.locator(".sidebar-entry[data-name=\"chapter002.md\"]")).toHaveCount(0);
+  await expect(page.locator(".sidebar-entry[data-name=\"Plot\"]")).toBeVisible();
 });
 
 test("New Book Project refuses to overwrite an existing folder", async ({ page }) => {
@@ -854,7 +860,6 @@ test("a new book keeps a history: each save is listed in Changes with its differ
 
 test("deleted files can be recovered from Changes", async ({ page }) => {
   await createBook(page);
-  await page.locator('.sidebar-entry[data-name="Chapters"]').click();
   let message = "";
   page.once("dialog", d => { message = d.message(); d.accept(); });
   await page.locator('.sidebar-entry[data-name="chapter002.md"]').hover();
@@ -884,6 +889,7 @@ test("renames are recorded, and a folder that isn't a book can start a history",
   await page.goto("/");
   await page.locator(".menu-trigger[data-menu=\"file\"]").click();
   await page.locator("[data-action=\"open-folder\"]").click();
+  await page.locator('.convert-modal [data-action="plain"]').click();
   await page.locator('.sidebar-entry[data-name="Notes"]').click();
 
   await openView(page);
@@ -1234,4 +1240,138 @@ test("⌘\\ shows and hides the sidebar (⌘B is bold now)", async ({ page }) =>
   await expect(sidebar).toHaveClass(before ? /^(?!.*collapsed)/ : /collapsed/);
   await page.keyboard.press("ControlOrMeta+Backslash");
   await expect(sidebar).toHaveClass(before ? /collapsed/ : /^(?!.*collapsed)/);
+});
+
+test("Open Folder offers to make a plain folder a book and sorts its files", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.addInitScript(() => {
+    const fs = window.__fakeFs;
+    fs.files.set("/books/chapter-01.md", "# One\n");
+    fs.files.set("/books/chapter-02.md", "# Two\n");
+    fs.files.set("/books/mara.md", "# Mara\n");
+    fs.files.set("/books/notes.md", "# Notes\n");
+    fs.dirs.add("/books/Drafts");
+  });
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="open-folder"]').click();
+
+  const dialog = page.locator(".convert-modal");
+  await expect(dialog.locator("#convert-title")).toHaveText("Make “books” a Flaire book?");
+  await expect(dialog.locator('[data-file="/books/chapter-01.md"]')).toHaveValue("Chapters");
+  await expect(dialog.locator('[data-file="/books/notes.md"]')).toHaveValue("");
+  await dialog.locator('[data-file="/books/mara.md"]').selectOption("Characters");
+  await dialog.locator('[data-section="ARCHIVE"]').uncheck();
+  await dialog.locator('[data-action="convert"]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#word-count")).toContainText("“books” is now a Flaire book");
+
+  const disk = await page.evaluate(() => ({
+    dirs: [...window.__fakeFs.dirs].filter(d => d.startsWith("/books/") && !d.includes("/.git")).sort(),
+    files: [...window.__fakeFs.files.keys()].filter(f => f.startsWith("/books/") && !f.includes("/.git")).sort(),
+  }));
+  expect(disk.dirs).toEqual([
+    "/books/.flaire", "/books/Chapters", "/books/Characters", "/books/Drafts", "/books/Locations", "/books/Plot",
+  ]);
+  expect(disk.files).toEqual([
+    "/books/.flaire/dictionary.txt", "/books/.flaire/project.json",
+    "/books/Chapters/chapter-01.md", "/books/Chapters/chapter-02.md", "/books/Characters/mara.md", "/books/notes.md",
+  ]);
+
+  // The explorer shows it as a book, sections first; Changes keeps its history
+  await expect(page.locator(".sidebar-root.is-book .sidebar-path")).toHaveText("books");
+  await expect(page.locator(".sidebar-tree > .sidebar-entry")).toHaveText(["Chapters", "Characters", "Plot", "Locations", "Drafts", "notes.md"].map(n => new RegExp(n)));
+  await openChanges(page);
+  await expect(page.locator(".change-summary")).toHaveText(["Started the book"]);
+
+  // Opening it again doesn't ask
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="open-folder"]').click();
+  await page.waitForTimeout(300);
+  await expect(page.locator(".convert-modal")).toHaveCount(0);
+});
+
+test("Open as a plain folder is remembered", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.addInitScript(() => window.__fakeFs.files.set("/books/a.md", "A"));
+  await page.goto("/");
+  const openFolder = async () => {
+    await page.locator('.menu-trigger[data-menu="file"]').click();
+    await page.locator('[data-action="open-folder"]').click();
+  };
+  await openFolder();
+  await page.locator('.convert-modal [data-action="plain"]').click();
+  await expect(page.locator(".sidebar-root")).not.toHaveClass(/is-book/);
+  await expect(page.locator('.sidebar-entry[data-name="a.md"]')).toBeVisible();
+  expect(await page.evaluate(() => window.__fakeFs.dirs.has("/books/.flaire"))).toBe(false);
+  await openFolder();
+  await page.waitForTimeout(300);
+  await expect(page.locator(".convert-modal")).toHaveCount(0);
+});
+
+test("files can be dragged into another folder, and open tabs follow them", async ({ page }) => {
+  await createBook(page);
+  await page.locator('.sidebar-entry[data-name="Plot"]').click();
+  await expect(page.locator('.sidebar-entry[data-name="main.md"]')).toBeVisible();
+  await page.locator('.sidebar-entry[data-name="chapter001.md"]').dragTo(page.locator('.sidebar-entry[data-name="Plot"]'));
+  await expect(page.locator('.sidebar-entry[data-path="/books/My Novel/Plot/chapter001.md"]')).toBeVisible();
+  await expect(page.locator('.sidebar-entry[data-path="/books/My Novel/Chapters/chapter001.md"]')).toHaveCount(0);
+  // The open tab now saves to the new place
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText(" Moved.");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("chapter001.md");
+  const saved = await page.evaluate(() => ({
+    moved: window.__fakeFs.files.get("/books/My Novel/Plot/chapter001.md"),
+    old: window.__fakeFs.files.has("/books/My Novel/Chapters/chapter001.md"),
+  }));
+  expect(saved.moved).toContain("Moved.");
+  expect(saved.old).toBe(false);
+  await openChanges(page);
+  await expect(page.locator(".change-summary").nth(1)).toHaveText("Moved chapter001.md to Plot");
+});
+
+test("opening a file inside a book shows the whole book in the explorer", async ({ page }) => {
+  await createBook(page);
+  // The file dialog answers with window.__dialogPath
+  await page.evaluate(() => {
+    window.__fakeFs.dirs.add("/elsewhere");
+    window.__fakeFs.files.set("/elsewhere/a.md", "A");
+    const invoke = window.__TAURI_INTERNALS__.invoke;
+    window.__TAURI_INTERNALS__.invoke = (cmd, args, options) =>
+      cmd === "plugin:dialog|open" ? Promise.resolve(window.__dialogPath) : invoke(cmd, args, options);
+  });
+  const pick = (action, path) => page.evaluate(p => { window.__dialogPath = p; }, path)
+    .then(() => page.locator('.menu-trigger[data-menu="file"]').click())
+    .then(() => page.locator(`[data-action="${action}"]`).click());
+
+  await pick("open-folder", "/elsewhere");
+  await page.locator('.convert-modal [data-action="plain"]').click();
+  await expect(page.locator(".sidebar-root .sidebar-path")).toHaveText("elsewhere");
+
+  await pick("open", "/books/My Novel/Characters/character01.md");
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("character01.md");
+  await expect(page.locator(".sidebar-root .sidebar-path")).toHaveText("My Novel");
+  await expect(page.locator(".sidebar-entry.active")).toHaveAttribute("data-path", "/books/My Novel/Characters/character01.md");
+  await expect(page.locator('.sidebar-entry[data-name="Characters"]')).toHaveAttribute("aria-expanded", "true");
+});
+
+test("Markdown in a .txt file is shown formatted, like in .md", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.addInitScript(() => {
+    window.__fakeFs.dirs.add("/books/Plain");
+    window.__fakeFs.files.set("/books/Plain/draft.txt", "# The Storm\n\nIt was **very** dark.\n");
+  });
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="open-folder"]').click();
+  await page.locator('.convert-modal [data-action="plain"]').click();
+  await page.locator('.sidebar-entry[data-name="Plain"]').click();
+  await expect(page.locator('.sidebar-entry[data-name="draft.txt"] .sidebar-icon svg')).toHaveClass(/lucide-file-text/);
+  await page.locator('.sidebar-entry[data-name="draft.txt"]').click();
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("draft.txt");
+  // The heading is styled as one (its # shows only while the cursor is on it), ** is hidden
+  await expect(page.locator(".cm-line.cm-md-h1")).toContainText("The Storm");
+  await expect(page.locator(".cm-content")).not.toContainText("**");
 });

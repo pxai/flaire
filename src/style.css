@@ -250,31 +250,53 @@ html, body {
 
 .sidebar-entries { flex: 1; overflow-y: auto; }
 
-.sidebar-path {
-  padding: 4px 10px;
-  font-size: 11px;
-  opacity: 0.5;
+.sidebar-root {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 5px;
   border-bottom: 1px solid var(--toolbar-border);
+  cursor: default;
+}
+.sidebar-root.selected { background: rgba(128, 128, 128, 0.1); }
+.sidebar-root .sidebar-icon { opacity: 0.7; }
+.sidebar-path {
+  font-size: 12px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  opacity: 0.85;
 }
+.sidebar-root:not(.is-book) .sidebar-path { font-weight: 500; opacity: 0.6; }
 
+.sidebar-tree { padding: 2px 0 8px; }
 .sidebar-empty { padding: 12px 10px; opacity: 0.4; font-style: italic; }
+.sidebar-empty-folder { padding: 2px 10px 2px calc(30px + var(--depth, 0) * 14px); font-size: 12px; }
 
 .sidebar-entry {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
+  gap: 5px;
+  padding: 3px 10px 3px calc(6px + var(--depth, 0) * 14px);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
+  border-radius: 3px;
+  margin: 0 4px;
 }
 
 .sidebar-entry:hover { background: rgba(128, 128, 128, 0.1); }
-.sidebar-entry[data-nav="up"] { opacity: 0.6; }
+.sidebar-entry:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.sidebar-entry.selected { background: rgba(128, 128, 128, 0.14); }
+.sidebar-entry.active { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
+.sidebar-entry.active .sidebar-name { font-weight: 600; }
 .sidebar-file-disabled { opacity: 0.4; cursor: default; }
+.drop-target, .sidebar-root.drop-target { background: color-mix(in srgb, var(--accent-color) 25%, transparent) !important; outline: 1px dashed var(--accent-color); outline-offset: -1px; }
+
+.sidebar-chevron { width: 12px; flex-shrink: 0; display: inline-flex; opacity: 0.55; }
+.sidebar-chevron svg { width: 12px; height: 12px; transition: transform 0.12s; }
+.sidebar-chevron.open svg { transform: rotate(90deg); }
 
 .sidebar-icon { font-size: 13px; flex-shrink: 0; }
 .sidebar-icon-svg { width: 14px; height: 14px; stroke: currentColor; display: inline-flex; align-items: center; }
@@ -594,6 +616,16 @@ html, body {
 .menu-panel-scroll { max-height: calc(100vh - 60px); overflow-y: auto; }
 .settings-section label.settings-inline { justify-content: flex-start; gap: 6px; }
 .settings-section label.settings-inline input { width: auto; }
+
+/* ── Make a folder a book ── */
+.convert-modal { width: 520px; max-width: calc(100vw - 40px); }
+.convert-folders { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.convert-folders small { opacity: 0.55; }
+.convert-files { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.settings-section label.convert-file { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.convert-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-section label.convert-file select { width: 150px; flex-shrink: 0; }
+.convert-error { color: #e74c3c; font-size: 12px; }
 .settings-section input[type="color"] { height: 28px; padding: 2px; }
 
 /* ── New book project ── */
