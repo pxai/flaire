@@ -18,6 +18,19 @@ const UA = {
   iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
 };
 
+// Tests never send analytics: Google Tag Manager is blocked, and the page must work without it
+test.beforeEach(async ({ page }) => {
+  await page.route("https://www.googletagmanager.com/**", r => r.abort());
+});
+
+test("loads Google Tag Manager for analytics", async ({ page }) => {
+  const requested = [];
+  await page.route("https://www.googletagmanager.com/**", r => { requested.push(r.request().url()); return r.abort(); });
+  await page.goto(PAGE);
+  await expect.poll(() => requested).toContain("https://www.googletagmanager.com/gtm.js?id=GTM-TPG6PVRB");
+  expect(await page.evaluate(() => Array.isArray(window.dataLayer) && window.dataLayer.length > 0)).toBe(true);
+});
+
 async function open(page) {
   // No network to GitHub's API in tests: the page must work with static links alone
   await page.route("https://api.github.com/**", r => r.abort());
