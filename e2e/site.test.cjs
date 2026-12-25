@@ -193,7 +193,7 @@ test.describe("languages (US-025)", () => {
     const keys = await page.locator("[data-i18n], [data-i18n-alt]").evaluateAll(els => els.map(el => el.dataset.i18n || el.dataset.i18nAlt));
     const english = await page.locator("[data-i18n]").evaluateAll(els => Object.fromEntries(els.map(el => [el.dataset.i18n, el.innerHTML])));
     const tags = s => (s.match(/<[^>]+>/g) || []).sort().join();
-    expect(Object.keys(SITE_I18N).sort()).toEqual(["de", "es", "fr", "it", "pt"]);
+    expect(Object.keys(SITE_I18N).sort()).toEqual(["de", "es", "eu", "fr", "it", "pt"]);
     for (const [lang, texts] of Object.entries(SITE_I18N)) {
       for (const key of [...keys, "meta.title", "meta.description", "dl.windows", "dl.macos", "dl.linux", "build.built", "nav.language"]) {
         expect(texts[key], `${lang} ${key}`).toBeTruthy();
@@ -244,5 +244,19 @@ test.describe("in a Spanish browser on macOS", () => {
     await page.locator("#site-language").selectOption("de");
     await expect(page.locator("#hero-download")).toContainText("Für macOS herunterladen");
     await expect(page.locator("#build-info")).toContainText("Gebaut am 24. Dezember 2026");
+  });
+});
+
+test.describe("in a Basque browser", () => {
+  test.use({ locale: "eu-ES" });
+  test("the page is in Basque", async ({ page }) => {
+    await page.route("https://api.github.com/**", r => r.abort());
+    await page.goto(PAGE);
+    await expect(page.locator("#site-language")).toHaveValue("eu");
+    await expect(page.locator("html")).toHaveAttribute("lang", "eu");
+    await expect(page.locator(".hero .tagline")).toHaveText("Orri lasai bat zure liburua idazteko.");
+    await expect(page.locator("#features h2")).toHaveText("Eskuizkribu batek behar duen guztia");
+    await expect(page).toHaveTitle("Flaire — idazleentzako liburu-editorea");
+    await expect(page.locator('.hero .other a[href="#download"]')).toHaveText("Deskarga guztiak");
   });
 });

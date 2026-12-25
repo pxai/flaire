@@ -14,6 +14,8 @@ import { VFile as VFileImpl } from "vfile";
 export interface Speller {
   correct(word: string): boolean;
   suggest(word: string): string[];
+  /** False while a word's suggestions aren't ready yet (fetched later): skip them for now */
+  canSuggest?(word: string): boolean;
 }
 
 export type IssueKind = "spelling" | "grammar";
@@ -216,6 +218,8 @@ const suggestionCache = new Map<string, string[]>();
 function spelling(tree: Root, speller: Speller, options: CheckOptions): Issue[] {
   const ignore = new Set([...(options.ignore ?? [])].map((w) => w.toLowerCase()));
   let budget = options.maxSuggestions ?? 30;
+  // Suggestions depend on the dictionary: the same misspelling gets other ones in another language
+  const cacheKey = (word: string) => `${options.language ?? "en"}\u0000${word}`;
   const issues: Issue[] = [];
 
   visit(tree, "WordNode", (node: Word) => {
@@ -234,11 +238,11 @@ function spelling(tree: Root, speller: Speller, options: CheckOptions): Issue[] 
     // Hyphenated compounds are fine if every part is
     if (word.includes("-") && word.split("-").every((p) => !p || ignore.has(p.toLowerCase()) || speller.correct(p))) return;
 
-    let replacements = suggestionCache.get(word);
-    if (!replacements && budget > 0) {
+    let replacements = suggestionCache.get(cacheKey(word));
+    if (!replacements && budget > 0 && (speller.canSuggest?.(word) ?? true)) {
       budget--;
       replacements = speller.suggest(word).slice(0, 4);
-      suggestionCache.set(word, replacements);
+      suggestionCache.set(cacheKey(word), replacements);
     }
     const from = start + raw.indexOf(word.replace(/'/g, raw.includes("’") ? "’" : "'"));
     issues.push({

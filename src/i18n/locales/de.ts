@@ -405,7 +405,7 @@ const de: Messages = {
   "settings.projectDictionary": "Wörter für ein einzelnes Buch stehen in {file} im Ordner des Buchs.",
   "settings.serverUrl": "Server-URL",
   "settings.spellLanguage": "Sprache",
-  "settings.spellLanguagesHint": "Eingebaute Wörterbücher: Englisch, Spanisch und Niederländisch. Grammatikregeln wie „a/an“ gibt es nur für Englisch. Für Deutsch, Französisch, Italienisch, Portugiesisch, Katalanisch und viele weitere Sprachen schalte unten LanguageTool ein.",
+  "settings.spellLanguagesHint": "Eingebaute Wörterbücher: Englisch, Spanisch, Baskisch und Niederländisch. Grammatikregeln wie „a/an“ gibt es nur für Englisch. Für Deutsch, Französisch, Italienisch, Portugiesisch, Katalanisch und viele weitere Sprachen schalte unten LanguageTool ein. LanguageTool kann kein Baskisch: Für baskische Grammatik nutze das Werkzeug Grammatik in den KI-Werkzeugen.",
   "settings.system": "System",
   "settings.systemLanguage": "Wie das System ({language})",
   "settings.theme": "Design",

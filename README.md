@@ -60,7 +60,8 @@ languages, listed beside the page.
 - LanguageTool's free service, your **Premium** account, or your own server
 - Character names stay unflagged: add them to the book's dictionary or your own
 - Markdown, code and links are left alone, so only your prose is checked
-- Built-in spelling in English, Spanish and Dutch, and menus and messages in English, Spanish, French, German, Italian and Portuguese
+- Built-in spelling in English, Spanish, Basque and Dutch, and menus and messages in English, Spanish, French, German, Italian, Portuguese and Basque
+- Basque spelling uses Hunspell with the Xuxen dictionary. LanguageTool has no Basque, so for Basque grammar use the AI Grammar review
 
 <picture>
   <source srcset="docs/assets/grammar-dark.png" media="(prefers-color-scheme: dark)">

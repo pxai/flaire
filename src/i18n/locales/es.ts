@@ -405,7 +405,7 @@ const es: Messages = {
   "settings.projectDictionary": "Las palabras de cada libro se guardan en {file}, en la carpeta del libro.",
   "settings.serverUrl": "URL del servidor",
   "settings.spellLanguage": "Idioma",
-  "settings.spellLanguagesHint": "Diccionarios integrados: inglés, español y neerlandés. Las reglas gramaticales como «a/an» son solo para inglés. Para alemán, francés, italiano, portugués, catalán y muchos otros idiomas, activa LanguageTool más abajo.",
+  "settings.spellLanguagesHint": "Diccionarios integrados: inglés, español, euskera y neerlandés. Las reglas gramaticales como «a/an» son solo para inglés. Para alemán, francés, italiano, portugués, catalán y muchos otros idiomas, activa LanguageTool más abajo. LanguageTool no tiene euskera: para la gramática en euskera, usa la herramienta Gramática de las herramientas de IA.",
   "settings.system": "Sistema",
   "settings.systemLanguage": "El del sistema ({language})",
   "settings.theme": "Tema",

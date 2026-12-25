@@ -4,6 +4,7 @@ import fr from "./locales/fr";
 import de from "./locales/de";
 import it from "./locales/it";
 import pt from "./locales/pt";
+import eu from "./locales/eu";
 
 /**
  * The editor's interface language. English (locales/en.ts) is the source: every other locale
@@ -12,7 +13,7 @@ import pt from "./locales/pt";
 
 export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;
-export type Locale = "en" | "es" | "fr" | "de" | "it" | "pt";
+export type Locale = "en" | "es" | "fr" | "de" | "it" | "pt" | "eu";
 
 export const LOCALES: { id: Locale; label: string }[] = [
   { id: "en", label: "English" },
@@ -21,9 +22,10 @@ export const LOCALES: { id: Locale; label: string }[] = [
   { id: "de", label: "Deutsch" },
   { id: "it", label: "Italiano" },
   { id: "pt", label: "Português" },
+  { id: "eu", label: "Euskara" },
 ];
 
-const MESSAGES: Record<Locale, Messages> = { en, es, fr, de, it, pt };
+const MESSAGES: Record<Locale, Messages> = { en, es, fr, de, it, pt, eu };
 
 let current: Locale = "en";
 let listeners: Array<(locale: Locale) => void> = [];

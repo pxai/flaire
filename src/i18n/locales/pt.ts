@@ -405,7 +405,7 @@ const pt: Messages = {
   "settings.projectDictionary": "As palavras de um livro ficam em {file}, na pasta do livro.",
   "settings.serverUrl": "URL do servidor",
   "settings.spellLanguage": "Idioma",
-  "settings.spellLanguagesHint": "Dicionários integrados: inglês, espanhol e holandês. Regras gramaticais como “a/an” valem só para o inglês. Para alemão, francês, italiano, português, catalão e muitos outros idiomas, ative o LanguageTool abaixo.",
+  "settings.spellLanguagesHint": "Dicionários integrados: inglês, espanhol, basco e holandês. Regras gramaticais como “a/an” valem só para o inglês. Para alemão, francês, italiano, português, catalão e muitos outros idiomas, ative o LanguageTool abaixo. O LanguageTool não tem basco: para a gramática em basco, use a ferramenta Gramática das ferramentas de IA.",
   "settings.system": "Sistema",
   "settings.systemLanguage": "O do sistema ({language})",
   "settings.theme": "Tema",

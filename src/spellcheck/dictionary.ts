@@ -2,16 +2,19 @@ import nspell from "nspell";
 
 export type SpellChecker = ReturnType<typeof nspell>;
 
-export type SpellLanguage = "en-US" | "en-GB" | "es" | "nl";
+export type SpellLanguage = "en-US" | "en-GB" | "es" | "nl" | "eu";
+type NspellLanguage = Exclude<SpellLanguage, "eu">;
 
 /**
  * Built-in dictionaries. nspell is too slow or memory-hungry for French, Italian, Portuguese and
- * Catalan, and misses German inflections and compounds: LanguageTool covers those.
+ * Catalan, and misses German inflections and compounds: LanguageTool covers those. Basque
+ * (Xuxen) is checked by Hunspell itself, in a worker (see hunspell.ts); LanguageTool has no Basque.
  */
 export const SPELL_LANGUAGES: { id: SpellLanguage }[] = [
   { id: "en-US" },
   { id: "en-GB" },
   { id: "es" },
+  { id: "eu" },
   { id: "nl" },
 ];
 
@@ -27,21 +30,23 @@ export function spellLanguageFor(tag: string): SpellLanguage | null {
   if (t.startsWith("en")) return "en-US";
   if (t.startsWith("es")) return "es";
   if (t.startsWith("nl")) return "nl";
+  if (t.startsWith("eu")) return "eu";
   return null;
 }
 
 // Each dictionary (~550 KB) is its own chunk, loaded on first use.
-const LOADERS: Record<SpellLanguage, () => Promise<[{ default: string }, { default: string }]>> = {
+const LOADERS: Record<NspellLanguage, () => Promise<[{ default: string }, { default: string }]>> = {
   "en-US": () => Promise.all([import("dictionary-en-files/index.aff?raw"), import("dictionary-en-files/index.dic?raw")]),
   "en-GB": () => Promise.all([import("dictionary-en-gb-files/index.aff?raw"), import("dictionary-en-gb-files/index.dic?raw")]),
   "es": () => Promise.all([import("dictionary-es-files/index.aff?raw"), import("dictionary-es-files/index.dic?raw")]),
   "nl": () => Promise.all([import("dictionary-nl-files/index.aff?raw"), import("dictionary-nl-files/index.dic?raw")]),
 };
 
-const loading = new Map<SpellLanguage, Promise<SpellChecker>>();
+const loading = new Map<NspellLanguage, Promise<SpellChecker>>();
 
+/** The nspell dictionary for a language (Basque goes through Hunspell instead: see hunspell.ts). */
 export function loadDictionary(language: SpellLanguage = "en-US"): Promise<SpellChecker> {
-  const lang = LOADERS[language] ? language : "en-US";
+  const lang: NspellLanguage = language in LOADERS ? (language as NspellLanguage) : "en-US";
   let p = loading.get(lang);
   if (!p) {
     p = LOADERS[lang]()

@@ -405,7 +405,7 @@ const fr: Messages = {
   "settings.projectDictionary": "Les mots propres à un livre sont gardés dans {file}, dans le dossier du livre.",
   "settings.serverUrl": "URL du serveur",
   "settings.spellLanguage": "Langue",
-  "settings.spellLanguagesHint": "Dictionnaires intégrés : anglais, espagnol et néerlandais. Les règles de grammaire comme « a/an » ne concernent que l’anglais. Pour l’allemand, le français, l’italien, le portugais, le catalan et bien d’autres langues, activez LanguageTool ci-dessous.",
+  "settings.spellLanguagesHint": "Dictionnaires intégrés : anglais, espagnol, basque et néerlandais. Les règles de grammaire comme « a/an » ne concernent que l’anglais. Pour l’allemand, le français, l’italien, le portugais, le catalan et bien d’autres langues, activez LanguageTool ci-dessous. LanguageTool ne gère pas le basque : pour la grammaire basque, utilisez l’outil Grammaire des outils IA.",
   "settings.system": "Système",
   "settings.systemLanguage": "Celle du système ({language})",
   "settings.theme": "Thème",
