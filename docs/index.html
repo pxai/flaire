@@ -10,6 +10,13 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
   </script>
+  <script>
+    // Light or dark theme: a saved choice wins over the system's setting (set before the page is drawn)
+    try {
+      var savedTheme = localStorage.getItem("flaire-site-theme");
+      if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
+    } catch (e) { /* storage blocked */ }
+  </script>
   <title>Flaire — a book editor for writers</title>
   <meta name="description" content="Flaire is a free, open-source desktop editor for writing books: a calm page to write on, book projects, AI editorial review with your own AI account, and spelling, grammar and style checks. For Windows, macOS and Linux.">
   <link rel="icon" type="image/png" href="assets/favicon-32.png">
@@ -33,8 +40,21 @@
       --serif: "Libre Baskerville", Georgia, "Times New Roman", serif;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
+    /* Dark: chosen with the theme button, or the system's setting when nothing was chosen */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #1c1c1c;
+      --desk: #111111;
+      --ink: #e6e2d6;
+      --muted: #a09b8c;
+      --line: #2e2e2e;
+      --accent: #5b9be6;
+      --accent-dark: #4a87d0;
+      --card: #1a1a1a;
+    }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
         --paper: #1c1c1c;
         --desk: #111111;
         --ink: #e6e2d6;
@@ -71,6 +91,20 @@
       border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer;
     }
     .lang-select:hover, .lang-select:focus-visible { color: var(--ink); }
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+      color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+    }
+    .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); }
+    .theme-toggle svg { width: 18px; height: 18px; }
+    /* A moon to switch to dark, a sun to switch to light */
+    .theme-toggle .i-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .i-sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .i-moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .theme-toggle .i-sun { display: block; }
+      :root:not([data-theme="light"]) .theme-toggle .i-moon { display: none; }
+    }
 
     .btn {
       display: inline-flex; align-items: center; gap: 8px;
@@ -190,6 +224,8 @@
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
   </svg>
 
@@ -212,6 +248,9 @@
         <option value="it">Italiano</option>
         <option value="pt">Português</option>
       </select>
+      <button type="button" class="theme-toggle" id="site-theme" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg class="i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      </button>
       <a class="btn" id="nav-download" href="#download" data-download>
         <svg aria-hidden="true"><use href="#i-download"/></svg><span data-download-label data-i18n="nav.download">Download</span>
       </a>
@@ -247,7 +286,7 @@
           <div class="frame">
             <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
             <picture>
-              <source srcset="assets/screenshot-dark.png" media="(prefers-color-scheme: dark)">
+              <source srcset="assets/screenshot-dark.png" media="(prefers-color-scheme: dark)" data-dark>
               <img id="screenshot" src="assets/screenshot-light.png" width="2560" height="1600"
                    data-i18n-alt="shot.alt" alt="Flaire with a book project open: the chapter list on the left, a chapter on an ivory page in the middle, and the AI tools panel on the right.">
             </picture>
@@ -278,7 +317,7 @@
             <div class="frame">
               <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
               <picture>
-                <source srcset="assets/ai-review-dark.png" media="(prefers-color-scheme: dark)">
+                <source srcset="assets/ai-review-dark.png" media="(prefers-color-scheme: dark)" data-dark>
                 <img src="assets/ai-review-light.png" width="2560" height="1600" loading="lazy"
                      data-i18n-alt="ai.alt" alt="A chapter with passages underlined in purple. The AI Tools panel shows a Story review: a summary, then notes such as “She was afraid. Tells an emotion the shaking flame already shows”, each with a suggestion.">
               </picture>
@@ -303,7 +342,7 @@
             <div class="frame">
               <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
               <picture>
-                <source srcset="assets/grammar-dark.png" media="(prefers-color-scheme: dark)">
+                <source srcset="assets/grammar-dark.png" media="(prefers-color-scheme: dark)" data-dark>
                 <img src="assets/grammar-light.png" width="2560" height="1600" loading="lazy"
                      data-i18n-alt="lt.alt" alt="A chapter with spelling, grammar and style problems underlined. The LanguageTool panel lists four problems with their context and suggested fixes such as “was”, “the” and “huge”.">
               </picture>
@@ -331,7 +370,7 @@
             <div class="frame">
               <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
               <picture>
-                <source srcset="assets/themes-dark.png" media="(prefers-color-scheme: dark)">
+                <source srcset="assets/themes-dark.png" media="(prefers-color-scheme: dark)" data-dark>
                 <img src="assets/themes-light.png" width="2560" height="1600" loading="lazy"
                      data-i18n-alt="th.alt" alt="The Themes gallery over a chapter: Follow system, then the light themes such as Light (Ivory), Catppuccin Latte, GitHub Light, Gruvbox Light and Sepia, each shown as a small page, and the dark themes below.">
               </picture>
@@ -433,7 +472,7 @@
             <div class="frame">
               <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
               <picture>
-                <source srcset="assets/tasks-dark.png" media="(prefers-color-scheme: dark)">
+                <source srcset="assets/tasks-dark.png" media="(prefers-color-scheme: dark)" data-dark>
                 <img src="assets/tasks-light.png" width="2560" height="1600" loading="lazy"
                      data-i18n-alt="tk.alt" alt="The task board of the book The Lighthouse with three columns, Todo, Doing and Done. Cards such as “Rewrite the storm in chapter 4” show a short description and checklist progress like 1/3.">
               </picture>
@@ -563,7 +602,9 @@
         "dl.windows": PRIMARY.windows.label,
         "dl.macos": PRIMARY.macos.label,
         "dl.linux": PRIMARY.linux.label,
-        "build.built": "Built {date} · "
+        "build.built": "Built {date} · ",
+        "nav.toDark": "Switch to dark theme",
+        "nav.toLight": "Switch to light theme"
       };
       document.querySelectorAll("[data-i18n]").forEach(function (el) { english[el.dataset.i18n] = el.innerHTML; });
       document.querySelectorAll("[data-i18n-alt]").forEach(function (el) { english[el.dataset.i18nAlt] = el.alt; });
@@ -603,6 +644,7 @@
         var picker = document.getElementById("site-language");
         picker.value = code;
         picker.setAttribute("aria-label", t("nav.language"));
+        showTheme();
         if (os) {
           document.querySelectorAll("[data-download-label]").forEach(function (el) { el.textContent = t("dl." + os); });
         }
@@ -623,6 +665,38 @@
       function assetUrl(name) {
         return "https://github.com/" + REPO + "/releases/download/" + TAG + "/" + name;
       }
+
+      // Light and dark theme: the button picks one and remembers it; picking the system's own
+      // theme forgets the choice, so the page follows the system again
+      var THEME_STORE = "flaire-site-theme";
+      var darkSystem = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function systemTheme() { return darkSystem.matches ? "dark" : "light"; }
+      function currentTheme() { return document.documentElement.dataset.theme || systemTheme(); }
+
+      function showTheme() {
+        var chosen = document.documentElement.dataset.theme;
+        // Each screenshot shows the theme of the page
+        document.querySelectorAll("picture source[data-dark]").forEach(function (source) {
+          source.media = chosen === "dark" ? "all" : chosen === "light" ? "not all" : "(prefers-color-scheme: dark)";
+        });
+        var button = document.getElementById("site-theme");
+        var label = t(currentTheme() === "dark" ? "nav.toLight" : "nav.toDark");
+        button.setAttribute("aria-label", label);
+        button.title = label;
+      }
+
+      document.getElementById("site-theme").addEventListener("click", function () {
+        var next = currentTheme() === "dark" ? "light" : "dark";
+        try {
+          if (next === systemTheme()) localStorage.removeItem(THEME_STORE);
+          else localStorage.setItem(THEME_STORE, next);
+        } catch (err) { /* storage blocked */ }
+        if (next === systemTheme()) delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = next;
+        showTheme();
+      });
+      darkSystem.addEventListener("change", showTheme);
 
       var os = detectOS();
       applyLanguage(chooseLanguage());

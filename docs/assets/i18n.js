@@ -2,6 +2,8 @@
 // Placeholders: {date}. Keep the HTML tags (<strong>, <code>, <em>, <a>) of the English text.
 window.FLAIRE_SITE_I18N = {
   es: {
+    "nav.toDark": "Cambiar al tema oscuro",
+    "nav.toLight": "Cambiar al tema claro",
     "meta.title": "Flaire — un editor de libros para escritores",
     "meta.description": "Flaire es un editor de escritorio gratuito y de código abierto para escribir libros: una página tranquila, proyectos de libro, revisión editorial con tu propia cuenta de IA y corrección de ortografía, gramática y estilo. Para Windows, macOS y Linux.",
     "nav.language": "Idioma",
@@ -95,6 +97,8 @@ window.FLAIRE_SITE_I18N = {
     "th.sampleQuote": "Mantén la luz encendida."
   },
   fr: {
+    "nav.toDark": "Passer au thème sombre",
+    "nav.toLight": "Passer au thème clair",
     "meta.title": "Flaire — un éditeur de livres pour les écrivains",
     "meta.description": "Flaire est un éditeur de bureau libre et gratuit pour écrire des livres : une page calme, des projets de livre, une relecture éditoriale avec votre propre compte d’IA et la vérification de l’orthographe, de la grammaire et du style. Pour Windows, macOS et Linux.",
     "nav.language": "Langue",
@@ -188,6 +192,8 @@ window.FLAIRE_SITE_I18N = {
     "th.sampleQuote": "Garde la lumière allumée."
   },
   de: {
+    "nav.toDark": "Zum dunklen Design wechseln",
+    "nav.toLight": "Zum hellen Design wechseln",
     "meta.title": "Flaire — ein Buch-Editor für Schreibende",
     "meta.description": "Flaire ist ein kostenloser Open-Source-Desktop-Editor zum Bücherschreiben: eine ruhige Seite, Buchprojekte, KI-Lektorat mit deinem eigenen KI-Konto und Prüfung von Rechtschreibung, Grammatik und Stil. Für Windows, macOS und Linux.",
     "nav.language": "Sprache",
@@ -281,6 +287,8 @@ window.FLAIRE_SITE_I18N = {
     "th.sampleQuote": "Lass das Licht brennen."
   },
   it: {
+    "nav.toDark": "Passa al tema scuro",
+    "nav.toLight": "Passa al tema chiaro",
     "meta.title": "Flaire — un editor di libri per chi scrive",
     "meta.description": "Flaire è un editor desktop gratuito e open source per scrivere libri: una pagina tranquilla, progetti di libro, revisione editoriale con il tuo account di IA e controllo di ortografia, grammatica e stile. Per Windows, macOS e Linux.",
     "nav.language": "Lingua",
@@ -374,6 +382,8 @@ window.FLAIRE_SITE_I18N = {
     "th.sampleQuote": "Tieni accesa la luce."
   },
   pt: {
+    "nav.toDark": "Mudar para o tema escuro",
+    "nav.toLight": "Mudar para o tema claro",
     "meta.title": "Flaire — um editor de livros para escritores",
     "meta.description": "Flaire é um editor de desktop gratuito e de código aberto para escrever livros: uma página tranquila, projetos de livro, revisão editorial com a sua própria conta de IA e verificação de ortografia, gramática e estilo. Para Windows, macOS e Linux.",
     "nav.language": "Idioma",
