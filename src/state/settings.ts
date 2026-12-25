@@ -38,6 +38,10 @@ export interface Settings {
   ltLanguage: string;
   /** Keep a git history of book projects, committed on every save, rename and delete */
   historyEnabled: boolean;
+  /** Length of a pomodoro in minutes */
+  pomodoroMinutes: number;
+  /** Show the Writing Forest when the app opens (once there is something to show) */
+  forestOnStart: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -60,6 +64,8 @@ const DEFAULTS: Settings = {
   ltApiKey: "",
   ltLanguage: "auto",
   historyEnabled: true,
+  pomodoroMinutes: 25,
+  forestOnStart: true,
 };
 
 let current: Settings = load();
@@ -180,6 +186,16 @@ export function setEditorBackground(color: string | null): void {
 
 export function setShowLineNumbers(visible: boolean): void {
   current.showLineNumbers = visible;
+  save();
+}
+
+export function setPomodoroMinutes(minutes: number): void {
+  current.pomodoroMinutes = Number.isFinite(minutes) ? Math.min(180, Math.max(1, Math.round(minutes))) : 25;
+  save();
+}
+
+export function setForestOnStart(show: boolean): void {
+  current.forestOnStart = show;
   save();
 }
 

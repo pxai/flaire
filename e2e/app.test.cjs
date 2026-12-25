@@ -956,3 +956,130 @@ test("full screen toggles with the keyboard, and Esc closes the search panel fir
   await page.keyboard.press("F11");
   await expect(page.locator("body")).not.toHaveClass(/full-screen/);
 });
+
+// ── US-024: productivity tools ──
+
+function seedStats(page, days) {
+  return page.addInitScript(d => {
+    const now = new Date();
+    const stored = {};
+    d.forEach(([ago, minutes, lines, words]) => {
+      const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago);
+      const key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+      stored[key] = { minutes, lines, words, pomodoros: 0 };
+    });
+    if (!sessionStorage.getItem("seeded")) {
+      localStorage.setItem("flaire-productivity", JSON.stringify({ days: stored }));
+      sessionStorage.setItem("seeded", "1");
+    }
+  }, days);
+}
+
+test("the Writing Forest doesn't show on a first start, and opens from Tools", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".cm-content")).toBeVisible();
+  await expect(page.locator("#forest-page")).toHaveCount(0);
+
+  // Writing grows today's tree
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("\nThe storm had been building since noon.\nMara climbed.");
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await page.locator('[data-action="open-forest"]').click();
+  await expect(page.locator("#forest-page")).toBeVisible();
+  await expect(page.locator('[data-stat="today-lines"] .forest-tile-value')).toHaveText("2");
+  await expect(page.locator('[data-stat="today-words"] .forest-tile-value')).toHaveText("9");
+  await expect(page.locator('[data-stat="today-minutes"] .forest-tile-value')).toHaveText(/^[12]$/);
+  await expect(page.locator(".forest-tree").last().locator(".pine-tier")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#forest-page")).toHaveCount(0);
+});
+
+test("the Writing Forest greets you on the first start of the day once you have written", async ({ page }) => {
+  await seedStats(page, [[1, 45, 33, 900], [2, 10, 2, 120], [4, 60, 61, 1500]]);
+  await page.goto("/");
+  await expect(page.locator("#forest-page")).toBeVisible();
+  await expect(page.locator(".forest-tree")).toHaveCount(14);
+  await expect(page.locator(".forest-tree").nth(12).locator(".pine-tier")).toHaveCount(4); // 33 lines yesterday
+  await expect(page.locator(".forest-tree").nth(9).locator(".pine-tier")).toHaveCount(6);
+  await expect(page.locator(".forest-tree").nth(10).locator(".pine-seed")).toHaveCount(1); // nothing 3 days ago
+  await expect(page.locator('[data-stat="streak"] .forest-tile-value')).toHaveText("2");
+  await expect(page.locator('[data-stat="week-words"] .forest-tile-value')).toHaveText("2,520");
+  await expect(page.locator(".forest-chart")).toHaveCount(2);
+
+  await page.locator(".forest-chart").first().locator(".chart-col").nth(12).hover();
+  await expect(page.locator(".forest-tooltip")).toContainText("900 words");
+
+  await page.locator(".forest-write").click();
+  await expect(page.locator("#forest-page")).toHaveCount(0);
+  // Not again the same day
+  await page.reload();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator("#forest-page")).toHaveCount(0);
+
+  // Turned off, it doesn't show the next day either
+  await page.evaluate(() => localStorage.removeItem("flaire-forest-shown"));
+  await page.reload();
+  await expect(page.locator("#forest-page")).toBeVisible();
+  await page.locator(".forest-on-start").uncheck();
+  await page.locator(".forest-write").click();
+  await page.evaluate(() => localStorage.removeItem("flaire-forest-shown"));
+  await page.reload();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator("#forest-page")).toHaveCount(0);
+});
+
+test("a pomodoro runs from the Tools menu, with a tomato while it runs", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const tools = () => page.locator('.menu-trigger[data-menu="tools"]').click();
+  const toolItems = page.locator('[data-panel="tools"] .menu-item');
+
+  await tools();
+  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Writing Forest & Stats"]);
+  await expect(toolItems.nth(1)).toHaveClass(/menu-item-muted/);
+  await expect(page.locator("#pomodoro-timer")).toBeHidden();
+  await toolItems.nth(0).click();
+  await expect(page.locator("#pomodoro-timer .tomato-icon")).toBeVisible();
+  await expect(page.locator("#pomodoro-timer")).toHaveText("25:00");
+
+  await page.clock.runFor(61000);
+  await expect(page.locator("#pomodoro-timer")).toHaveText("23:59");
+  await tools();
+  await expect(toolItems.nth(0)).toHaveClass(/menu-item-muted/);
+  await expect(page.locator('[data-action="stop-pomodoro"]')).toContainText("left");
+  await page.keyboard.press("Escape");
+
+  await page.clock.runFor(24 * 60000);
+  await expect(page.locator("#pomodoro-timer")).toBeHidden();
+  await expect(page.locator(".status-bar")).toContainText("Pomodoro done: 25 minutes");
+  await tools();
+  await page.locator('[data-action="open-forest"]').click();
+  await expect(page.locator('[data-stat="today-pomodoros"] .forest-tile-value')).toHaveText("1");
+});
+
+test("Pomodoro Settings sets the length, and the timer stops from Tools or the tomato", async ({ page }) => {
+  await page.goto("/");
+  const tools = () => page.locator('.menu-trigger[data-menu="tools"]').click();
+  await tools();
+  await page.locator('[data-action="pomodoro-settings"]').click();
+  await expect(page.locator("#setting-pomodoro")).toHaveValue("25");
+  await page.locator("#setting-pomodoro").fill("50");
+  await page.locator('.modal [data-action="save"]').click();
+
+  await tools();
+  await expect(page.locator('[data-action="start-pomodoro"]')).toContainText("50 min");
+  await page.locator('[data-action="start-pomodoro"]').click();
+  await expect(page.locator("#pomodoro-timer")).toHaveText(/^(50:00|49:5\d)$/);
+  await tools();
+  await page.locator('[data-action="stop-pomodoro"]').click();
+  await expect(page.locator("#pomodoro-timer")).toBeHidden();
+
+  await tools();
+  await page.locator('[data-action="start-pomodoro"]').click();
+  await page.locator("#pomodoro-timer").click();
+  await expect(page.locator("#pomodoro-timer")).toBeHidden();
+});
+

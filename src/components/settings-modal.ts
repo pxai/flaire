@@ -16,6 +16,8 @@ import {
   setLanguageTool,
   setLanguageToolConfig,
   setHistoryEnabled,
+  setPomodoroMinutes,
+  setForestOnStart,
   applyTheme,
   clampFontSize,
   getAvailableThemes,
@@ -108,6 +110,17 @@ export function openSettingsModal(onSaved?: () => void): void {
           Keep a history of book projects
         </label>
         <p class="settings-hint">Every save, rename and delete is recorded with git in the book's <code>.git</code> folder, so you can see what changed and get back deleted files and text. Nothing leaves your computer.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3>Productivity</h3>
+        <label>Pomodoro length (minutes)
+          <input type="number" id="setting-pomodoro" min="1" max="180" value="${settings.pomodoroMinutes}">
+        </label>
+        <label class="settings-inline">
+          <input type="checkbox" id="setting-forest-on-start" ${settings.forestOnStart ? "checked" : ""}>
+          Show the Writing Forest when Flaire first opens each day
+        </label>
       </div>
 
       <div class="settings-section">
@@ -267,6 +280,8 @@ export function openSettingsModal(onSaved?: () => void): void {
         setAiKey(aiKey);
         setAiModel(aiModel);
         setHistoryEnabled((overlay.querySelector("#setting-history") as HTMLInputElement).checked);
+        setPomodoroMinutes(Number((overlay.querySelector("#setting-pomodoro") as HTMLInputElement).value));
+        setForestOnStart((overlay.querySelector("#setting-forest-on-start") as HTMLInputElement).checked);
         setLanguageTool((overlay.querySelector("#setting-lt-enabled") as HTMLInputElement).checked);
         setLanguageToolConfig(ltValues());
         onSaved?.();
