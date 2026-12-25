@@ -15,7 +15,9 @@
     "test:e2e": "playwright test",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
-    "check:tauri": "node scripts/check-tauri-versions.cjs"
+    "check:tauri": "node scripts/check-tauri-versions.cjs",
+    "dev:demo": "vite --mode demo --port 1422",
+    "build:demo": "vite build --mode demo"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

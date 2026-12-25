@@ -155,6 +155,7 @@ cd src-tauri && cargo check && cargo test
 ├── src/                      # Frontend source
 │   ├── ai/                   # AI review: provider detection, clients, prompts, feedback parsing, editor underlines
 │   ├── components/           # UI components
+│   ├── demo/                 # Online demo (vite --mode demo): in-memory fs as a fake Tauri, sample book "The Lighthouse"
 │   ├── editor/               # CodeMirror setup and extensions
 │   ├── history/              # Book history: isomorphic-git over Tauri fs, commit service, paragraph/word diff
 │   ├── languagetool/         # LanguageTool client, paragraph cache, CodeMirror lint extension
@@ -221,8 +222,9 @@ git push origin v0.1.0
 notarized yet.
 
 The project homepage is `docs/index.html` (assets in `docs/assets/`), served via GitHub Pages.
-Set up Pages in the repo settings: Settings → Pages → Source: deploy from a branch,
-`master`, `/docs` folder.
+`.github/workflows/pages.yml` publishes it on every merge to `master`, together with the online
+demo (`npm run build:demo`, served at `/demo/`; try it locally with `npm run dev:demo`).
+Set up Pages in the repo settings: Settings → Pages → Source: **GitHub Actions**.
 
 App icons are generated from `src-tauri/icons/source/icon.svg`: render it to a 1024px PNG,
 then run `npx tauri icon src-tauri/icons/source/icon-1024.png -o src-tauri/icons`.

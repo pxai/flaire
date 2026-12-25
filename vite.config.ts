@@ -11,13 +11,15 @@ const host = process.env.TAURI_DEV_HOST;
 
 const isTauri = !!host;
 
-export default defineConfig(async () => ({
+export default defineConfig(async ({ mode }) => ({
   clearScreen: false,
   resolve: { alias: dictionaryAlias },
+  // The online demo is served from a sub-folder of the website (…/flaire/demo/)
+  ...(mode === "demo" ? { base: "./", build: { outDir: "dist-demo", emptyOutDir: true } } : {}),
   server: {
     port: 1420,
     strictPort: true,
-    open: !isTauri,
+    open: !isTauri && mode !== "demo",
     host: host || false,
     hmr: host
       ? {

@@ -19,6 +19,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:tauri  # tauri build fails on plugin version mismatches; cargo check doesn't
+      - run: npm run build:demo  # the online demo on the website (US-022)
 
   test:
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest (26.04) is not supported by Playwright 1.59

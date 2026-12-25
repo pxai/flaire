@@ -47,7 +47,7 @@ export async function repoState({ fs, dir }: Repo): Promise<RepoState> {
 }
 
 /** Create the repository (if needed), mark it as Flaire's and commit what is there. */
-export async function initRepo(repo: Repo, message: string): Promise<void> {
+export async function initRepo(repo: Repo, message: string, { timestamp }: { timestamp?: number } = {}): Promise<void> {
   const { fs, dir } = repo;
   if ((await repoState(repo)) === "none") {
     await git.init({ fs, dir, defaultBranch: "main" });
@@ -58,7 +58,7 @@ export async function initRepo(repo: Repo, message: string): Promise<void> {
     }
   }
   await git.setConfig({ fs, dir, path: AUTO_KEY, value: "true" });
-  await commitAll(repo, message, { allowEmpty: true });
+  await commitAll(repo, message, { allowEmpty: true, timestamp });
 }
 
 /**
