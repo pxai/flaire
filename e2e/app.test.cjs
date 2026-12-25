@@ -1045,7 +1045,7 @@ test("a pomodoro runs from the Tools menu, with a tomato while it runs", async (
   const toolItems = page.locator('[data-panel="tools"] .menu-item');
 
   await tools();
-  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Writing Forest & Stats", "Tasks…books only", "Advanced Formatting", "Show Markdown Source"]);
+  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Background Sounds…", "Writing Forest & Stats", "Tasks…books only", "Advanced Formatting", "Show Markdown Source"]);
   await expect(toolItems.nth(1)).toHaveClass(/menu-item-muted/);
   await expect(page.locator("#pomodoro-timer")).toBeHidden();
   await toolItems.nth(0).click();
@@ -1160,6 +1160,88 @@ test("in a Basque system the interface is in Basque, with Basque spelling from H
   await expect(page.locator(".settings-hint", { hasText: "LanguageToolek ez du euskara onartzen" })).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
+});
+
+// US-032: background sounds
+test("Tools → Background Sounds… mixes sounds that keep playing while you write", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await page.locator('[data-action="open-sounds"]').click();
+  const dialog = page.locator(".sounds-modal");
+  await expect(dialog.locator("h2")).toHaveText("Background Sounds");
+  await expect(dialog.locator(".sounds-group h3")).toHaveText(["Nature", "Indoors", "Noise", "Binaural beats"]);
+  await expect(dialog.locator(".sound-toggle")).toHaveCount(16);
+  await expect(dialog.locator(".sounds-play")).toBeDisabled(); // nothing on yet
+
+  // Turning a sound on plays it
+  const rain = dialog.locator('.sound-toggle[data-sound="rain"]');
+  await rain.click();
+  await expect(rain).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".sounds-play")).toHaveText("Pause");
+  await expect(page.locator("#sounds-status")).toBeVisible();
+  // It really makes sound: the level meter moves
+  await expect.poll(() => dialog.locator(".sounds-meter-fill").evaluate(el => parseFloat(el.style.width) || 0), { timeout: 5000 }).toBeGreaterThan(0);
+
+  // A ready-made mix replaces what's on
+  await dialog.locator('.sounds-mix[data-mix="seaside"]').click();
+  await expect(dialog.locator('.sound-toggle[aria-pressed="true"]')).toHaveCount(3);
+  await expect(dialog.locator('.sounds-mix[data-mix="seaside"]')).toHaveAttribute("aria-pressed", "true");
+  await dialog.locator('.sound-volume[data-sound="waves"]').fill("30");
+
+  // Closing the window keeps the sounds; the menu says so and can pause them
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#sounds-status")).toBeVisible();
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await expect(page.locator('[data-action="open-sounds"]')).toHaveText("Background Sounds…playing");
+  await page.locator('[data-action="pause-sounds"]').click();
+  await expect(page.locator("#sounds-status")).toBeHidden();
+
+  // The mix is kept, but sound never starts by itself
+  await page.reload();
+  await expect(page.locator("#sounds-status")).toBeHidden();
+  await page.locator('.menu-trigger[data-menu="tools"]').click();
+  await page.locator('[data-action="open-sounds"]').click();
+  await expect(page.locator('.sound-toggle[aria-pressed="true"]')).toHaveCount(3);
+  await expect(page.locator('.sound-volume[data-sound="waves"]')).toHaveValue("30");
+  await expect(page.locator(".sounds-play")).toHaveText("Play");
+  await page.locator(".sounds-play").click();
+  await expect(page.locator("#sounds-status")).toBeVisible();
+  await page.locator(".sounds-all-off").click();
+  await expect(page.locator("#sounds-status")).toBeHidden();
+  await expect(page.locator(".sounds-play")).toBeDisabled();
+});
+
+test("every background sound renders: not silent, not clipping, and about as loud as the others", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.goto("/");
+  const levels = await page.evaluate(async () => {
+    const { SOUND_IDS, startVoice } = await import("/src/sounds/voices.ts");
+    const out = {};
+    for (const id of SOUND_IDS) {
+      const seconds = id === "storm" ? 14 : 8; // thunder comes after a few seconds
+      const ctx = new OfflineAudioContext(2, 22050 * seconds, 22050);
+      startVoice(id, ctx, ctx.destination, { horizon: seconds });
+      const buffer = await ctx.startRendering();
+      let sum = 0, peak = 0, bad = 0;
+      for (let ch = 0; ch < 2; ch++) {
+        for (const v of buffer.getChannelData(ch)) {
+          if (!Number.isFinite(v)) bad++;
+          sum += v * v;
+          peak = Math.max(peak, Math.abs(v));
+        }
+      }
+      out[id] = { dB: 20 * Math.log10(Math.sqrt(sum / (2 * buffer.length))), peak, bad };
+    }
+    return out;
+  });
+  expect(Object.keys(levels)).toHaveLength(16);
+  for (const [id, { dB, peak, bad }] of Object.entries(levels)) {
+    expect(bad, id).toBe(0);
+    expect(peak, id).toBeLessThan(1);
+    expect(dB, id).toBeGreaterThan(-34);
+    expect(dB, id).toBeLessThan(-12);
+  }
 });
 
 // US-026: formatting and appearance
@@ -1532,7 +1614,7 @@ test("Tools → Tasks… keeps a task board in the book", async ({ page }) => {
   await expect(todo.locator(".tasks-card")).toHaveCount(2);
   // Cards are all the same size, however long their text
   const [a, b] = await todo.locator(".tasks-card").evaluateAll(cards => cards.map(c => c.getBoundingClientRect().height));
-  expect(a).toBe(b);
+  expect(a).toBeCloseTo(b, 2); // (layout can differ by a fraction of a pixel)
 
   // Drag the first card to Doing
   await todo.locator(".tasks-card").first().dragTo(doing.locator(".tasks-cards"));

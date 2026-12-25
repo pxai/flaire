@@ -161,6 +161,7 @@ cd src-tauri && cargo check && cargo test
 │   ├── i18n/                 # Interface languages: t()/tn(), locales/*.ts (en is the source), CodeMirror phrases
 │   ├── productivity/         # Pomodoro timer, daily writing stats, tree sizing for the Writing Forest
 │   ├── languagetool/         # LanguageTool client, paragraph cache, CodeMirror lint extension
+│   ├── sounds/               # Background sounds: noise colours, Web Audio voices, the mix and the mixer
 │   ├── spellcheck/           # Spelling & grammar: checker, dictionaries, CodeMirror lint extension
 │   ├── state/                # State management
 │   ├── themes/               # Editor themes (*.json, auto-loaded) + font/background presets

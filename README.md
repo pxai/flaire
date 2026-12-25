@@ -98,6 +98,21 @@ do and the chapters in progress. Open it from **Tools → Tasks…**
   <img src="docs/assets/tasks-light.png" alt="The task board of the book The Lighthouse with three columns, Todo, Doing and Done, with cards showing a short description and checklist progress.">
 </picture>
 
+## Background sounds: rain on the window while you write
+
+Shut out the room with sounds made for writing. Open **Tools → Background Sounds…**, turn on a few
+and set each one's volume. They keep playing while you work.
+
+- **16 sounds**: rain, thunderstorm, waves, wind, a stream, birds, crickets, a fireplace, a train and a fan
+- White, pink and brown noise, and **binaural beats** for headphones
+- Mix them yourself, or start from a ready-made mix such as *Rainy study* or *Night train*
+- Made on your computer as they play: nothing to download, works offline, and never the same loop twice
+
+<picture>
+  <source srcset="docs/assets/sounds-dark.png" media="(prefers-color-scheme: dark)">
+  <img src="docs/assets/sounds-light.png" alt="The Background Sounds mixer over a chapter: Rain and Fireplace are on, each with its volume slider, beside tiles for the other sounds, noise colours, binaural beats and ready-made mixes.">
+</picture>
+
 ## Everything a manuscript needs
 
 Nothing it doesn't. Flaire keeps the screen calm so the words can take the space.
@@ -107,7 +122,8 @@ Nothing it doesn't. Flaire keeps the screen calm so the words can take the space
 | **A page, not a code editor**<br>Your text sits on a centred page in Libre Baskerville at a comfortable size. Line numbers stay hidden unless you want them, and page width is adjustable. | **Book projects**<br>Start a new book with Chapters, Characters, Plot, Locations and an Archive folder, with sample files you can rename and fill in. |
 | **Themes and typography**<br>Ivory, sepia and dark, plus well-known themes from code editors such as Dracula, Nord and Solarized. A choice of book fonts and sizes, and custom page colours. | **Files, folders and tabs**<br>Open a folder and move between chapters in the explorer. Work in several tabs with unsaved changes clearly marked, and let auto-save keep your work safe. |
 | **Export your book**<br>Choose the chapters and save the book as a PDF set in book fonts, an EPUB e-book, a Word document, a web page, RTF or Kindle MOBI. | **A task board for each book**<br>Keep track of what the book still needs on a small board with Todo, Doing and Done. Cards have a description and a checklist, and they take your theme's colours. |
-| **Find and replace**<br>Search a chapter with case and whole-word matching, and replace one occurrence or all of them at once. | **Plain files, native app**<br>Your book is ordinary Markdown and text files on your own disk. Flaire is a small native app built with Tauri. There is no Flaire account, and your text stays on your computer unless you use AI review or LanguageTool. |
+| **Background sounds**<br>Mix rain, waves, a fireplace, a train, noise colours and binaural beats, each at its own volume. Made live on your computer, so they work offline. | **Find and replace**<br>Search a chapter with case and whole-word matching, and replace one occurrence or all of them at once. |
+| **Plain files, native app**<br>Your book is ordinary Markdown and text files on your own disk. Flaire is a small native app built with Tauri. There is no Flaire account, and your text stays on your computer unless you use AI review or LanguageTool. | |
 
 ## Download
 
@@ -191,6 +207,7 @@ src/              # Frontend (TypeScript)
   i18n/           # Interface languages
   languagetool/   # LanguageTool client and underlines
   productivity/   # Pomodoro timer and writing stats
+  sounds/         # Background sounds, made live with Web Audio
   spellcheck/     # Built-in spelling and grammar checker
   state/          # Application state
   tasks/          # The task board's data
