@@ -1,4 +1,4 @@
-// The online demo (US-022): the app running in a browser on an in-memory sample book.
+// The online demo (US-023): the app running in a browser on an in-memory sample book.
 const { test, expect } = require("@playwright/test");
 
 const DEMO = "http://localhost:1422/";
