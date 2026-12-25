@@ -29,6 +29,11 @@ export function renderTabBar(
   refresh();
 }
 
+/** Close a tab without asking (its file is gone). */
+export function closeTabNow(id: string): void {
+  closeAndReload(id);
+}
+
 function closeAndReload(id: string): void {
   closeTab(id);
   onTabClosed?.();

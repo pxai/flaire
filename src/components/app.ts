@@ -21,8 +21,8 @@ import {
 import { getBookRoot, updateBookRoot, onBookChange } from "../state/book";
 import { openTasks } from "./tasks-board";
 import { readProjectInfo } from "../utils/book-project";
-import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
-import { renderSidebar, onEntryMoved, notifyMoved, reloadProjectInfo } from "./sidebar";
+import { renderTabBar, refresh as refreshTabBar, closeTabNow } from "./tab-bar";
+import { renderSidebar, onEntryMoved, onEntryDeleted, notifyMoved, reloadProjectInfo } from "./sidebar";
 import { openConvertModal, isPlainFolder } from "./convert-modal";
 import { listDirectory } from "../utils/directory-commands";
 import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir, refreshCurrentDir, getLeftPane, setLeftPane, onChange as onSidebarChange, setActiveFile, revealPath, isInTree, type LeftPane } from "../state/sidebar";
@@ -267,6 +267,14 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       if (p && (p === from || p.startsWith(from + "/"))) setTabFilePath(tab.id, to + p.slice(from.length));
     }
     refreshTabBar();
+    setActiveFile(getActiveTab()?.filePath ?? null);
+  });
+  // …and close when they are deleted there
+  onEntryDeleted((path) => {
+    for (const tab of getTabs()) {
+      const p = tab.filePath;
+      if (p && (p === path || p.startsWith(path + "/"))) closeTabNow(tab.id);
+    }
     setActiveFile(getActiveTab()?.filePath ?? null);
   });
 

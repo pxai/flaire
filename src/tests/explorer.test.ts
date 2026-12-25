@@ -15,7 +15,10 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
     if (!files.has(p)) throw new Error("No such file");
     return files.get(p)!;
   }),
-  mkdir: vi.fn(),
+  mkdir: vi.fn(async (p: string) => {
+    disk.get(p.replace(/\/[^/]+$/, ""))!.push(p.split("/").pop()! + "/");
+    disk.set(p, []);
+  }),
   rename: vi.fn(async (from: string, to: string) => {
     const parent = (p: string) => p.replace(/\/[^/]+$/, "");
     const name = (p: string) => p.split("/").pop()!;
@@ -25,8 +28,16 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
     disk.get(parent(to))!.push(entry.endsWith("/") ? name(to) + "/" : name(to));
     if (disk.has(from)) { disk.set(to, disk.get(from)!); disk.delete(from); }
   }),
-  remove: vi.fn(),
-  writeTextFile: vi.fn(),
+  remove: vi.fn(async (p: string) => {
+    const list = disk.get(p.replace(/\/[^/]+$/, ""))!;
+    list.splice(list.findIndex(n => n.replace(/\/$/, "") === p.split("/").pop()), 1);
+    for (const k of [...disk.keys()]) if (k === p || k.startsWith(p + "/")) disk.delete(k);
+    files.delete(p);
+  }),
+  writeTextFile: vi.fn(async (p: string, text: string) => {
+    if (!files.has(p)) disk.get(p.replace(/\/[^/]+$/, ""))!.push(p.split("/").pop()!);
+    files.set(p, text);
+  }),
 }));
 
 vi.mock("../history/service", () => ({
@@ -40,7 +51,7 @@ import {
   navigateTo, getCurrentDir, getChildren, isExpanded, expandFolder, collapseFolder,
   toggleFolder, revealPath, isInTree, setActiveFile, renameInTree, getActiveFile,
 } from "../state/sidebar";
-import { renderSidebar, sortEntries, canMove, moveEntry, onEntryMoved } from "../components/sidebar";
+import { renderSidebar, sortEntries, canMove, moveEntry, onEntryMoved, onEntryDeleted } from "../components/sidebar";
 import { recordChange } from "../history/service";
 
 function book(): void {
@@ -150,6 +161,8 @@ describe("explorer", () => {
     document.body.innerHTML = "";
     el = document.createElement("div");
     document.body.appendChild(el);
+    // Through another folder first: a new root forgets the selection and any half-typed name
+    await navigateTo("/b/Notes");
     await navigateTo("/b");
     renderSidebar(el, open);
     await flush();
@@ -207,24 +220,165 @@ describe("explorer", () => {
     await vi.waitFor(() => expect(recordChange).toHaveBeenCalledWith("/b/Plot/SUMMARY.md", "Moved SUMMARY.md to Plot", { describe: false }));
   });
 
-  it("won't move onto a file with the same name", async () => {
+  it("won't move onto a file with the same name, and says so in Flaire's own dialog", async () => {
     disk.get("/b/Plot")!.push("SUMMARY.md");
     files.set("/b/Plot/SUMMARY.md", "");
-    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const alert = vi.spyOn(window, "alert");
     expect(await moveEntry("/b/SUMMARY.md", "/b/Plot")).toBe(false);
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining("SUMMARY.md"));
+    expect(alert).not.toHaveBeenCalled();
+    expect(document.querySelector(".explorer-message p")!.textContent).toBe("There's already a “SUMMARY.md” in Plot.");
+    document.querySelector<HTMLElement>('.explorer-message [data-action="ok"]')!.click();
+    expect(document.querySelector(".explorer-message")).toBeNull();
     alert.mockRestore();
   });
 
-  it("creates new files in the selected folder", async () => {
+  /** Type into the name box and press a key there. */
+  async function typeName(text: string, key = "Enter"): Promise<void> {
+    const input = el.querySelector<HTMLInputElement>(".sidebar-name-input")!;
+    expect(input).not.toBeNull();
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    for (let i = 0; i < 5; i++) await flush();
+  }
+
+  it("creates a file by typing its name in the tree, without prompt(), and opens it", async () => {
+    const prompt = vi.spyOn(window, "prompt");
     const { writeTextFile } = await import("@tauri-apps/plugin-fs");
     el.querySelector<HTMLElement>('[data-name="Characters"]')!.click();
     await flush();
-    const prompt = vi.spyOn(window, "prompt").mockReturnValue("mara.md");
     el.querySelector<HTMLElement>(".sidebar-new-file")!.click();
     await flush();
-    expect(writeTextFile).toHaveBeenCalledWith("/b/Characters/mara.md", "");
+    // The box sits at the top of the folder it goes into, and has the keyboard
+    const box = el.querySelector<HTMLInputElement>(".sidebar-new-entry .sidebar-name-input")!;
+    expect(document.activeElement).toBe(box);
+    expect(box.closest(".sidebar-new-entry")!.getAttribute("style")).toContain("--depth:1");
+    await typeName("Mara");
+    expect(writeTextFile).toHaveBeenCalledWith("/b/Characters/Mara.md", "");
+    expect(el.querySelector('[data-path="/b/Characters/Mara.md"]')).not.toBeNull();
+    expect(open).toHaveBeenCalledWith("/b/Characters/Mara.md");
+    expect(recordChange).toHaveBeenCalledWith("/b/Characters/Mara.md", "Created");
+    expect(prompt).not.toHaveBeenCalled();
     prompt.mockRestore();
+  });
+
+  it("shows what's wrong with a name and keeps the box until it's fixed", async () => {
+    el.querySelector<HTMLElement>(".sidebar-new-file")!.click();
+    await flush();
+    await typeName("SUMMARY.md");
+    expect(el.querySelector(".sidebar-name-error")!.textContent).toBe("There's already a “SUMMARY.md” here.");
+    expect(el.querySelector(".sidebar-name-input")!.getAttribute("aria-invalid")).toBe("true");
+    await typeName("a/b.md");
+    expect(el.querySelector(".sidebar-name-error")!.textContent).toContain("can't contain");
+    await typeName(".secret");
+    expect(el.querySelector(".sidebar-name-error")!.textContent).toContain("dot");
+    // Typing again hides the message
+    const input = el.querySelector<HTMLInputElement>(".sidebar-name-input")!;
+    input.value = "notes";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(el.querySelector(".sidebar-name-error")).toBeNull();
+    await typeName("notes");
+    expect(files.has("/b/notes.md")).toBe(true);
+    expect(el.querySelector(".sidebar-name-input")).toBeNull();
+  });
+
+  it("Escape drops a new folder; Enter makes it", async () => {
+    const { mkdir } = await import("@tauri-apps/plugin-fs");
+    vi.mocked(mkdir).mockClear();
+    el.querySelector<HTMLElement>(".sidebar-new-dir")!.click();
+    await flush();
+    await typeName("Research", "Escape");
+    expect(mkdir).not.toHaveBeenCalled();
+    expect(el.querySelector(".sidebar-name-input")).toBeNull();
+    el.querySelector<HTMLElement>(".sidebar-new-dir")!.click();
+    await flush();
+    await typeName("Research");
+    expect(mkdir).toHaveBeenCalledWith("/b/Research");
+    expect(el.querySelector('.sidebar-dir[data-path="/b/Research"]')).not.toBeNull();
+  });
+
+  it("F2 renames in place: the name is selected without its extension", async () => {
+    el.querySelector<HTMLElement>('[data-name="Characters"]')!.click();
+    await flush();
+    const moved = vi.fn();
+    const stop = onEntryMoved(moved);
+    const row = el.querySelector<HTMLElement>('[data-name="tobin.md"]')!;
+    row.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true }));
+    await flush();
+    const input = el.querySelector<HTMLInputElement>(".renaming .sidebar-name-input")!;
+    expect(input.value).toBe("tobin.md");
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+    await typeName("Tobin Hale");
+    stop();
+    expect(moved).toHaveBeenCalledWith("/b/Characters/tobin.md", "/b/Characters/Tobin Hale.md");
+    expect(el.querySelector('[data-path="/b/Characters/Tobin Hale.md"]')).not.toBeNull();
+    expect(recordChange).toHaveBeenCalledWith("/b/Characters/Tobin Hale.md", "Renamed tobin.md to");
+  });
+
+  it("asks in Flaire's own dialog before deleting, and tells open tabs", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    const { remove } = await import("@tauri-apps/plugin-fs");
+    const deleted = vi.fn();
+    const stop = onEntryDeleted(deleted);
+    el.querySelector<HTMLElement>('[data-name="Chapters"] .sidebar-delete')!.click();
+    await flush();
+    const dialog = document.querySelector(".explorer-confirm")!;
+    expect(dialog.querySelector("h2")!.textContent).toBe("Delete folder");
+    expect(dialog.querySelector("p")!.textContent).toContain("“Chapters”");
+    // Cancel has the keyboard, so Enter can't delete by accident
+    expect(document.activeElement).toBe(dialog.querySelector('[data-action="cancel"]'));
+    dialog.querySelector<HTMLElement>('[data-action="cancel"]')!.click();
+    await flush();
+    expect(remove).not.toHaveBeenCalled();
+
+    el.querySelector<HTMLElement>('[data-name="Chapters"] .sidebar-delete')!.click();
+    await flush();
+    document.querySelector<HTMLElement>('.explorer-confirm [data-action="confirm"]')!.click();
+    for (let i = 0; i < 5; i++) await flush();
+    stop();
+    expect(remove).toHaveBeenCalledWith("/b/Chapters", { recursive: true });
+    expect(deleted).toHaveBeenCalledWith("/b/Chapters");
+    expect(el.querySelector('[data-name="Chapters"]')).toBeNull();
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it("right-click opens the actions; the top row only offers new files and folders", async () => {
+    const row = el.querySelector<HTMLElement>('[data-name="SUMMARY.md"]')!;
+    row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 20, clientY: 30 }));
+    const items = () => [...document.querySelectorAll<HTMLElement>(".explorer-menu-item")].map(i => i.dataset.action);
+    expect(items()).toEqual(["new-file", "new-dir", "rename", "move", "delete"]);
+    expect(document.activeElement).toBe(document.querySelector(".explorer-menu-item"));
+    document.querySelector<HTMLElement>('.explorer-menu-item[data-action="rename"]')!.click();
+    await flush();
+    expect(document.querySelector(".explorer-menu")).toBeNull();
+    expect(el.querySelector<HTMLInputElement>('.renaming .sidebar-name-input')!.value).toBe("SUMMARY.md");
+    await typeName("", "Escape");
+
+    el.querySelector<HTMLElement>(".sidebar-root")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+    expect(items()).toEqual(["new-file", "new-dir"]);
+    document.querySelector<HTMLElement>('.explorer-menu-item[data-action="new-dir"]')!.click();
+    await flush();
+    expect(el.querySelector(".sidebar-new-entry .sidebar-name-input")).not.toBeNull();
+  });
+
+  it("Move to… lists the book's folders and moves the entry into the one picked", async () => {
+    const row = el.querySelector<HTMLElement>('[data-name="Chapters"]')!;
+    row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+    document.querySelector<HTMLElement>('.explorer-menu-item[data-action="move"]')!.click();
+    for (let i = 0; i < 10; i++) await flush();
+    const dialog = document.querySelector(".explorer-move")!;
+    expect(dialog.querySelector("h2")!.textContent).toBe("Move “Chapters” to");
+    const folders = [...dialog.querySelectorAll<HTMLButtonElement>(".explorer-move-folder")];
+    // Not into itself or its Drafts folder; its own folder (the top) is shown but can't be picked
+    expect(folders.map(f => f.textContent!.trim())).toEqual(["The Lighthouse", "Characters", "Plot", "Locations", "ARCHIVE", "Notes"]);
+    expect(folders[0].disabled).toBe(true);
+    expect(dialog.querySelector<HTMLButtonElement>('[data-action="move"]')!.disabled).toBe(true);
+    folders.find(f => f.dataset.path === "/b/ARCHIVE")!.click();
+    dialog.querySelector<HTMLElement>('[data-action="move"]')!.click();
+    for (let i = 0; i < 10; i++) await flush();
+    expect(disk.has("/b/ARCHIVE/Chapters")).toBe(true);
+    expect(el.querySelector('[data-path="/b/ARCHIVE/Chapters"]')).not.toBeNull();
   });
 
   it("shows a plain folder by its name", async () => {

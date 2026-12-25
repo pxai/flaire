@@ -320,6 +320,110 @@ html, body {
 .sidebar-entry:hover .sidebar-delete { display: block; }
 .sidebar-delete:hover { background: rgba(231, 76, 60, 0.15); }
 
+/* ── Explorer actions (US-033) ── */
+.sidebar-more {
+  display: none;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  margin-left: auto;
+  padding: 0 3px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  opacity: 0.7;
+  line-height: 0;
+}
+.sidebar-more + .sidebar-delete { margin-left: 0; }
+.sidebar-entry:hover .sidebar-more, .sidebar-entry:focus-within .sidebar-more { display: inline-flex; }
+.sidebar-more:hover { background: rgba(128, 128, 128, 0.2); opacity: 1; }
+.sidebar-entry.renaming, .sidebar-new-entry { cursor: default; background: none !important; overflow: visible; }
+.sidebar-name-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-color);
+  background: var(--bg-color);
+  border: 1px solid var(--accent-color);
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin: -2px 0;
+  outline: none;
+}
+.sidebar-name-input[aria-invalid="true"] { border-color: #e74c3c; }
+.sidebar-name-error {
+  margin: 2px 8px 4px calc(26px + var(--depth, 0) * 14px);
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  color: #c0392b;
+  background: rgba(231, 76, 60, 0.1);
+  border: 1px solid rgba(231, 76, 60, 0.45);
+  border-radius: 3px;
+}
+[data-theme="dark"] .sidebar-name-error { color: #ff8a7a; }
+
+.explorer-menu {
+  position: fixed;
+  z-index: 1100;
+  min-width: 190px;
+  padding: 4px 0;
+  background: var(--bg-color);
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.explorer-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 14px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+}
+.explorer-menu-item:hover, .explorer-menu-item:focus-visible { background: var(--accent-color); color: var(--accent-fg); outline: none; }
+.explorer-menu-item.danger { color: #e74c3c; }
+.explorer-menu-item.danger:hover, .explorer-menu-item.danger:focus-visible { background: #e74c3c; color: #fff; }
+
+.explorer-dialog h2 { margin: 0 0 12px; font-size: 16px; }
+.explorer-dialog .modal-actions button.danger.confirm { background: #e74c3c; color: #fff; }
+.explorer-dialog .modal-actions button.danger.confirm:hover { background: #cf3d2e; }
+.explorer-move-list {
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 4px;
+}
+.explorer-move-folder {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px calc(8px + var(--depth, 0) * 16px);
+  border: none;
+  border-radius: 3px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+}
+.explorer-move-folder:hover { background: rgba(128, 128, 128, 0.12); }
+.explorer-move-folder[aria-selected="true"] { background: color-mix(in srgb, var(--accent-color) 22%, transparent); }
+.explorer-move-folder:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.explorer-move-folder:disabled { opacity: 0.4; cursor: default; background: none; }
+
 /* ── AI Sidebar ── */
 .ai-sidebar {
   width: 300px;
