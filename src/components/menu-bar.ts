@@ -100,6 +100,7 @@ function refresh(container: HTMLElement): void {
         <button class="menu-trigger" data-menu="view">View</button>
         <div class="menu-panel menu-panel-scroll" data-panel="view">
           <div class="menu-item" data-action="toggle-sidebar">${isSidebarOpen() ? "✓ " : ""}Toggle Sidebar<span class="menu-shortcut">⌘B</span></div>
+          <div class="menu-item" data-action="open-changes">Changes (History)</div>
           <div class="menu-item" data-action="toggle-ai-sidebar">${isAiSidebarOpen() ? "✓ " : ""}Toggle AI Tools</div>
           <div class="menu-item" data-action="toggle-statusbar">${statusBarVisible ? "✓ " : ""}Toggle Status Bar</div>
           <div class="menu-separator"></div>

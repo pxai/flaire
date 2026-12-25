@@ -69,3 +69,16 @@ function notify(): void {
     fn();
   }
 }
+
+export type LeftPane = "explorer" | "changes";
+let leftPane: LeftPane = "explorer";
+
+export function getLeftPane(): LeftPane {
+  return leftPane;
+}
+
+export function setLeftPane(pane: LeftPane): void {
+  if (pane === leftPane) return;
+  leftPane = pane;
+  notify();
+}

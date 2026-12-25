@@ -260,10 +260,23 @@ test("clicking the empty lower part of the page focuses the editor", async ({ pa
 
 // In-memory fake of the Tauri IPC used by plugin-fs / plugin-dialog / event.
 function installFakeTauri() {
-  const files = new Map(); // path -> content
+  const files = new Map(); // path -> string (text) or Uint8Array (binary, e.g. git objects)
   const dirs = new Set(["/books"]);
+  const mtimes = new Map();
+  let clock = Date.now();
   window.__fakeFs = { files, dirs };
   let cb = 0;
+  const parent = p => p.replace(/\/[^/]*$/, "") || "/";
+  const missing = p => { throw new Error(`No such file or directory (os error 2): ${p}`); };
+  const touch = p => mtimes.set(p, (clock += 1000)); // distinct mtimes, like a real disk
+  const put = (p, value) => {
+    if (dirs.has(p)) throw new Error(`Is a directory (os error 21): ${p}`);
+    if (!dirs.has(parent(p))) missing(p);
+    files.set(p, value);
+    touch(p);
+  };
+  const bytes = v => (typeof v === "string" ? new TextEncoder().encode(v) : v);
+  const under = (p, prefix) => p === prefix || p.startsWith(prefix + "/");
   window.__TAURI_INTERNALS__ = {
     transformCallback: () => ++cb,
     unregisterCallback: () => {},
@@ -273,17 +286,62 @@ function installFakeTauri() {
         case "plugin:dialog|open": return "/books";
         case "plugin:event|listen": return ++cb;
         case "plugin:fs|mkdir": {
-          if (dirs.has(args.path)) throw new Error("File exists");
-          dirs.add(args.path);
+          const p = args.path.replace(/\/$/, "");
+          if (args.options && args.options.recursive) {
+            for (let d = p; d !== "/" && !dirs.has(d); d = parent(d)) dirs.add(d);
+            return null;
+          }
+          if (dirs.has(p) || files.has(p)) throw new Error("File exists (os error 17)");
+          if (!dirs.has(parent(p))) missing(p);
+          dirs.add(p);
           return null;
         }
-        case "plugin:fs|write_text_file": {
-          files.set(decodeURIComponent(options.headers.path), new TextDecoder().decode(args));
+        case "plugin:fs|write_text_file":
+          put(decodeURIComponent(options.headers.path), new TextDecoder().decode(args));
           return null;
-        }
+        case "plugin:fs|write_file":
+          put(decodeURIComponent(options.headers.path), new Uint8Array(args));
+          return null;
         case "plugin:fs|read_text_file": {
-          if (!files.has(args.path)) throw new Error("not found");
-          return Array.from(new TextEncoder().encode(files.get(args.path)));
+          if (!files.has(args.path)) missing(args.path);
+          return Array.from(bytes(files.get(args.path)));
+        }
+        case "plugin:fs|read_file": {
+          if (!files.has(args.path)) missing(args.path);
+          return Array.from(bytes(files.get(args.path)));
+        }
+        case "plugin:fs|exists":
+          return files.has(args.path) || dirs.has(args.path.replace(/\/$/, ""));
+        case "plugin:fs|stat":
+        case "plugin:fs|lstat": {
+          const p = args.path.replace(/\/$/, "");
+          const isDir = dirs.has(p);
+          if (!isDir && !files.has(p)) missing(p);
+          return {
+            isFile: !isDir, isDirectory: isDir, isSymlink: false,
+            size: isDir ? 0 : bytes(files.get(p)).length,
+            mtime: isDir ? 0 : mtimes.get(p) || 0, atime: null, birthtime: null,
+            readonly: false, fileAttributes: null, dev: 1, ino: 0, mode: isDir ? 0o40755 : 0o100644,
+            nlink: 1, uid: 0, gid: 0, rdev: 0, blksize: 0, blocks: 0,
+          };
+        }
+        case "plugin:fs|remove": {
+          const p = args.path.replace(/\/$/, "");
+          if (files.delete(p)) return null;
+          if (!dirs.has(p)) missing(p);
+          const children = [...files.keys(), ...dirs].filter(x => x !== p && under(x, p));
+          if (children.length && !(args.options && args.options.recursive)) throw new Error("Directory not empty (os error 66)");
+          for (const c of children) { files.delete(c); dirs.delete(c); }
+          dirs.delete(p);
+          return null;
+        }
+        case "plugin:fs|rename": {
+          const from = args.oldPath, to = args.newPath;
+          if (files.has(from)) { put(to, files.get(from)); files.delete(from); return null; }
+          if (!dirs.has(from)) missing(from);
+          for (const d of [...dirs]) if (under(d, from)) { dirs.delete(d); dirs.add(to + d.slice(from.length)); }
+          for (const [f, v] of [...files]) if (under(f, from)) { files.delete(f); files.set(to + f.slice(from.length), v); }
+          return null;
         }
         case "plugin:fs|read_dir": {
           if (!dirs.has(args.path.replace(/\/$/, ""))) throw new Error("No such file or directory");
@@ -321,7 +379,9 @@ test("File → New Book Project creates the book layout and opens chapter 1", as
     await expect(page.locator(`.sidebar-entry[data-name="${name}"]`)).toBeVisible();
   }
 
-  const created = await page.evaluate(() => [...window.__fakeFs.files.keys()].sort());
+  // The book's history (US-021) is checked in its own tests
+  const created = await page.evaluate(() =>
+    [...window.__fakeFs.files.keys()].filter(f => !f.includes("/.git/") && !f.endsWith("/.gitignore")).sort());
   expect(created).toEqual([
     "/books/My Novel/.flaire/dictionary.txt",
     "/books/My Novel/Chapters/chapter001.md",
@@ -731,4 +791,122 @@ test("LanguageTool errors are explained, and turning it off brings back the buil
   await viewItem(page, "toggle-languagetool").click();
   await expect(page.locator("#lt-panel")).toContainText("LanguageTool is off.");
   await expect(page.locator(".cm-lintRange.cm-spell-spelling")).toHaveText("Teh", { timeout: 10000 });
+});
+
+
+// ── US-021: book history ──
+
+async function createBook(page, title = "My Novel") {
+  await page.addInitScript(installFakeTauri);
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"new-project\"]").click();
+  await page.locator("#project-title").fill(title);
+  await page.locator(".new-project-modal [data-action=\"browse\"]").click();
+  await page.locator(".new-project-modal [data-action=\"create\"]").click();
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("chapter001.md");
+}
+
+async function openChanges(page) {
+  await page.locator('.left-tab[data-pane="changes"]').click();
+  await expect(page.locator("#changes-pane")).toBeVisible();
+}
+
+test("a new book keeps a history: each save is listed in Changes with its differences", async ({ page }) => {
+  await createBook(page);
+  await openChanges(page);
+  await expect(page.locator(".change-summary")).toHaveText(["Started the book"]);
+  await expect(page.locator(".changes-day")).toHaveText("Today");
+
+  await typeInEditor(page, "# Chapter 1\n\nThe storm came at noon.\n\nShe was afraid.\n\nThe door banged.\n");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.locator(".change-summary").first()).toHaveText("Saved chapter001.md");
+
+  await typeInEditor(page, "# Chapter 1\n\nThe storm came at dusk.\n\nThe door banged.\n");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.locator(".change-summary")).toHaveCount(3);
+  const head = await page.evaluate(() => window.__fakeFs.files.get("/books/My Novel/.git/HEAD"));
+  expect(head).toBe("ref: refs/heads/main\n");
+
+  // Open the latest change and its file
+  await page.locator(".change-head").first().click();
+  await expect(page.locator(".change-file")).toHaveCount(1);
+  await expect(page.locator(".change-file .change-badge")).toHaveText("M");
+  await page.locator(".change-file-open").click();
+  const viewer = page.locator(".diff-modal");
+  await expect(viewer.locator("h2")).toHaveText("Chapters/chapter001.md");
+  await expect(viewer.locator("del")).toHaveText(["noon", /She was afraid\./]);
+  await expect(viewer.locator("ins")).toHaveText(["dusk"]);
+
+  // Put the deleted paragraph back: the editor changes, unsaved and undoable
+  const putBack = viewer.locator(".diff-change").nth(1).locator('[data-diff-action="put-back"]');
+  await putBack.click();
+  await expect(putBack).toHaveText("Put back ✓");
+  await expect(page.locator(".cm-content")).toContainText("She was afraid.");
+  await expect(page.locator(".cm-content")).toContainText("The storm came at dusk.");
+  await expect(page.locator(".tab.active")).toContainText("chapter001.md *");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".diff-overlay")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.locator(".change-summary")).toHaveCount(4);
+});
+
+test("deleted files can be recovered from Changes", async ({ page }) => {
+  await createBook(page);
+  await page.locator('.sidebar-entry[data-name="Chapters"]').click();
+  let message = "";
+  page.once("dialog", d => { message = d.message(); d.accept(); });
+  await page.locator('.sidebar-entry[data-name="chapter002.md"]').hover();
+  await page.locator('.sidebar-entry[data-name="chapter002.md"] .sidebar-delete').click();
+  await expect(page.locator('.sidebar-entry[data-name="chapter002.md"]')).toHaveCount(0);
+  expect(message).toBe('Delete "chapter002.md"? You can get it back from Changes.');
+
+  await openChanges(page);
+  await expect(page.locator(".change-summary").first()).toHaveText("Deleted chapter002.md");
+  await page.locator(".change-head").first().click();
+  await expect(page.locator(".change-file.change-deleted .change-badge")).toHaveText("D");
+  await page.locator(".change-recover").click();
+
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("chapter002.md");
+  await expect(page.locator(".cm-content")).toContainText("Chapter 2");
+  await expect(page.locator(".change-summary").first()).toHaveText("Recovered chapter002.md");
+  await page.locator('.left-tab[data-pane="explorer"]').click();
+  await expect(page.locator('.sidebar-entry[data-name="chapter002.md"]')).toBeVisible();
+});
+
+test("renames are recorded, and a folder that isn't a book can start a history", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.addInitScript(() => {
+    window.__fakeFs.dirs.add("/books/Notes");
+    window.__fakeFs.files.set("/books/Notes/ideas.md", "# Ideas\n");
+  });
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"open-folder\"]").click();
+  await page.locator('.sidebar-entry[data-name="Notes"]').click();
+
+  await openView(page);
+  await viewItem(page, "open-changes").click();
+  await expect(page.locator("#changes-pane")).toContainText("This folder isn't a book project");
+  await page.locator(".changes-turn-on").click();
+  await expect(page.locator(".change-summary")).toHaveText(["Started keeping history"]);
+
+  await page.locator('.left-tab[data-pane="explorer"]').click();
+  page.once("dialog", d => d.accept("plot-ideas.md"));
+  await page.locator('.sidebar-entry[data-name="ideas.md"]').dblclick();
+  await expect(page.locator('.sidebar-entry[data-name="plot-ideas.md"]')).toBeVisible();
+  await openChanges(page);
+  await expect(page.locator(".change-summary").first()).toHaveText("Renamed ideas.md to plot-ideas.md");
+});
+
+test("history can be turned off in Settings", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("flaire-settings", JSON.stringify({ version: 2, historyEnabled: false })));
+  await createBook(page);
+  await openChanges(page);
+  await expect(page.locator("#changes-pane")).toContainText("History is turned off.");
+  const gitFiles = await page.evaluate(() => [...window.__fakeFs.files.keys()].filter(f => f.includes("/.git/")));
+  expect(gitFiles).toEqual([]);
+  await page.locator('[data-changes-action="settings"]').click();
+  await expect(page.locator("#setting-history")).not.toBeChecked();
 });

@@ -40,6 +40,8 @@ export async function openFolderDialog(): Promise<string | null> {
     const selected = await open({
       directory: true,
       multiple: false,
+      // Grant access to the whole folder, subfolders included (not only its top level)
+      recursive: true,
     });
 
     if (!selected) return null;

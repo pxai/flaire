@@ -15,6 +15,7 @@ import {
   setAiModel,
   setLanguageTool,
   setLanguageToolConfig,
+  setHistoryEnabled,
   applyTheme,
   clampFontSize,
   getAvailableThemes,
@@ -98,6 +99,15 @@ export function openSettingsModal(onSaved?: () => void): void {
           <textarea id="setting-user-words" rows="4" spellcheck="false">${escapeAttr(getUserWords().join("\n"))}</textarea>
         </label>
         <p class="settings-hint">Words for one book are kept in <code>.flaire/dictionary.txt</code> in the book's folder.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3>History</h3>
+        <label class="settings-inline">
+          <input type="checkbox" id="setting-history" ${settings.historyEnabled ? "checked" : ""}>
+          Keep a history of book projects
+        </label>
+        <p class="settings-hint">Every save, rename and delete is recorded with git in the book's <code>.git</code> folder, so you can see what changed and get back deleted files and text. Nothing leaves your computer.</p>
       </div>
 
       <div class="settings-section">
@@ -255,6 +265,7 @@ export function openSettingsModal(onSaved?: () => void): void {
         setAiUrl(aiUrl);
         setAiKey(aiKey);
         setAiModel(aiModel);
+        setHistoryEnabled((overlay.querySelector("#setting-history") as HTMLInputElement).checked);
         setLanguageTool((overlay.querySelector("#setting-lt-enabled") as HTMLInputElement).checked);
         setLanguageToolConfig(ltValues());
         onSaved?.();

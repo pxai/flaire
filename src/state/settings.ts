@@ -36,6 +36,8 @@ export interface Settings {
   ltApiKey: string;
   /** LanguageTool language code or "auto" */
   ltLanguage: string;
+  /** Keep a git history of book projects, committed on every save, rename and delete */
+  historyEnabled: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -57,6 +59,7 @@ const DEFAULTS: Settings = {
   ltUsername: "",
   ltApiKey: "",
   ltLanguage: "auto",
+  historyEnabled: true,
 };
 
 let current: Settings = load();
@@ -177,6 +180,11 @@ export function setEditorBackground(color: string | null): void {
 
 export function setShowLineNumbers(visible: boolean): void {
   current.showLineNumbers = visible;
+  save();
+}
+
+export function setHistoryEnabled(enabled: boolean): void {
+  current.historyEnabled = enabled;
   save();
 }
 
