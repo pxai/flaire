@@ -18,10 +18,12 @@ import {
   Tab,
 } from "../state/tabs";
 import { renderTabBar, refresh as refreshTabBar } from "./tab-bar";
-import { renderSidebar } from "./sidebar";
-import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir, refreshCurrentDir, getLeftPane, setLeftPane, onChange as onSidebarChange, type LeftPane } from "../state/sidebar";
+import { renderSidebar, onEntryMoved, notifyMoved, reloadProjectInfo } from "./sidebar";
+import { openConvertModal, isPlainFolder } from "./convert-modal";
+import { listDirectory } from "../utils/directory-commands";
+import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir, refreshCurrentDir, getLeftPane, setLeftPane, onChange as onSidebarChange, setActiveFile, revealPath, isInTree, type LeftPane } from "../state/sidebar";
 import { renderChangesPanel, refreshChanges, setChangesVisible } from "./changes-panel";
-import { recordChange, commitProject, recordOnClose } from "../history/service";
+import { recordChange, commitProject, recordOnClose, findHistoryRoot, forgetProjectRoots } from "../history/service";
 import { exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -108,6 +110,7 @@ function loadTabIntoEditor(tab: Tab): void {
   setEditorContent(editorView, tab.editorContent);
   setReadOnly(editorView, tab.readOnly);
   updateWordCount(tab.editorContent);
+  setActiveFile(tab.filePath);
   // Replacing the text drops the previous tab's AI underlines; show this tab's review instead
   refreshAiReview(getTabs().map(t => t.id));
 }
@@ -247,6 +250,15 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   );
 
   renderSidebar(explorerEl, (path: string) => { void openFileInTab(path); });
+  // Open tabs follow their files when they are renamed or moved in the explorer
+  onEntryMoved((from, to) => {
+    for (const tab of getTabs()) {
+      const p = tab.filePath;
+      if (p && (p === from || p.startsWith(from + "/"))) setTabFilePath(tab.id, to + p.slice(from.length));
+    }
+    refreshTabBar();
+    setActiveFile(getActiveTab()?.filePath ?? null);
+  });
 
   renderChangesPanel(changesEl, {
     getFolder: () => getCurrentDir() ?? parentDir(getActiveTab()?.filePath ?? null),
@@ -453,7 +465,8 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   }
 
   // Auto-load last opened folder on startup
-  loadLastFolder().then(loaded => {
+  loadLastFolder().then(async loaded => {
+    if (options.initialFile) await revealPath(options.initialFile);
     if (loaded && appRoot) {
       toggleSidebar();
       const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
@@ -477,18 +490,12 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
           setTabFilePath(newId, result.path);
           loadTabIntoEditor(getActiveTab()!);
           refreshTabBar();
-          const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
-          navigateTo(parentDir);
+          void showFileInTree(result.path);
         }
       });
     } else {
       // Open as folder
-      navigateTo(path);
-      if (!isSidebarOpen() && appRoot) {
-        toggleSidebar();
-        const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
-        if (sidebarEl) sidebarEl.classList.remove("collapsed");
-      }
+      void openFolder(path);
     }
   });
 }
@@ -526,26 +533,40 @@ async function handleOpen(): Promise<void> {
   addRecentFile(result.path);
   if (menuBarEl) refreshMenuBar(menuBarEl);
 
-  // Show sidebar with the file's parent directory
-  const parentDir = result.path.replace(/\/[^/]+$/, "") || "/";
-  navigateTo(parentDir);
-  if (!isSidebarOpen() && appRoot) {
-    toggleSidebar();
-    const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
-    if (sidebarEl) sidebarEl.classList.remove("collapsed");
-  }
+  await showFileInTree(result.path);
+}
+
+/** Show a file in the explorer: open its folders, or show its book (or folder) first. */
+async function showFileInTree(path: string): Promise<void> {
+  if (!isInTree(path)) await navigateTo((await findHistoryRoot(path)) ?? parentDir(path) ?? "/");
+  await revealPath(path);
+  showSidebar();
 }
 
 async function handleOpenFolder(): Promise<void> {
   const path = await openFolderDialog();
   if (!path) return;
+  await openFolder(path);
+}
 
-  navigateTo(path);
-  if (!isSidebarOpen() && appRoot) {
-    toggleSidebar();
-    const sidebarEl = appRoot.querySelector("#sidebar") as HTMLElement;
-    if (sidebarEl) sidebarEl.classList.remove("collapsed");
+/** Show a folder in the explorer. A folder that isn't (in) a book gets the offer to become one. */
+async function openFolder(path: string): Promise<void> {
+  const dir = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (!isPlainFolder(dir) && (await findHistoryRoot(dir)) === null) {
+    const listing = await listDirectory(dir);
+    if (listing.ok) {
+      const choice = await openConvertModal(dir, listing.entries);
+      if (choice.kind === "converted") {
+        forgetProjectRoots();
+        for (const { from, to } of choice.moved) notifyMoved(from, to);
+        showStatus(t("status.bookConverted", { folder: dir.split("/").pop() || dir }));
+        void commitProject(dir, "Started the book");
+      }
+    }
   }
+  await navigateTo(dir);
+  reloadProjectInfo();
+  showSidebar();
 }
 
 function showSidebar(): void {
@@ -561,6 +582,7 @@ function handleNewProject(): void {
     defaultLocation: getCurrentDir(),
     onCreated: async ({ projectDir, firstFile }) => {
       await navigateTo(projectDir);
+      await revealPath(firstFile);
       showSidebar();
       const result = await loadFile(firstFile);
       if (result.ok && editorView) {

@@ -57,6 +57,11 @@ export async function findHistoryRoot(path: string): Promise<string | null> {
   return root;
 }
 
+/** Forget which folders are books (after a folder becomes one). */
+export function forgetProjectRoots(): void {
+  rootCache.clear();
+}
+
 const queues = new Map<string, Promise<unknown>>();
 
 /** Run git work for a project one task at a time; isomorphic-git must not write concurrently. */

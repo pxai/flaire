@@ -305,6 +305,7 @@ export function displaySummary(summary: string): string {
     [/^Created(?: (.+))?$/, m => t("history.msgCreated", { file: m[1] ?? "" }).trim()],
     [/^Deleted(?: (.+))?$/, m => t("history.msgDeleted", { file: m[1] ?? "" }).trim()],
     [/^Recovered(?: (.+))?$/, m => t("history.msgRecovered", { file: m[1] ?? "" }).trim()],
+    [/^Moved (.+?) to (.+)$/, m => t("history.msgMoved", { file: m[1], folder: m[2] })],
     [/^Renamed (.+?) to (.+)$/, m => t("history.msgRenamed", { from: m[1], to: m[2] })],
   ];
   for (const [re, fmt] of known) {

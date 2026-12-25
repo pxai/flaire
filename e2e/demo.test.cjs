@@ -22,7 +22,6 @@ test("opens the sample book with a banner and a way to download the app", async 
   await page.locator('.sidebar-entry[data-name="Characters"]').click();
   await page.locator('.sidebar-entry[data-name="tobin.md"]').click();
   await expect(page.locator(".cm-content")).toContainText("Tobin Ashe");
-  await page.locator('.sidebar-entry[data-nav="up"]').click();
   await page.locator('.sidebar-entry[data-name="ARCHIVE"]').click();
   await expect(page.locator('.sidebar-entry[data-name="old-opening.md"]')).toBeVisible();
 
