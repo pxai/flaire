@@ -37,6 +37,70 @@ async function open(page) {
   await page.goto(PAGE);
 }
 
+// The screenshot each <picture> shows, and the page's background colour
+const shownScreenshots = page => page.locator("picture img").evaluateAll(imgs => imgs.map(img => img.currentSrc.split("/").pop()));
+const pageBackground = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const LIGHT_SHOTS = ["screenshot-light.png", "ai-review-light.png", "grammar-light.png", "themes-light.png", "tasks-light.png"];
+const DARK_SHOTS = LIGHT_SHOTS.map(name => name.replace("-light", "-dark"));
+const LIGHT_DESK = "rgb(241, 239, 226)";
+const DARK_DESK = "rgb(17, 17, 17)";
+
+async function loadAllScreenshots(page) {
+  for (const img of await page.locator("picture img").all()) await img.evaluate(i => { i.loading = "eager"; });
+  await expect.poll(() => page.locator("picture img").evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth === 2560))).toBe(true);
+}
+
+test.describe("light and dark theme", () => {
+  test("follows the system, and the button switches the page and its screenshots", async ({ page }) => {
+    await open(page);
+    await loadAllScreenshots(page);
+    expect(await pageBackground(page)).toBe(LIGHT_DESK);
+    expect(await shownScreenshots(page)).toEqual(LIGHT_SHOTS);
+    const button = page.locator("#site-theme");
+    await expect(button).toHaveAccessibleName("Switch to dark theme");
+    await expect(button.locator(".i-moon")).toBeVisible();
+
+    await button.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect.poll(() => shownScreenshots(page)).toEqual(DARK_SHOTS);
+    expect(await pageBackground(page)).toBe(DARK_DESK);
+    await expect(button).toHaveAccessibleName("Switch to light theme");
+    await expect(button.locator(".i-sun")).toBeVisible();
+
+    // Remembered on the next visit
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await loadAllScreenshots(page);
+    expect(await shownScreenshots(page)).toEqual(DARK_SHOTS);
+
+    // Back to light: the same as the system, so the page follows the system again
+    await button.click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", /./);
+    expect(await page.evaluate(() => localStorage.getItem("flaire-site-theme"))).toBeNull();
+    await expect.poll(() => shownScreenshots(page)).toEqual(LIGHT_SHOTS);
+  });
+
+  test("a dark system gets the dark page, and can choose light", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await open(page);
+    await loadAllScreenshots(page);
+    expect(await pageBackground(page)).toBe(DARK_DESK);
+    expect(await shownScreenshots(page)).toEqual(DARK_SHOTS);
+    await page.locator("#site-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect.poll(() => shownScreenshots(page)).toEqual(LIGHT_SHOTS);
+    expect(await pageBackground(page)).toBe(LIGHT_DESK);
+  });
+
+  test("the button's label follows the page language", async ({ page }) => {
+    await open(page);
+    await page.locator("#site-language").selectOption("es");
+    await expect(page.locator("#site-theme")).toHaveAccessibleName("Cambiar al tema oscuro");
+    await page.locator("#site-theme").click();
+    await expect(page.locator("#site-theme")).toHaveAccessibleName("Cambiar al tema claro");
+  });
+});
+
 test.describe("homepage content", () => {
   test("has title, description, screenshot and features", async ({ page }) => {
     await open(page);
@@ -195,7 +259,7 @@ test.describe("languages (US-025)", () => {
     const tags = s => (s.match(/<[^>]+>/g) || []).sort().join();
     expect(Object.keys(SITE_I18N).sort()).toEqual(["de", "es", "fr", "it", "pt"]);
     for (const [lang, texts] of Object.entries(SITE_I18N)) {
-      for (const key of [...keys, "meta.title", "meta.description", "dl.windows", "dl.macos", "dl.linux", "build.built", "nav.language"]) {
+      for (const key of [...keys, "meta.title", "meta.description", "dl.windows", "dl.macos", "dl.linux", "build.built", "nav.language", "nav.toDark", "nav.toLight"]) {
         expect(texts[key], `${lang} ${key}`).toBeTruthy();
         if (english[key]) expect(tags(texts[key]), `${lang} ${key}`).toBe(tags(english[key].trim()));
       }
