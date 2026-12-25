@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { isFullScreen } from "./full-screen";
 import { isSidebarOpen } from "../state/sidebar";
 import { getPomodoro, formatRemaining } from "../productivity/pomodoro";
+import { getBookRoot } from "../state/book";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getResolvedTheme } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS, PAGE_WIDTHS } from "../themes/presets";
@@ -209,6 +210,7 @@ function toolsItems(): string {
           <div class="menu-item" data-action="pomodoro-settings">${t("tools.pomodoroSettings")}</div>
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="open-forest">${t("tools.forest")}</div>
+          ${item("open-tasks", t("tools.tasks"), !!getBookRoot(), getBookRoot() ? "" : t("tools.booksOnly"))}
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="toggle-advanced-format">${settings.advancedFormat ? "✓ " : ""}${t("tools.advancedFormat")}</div>
           <div class="menu-item" data-action="toggle-markdown-source">${settings.markdownSource ? "✓ " : ""}${t("tools.markdownSource")}</div>`;

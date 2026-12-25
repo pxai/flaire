@@ -23,5 +23,12 @@
     "link": "#076678",
     "code": "#79740e",
     "quote": "#504945"
+  },
+  "tasks": {
+    "board": "#fbf1c7",
+    "column": "#ebdbb2",
+    "card": "#fbf1c7",
+    "cardText": "#3c3836",
+    "accent": "#d65d0e"
   }
 }

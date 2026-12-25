@@ -22,5 +22,12 @@
     "code": "#d33682",
     "quote": "#657b83",
     "strong": "#073642"
+  },
+  "tasks": {
+    "board": "#fdf6e3",
+    "column": "#eee8d5",
+    "card": "#fdf6e3",
+    "cardText": "#586e75",
+    "accent": "#268bd2"
   }
 }

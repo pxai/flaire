@@ -18,5 +18,11 @@
     "selection": "#e0d2ae",
     "gutterBackground": "#f4ecd8",
     "gutterForeground": "#b09e7a"
+  },
+  "tasks": {
+    "column": "#ece2c8",
+    "card": "#faf5e8",
+    "cardText": "#433422",
+    "accent": "#a0662a"
   }
 }
