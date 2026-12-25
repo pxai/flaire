@@ -284,6 +284,7 @@ function installFakeTauri() {
     invoke: async (cmd, args, options) => {
       switch (cmd) {
         case "plugin:dialog|open": return "/books";
+        case "plugin:dialog|save": return window.__savePath || null;
         case "plugin:event|listen": return ++cb;
         case "plugin:fs|mkdir": {
           const p = args.path.replace(/\/$/, "");
@@ -1405,4 +1406,63 @@ test("View → Themes… shows previews and applies a theme from a code editor",
   await openView(page);
   await viewItem(page, "toggle-dark-theme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme-id", "light");
+});
+
+// ── US-029: Export ──
+
+test("File → Export… writes the chosen chapters as an EPUB and a PDF", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.addInitScript(() => {
+    const fs = window.__fakeFs;
+    fs.dirs.add("/books/.flaire");
+    fs.dirs.add("/books/Chapters");
+    fs.files.set("/books/.flaire/project.json", JSON.stringify({ title: "The Storm", created: "2026-01-01T00:00:00.000Z" }));
+    fs.files.set("/books/Chapters/chapter10.md", "# Ten\n\nThe end of it.");
+    fs.files.set("/books/Chapters/chapter1.md", "# One\n\nIt was a *dark* night, in Łódź.");
+    fs.files.set("/books/Chapters/chapter2.md", "# Two\n\nAnd then the morning.");
+  });
+  await page.goto("/");
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('[data-action="open-folder"]').click();
+  await expect(page.locator(".sidebar-root.is-book")).toBeVisible();
+
+  await page.locator('.menu-trigger[data-menu="file"]').click();
+  await page.locator('.menu-item[data-action="export"]').click();
+  const dialog = page.locator(".export-modal");
+  await expect(dialog.locator("#export-title")).toHaveValue("The Storm");
+  await expect(dialog.locator(".export-chapter-title")).toHaveText(["One", "Two", "Ten"]);
+  await expect(dialog.locator(".export-summary")).toHaveText("3 of 3 · 18 words");
+  await dialog.locator(".export-chapter input").nth(1).uncheck();
+  await dialog.locator("#export-author").fill("Ada Writer");
+  await dialog.locator('input[name="export-format"][value="epub"]').check();
+  await expect(dialog.locator(".export-pdf-options")).toBeHidden();
+
+  await page.evaluate(() => { window.__savePath = "/books/The Storm.epub"; });
+  await dialog.locator('[data-action="export"]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#word-count")).toContainText("Exported The Storm.epub");
+  const epub = await page.evaluate(() => {
+    const bytes = window.__fakeFs.files.get("/books/The Storm.epub");
+    const text = new TextDecoder("latin1").decode(bytes);
+    return { zip: text.startsWith("PK"), mimetype: text.slice(30, 58), one: text.includes("chapter-001.xhtml"), three: text.includes("chapter-003.xhtml") };
+  });
+  expect(epub).toEqual({ zip: true, mimetype: "mimetypeapplication/epub+zip", one: true, three: false });
+
+  // PDF, from the keyboard: the book fonts load and the file is a PDF
+  await page.keyboard.press("ControlOrMeta+Shift+E");
+  await expect(dialog.locator('input[name="export-format"][value="epub"]')).toBeChecked();
+  await expect(dialog.locator("#export-author")).toHaveValue("Ada Writer");
+  await dialog.locator('input[name="export-format"][value="pdf"]').check();
+  await dialog.locator("#export-page-size").selectOption("a5");
+  await page.evaluate(() => { window.__savePath = "/books/The Storm"; });
+  await dialog.locator('[data-action="export"]').click();
+  await expect(page.locator("#word-count")).toContainText("Exported The Storm.pdf", { timeout: 20_000 });
+  const pdf = await page.evaluate(() => {
+    const bytes = window.__fakeFs.files.get("/books/The Storm.pdf");
+    const text = new TextDecoder("latin1").decode(bytes);
+    return { header: text.slice(0, 5), size: bytes.length };
+  });
+  expect(pdf.header).toBe("%PDF-");
+  // Font dictionaries sit in compressed streams; the embedded fonts show in the size (~2 KB without)
+  expect(pdf.size).toBeGreaterThan(10_000);
 });

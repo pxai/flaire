@@ -1066,3 +1066,32 @@ body.full-screen .editor-container { --page-margin: 56px; }
 .tp-lines { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
 .tp-lines i { height: 3px; border-radius: 2px; background: var(--tp-fg); opacity: 0.18; }
 .tp-lines i:last-child { width: 70%; }
+
+/* ── File → Export… ── */
+.export-modal h2 { margin-bottom: 14px; }
+.export-modal { width: 600px; max-width: calc(100vw - 40px); max-height: calc(100vh - 60px); overflow-y: auto; }
+.export-book { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.export-book label:first-child { grid-column: 1 / -1; }
+.settings-section.export-book label { flex-direction: column; align-items: stretch; gap: 4px; }
+.settings-section.export-book input, .settings-section.export-book select { width: 100%; }
+.export-section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.export-section-head h3 { margin: 0; }
+.export-summary { font-size: 12px; opacity: 0.65; margin-right: auto; }
+.export-link { background: none; border: none; padding: 0; color: var(--accent-color); font: inherit; font-size: 12px; cursor: pointer; }
+.export-link:hover { text-decoration: underline; }
+.export-chapters { max-height: 190px; overflow-y: auto; border: 1px solid var(--toolbar-border); border-radius: 6px; padding: 4px 0; }
+.settings-section label.export-chapter { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 4px 10px; justify-content: stretch; cursor: pointer; }
+.settings-section label.export-chapter:hover { background: rgba(128, 128, 128, 0.08); }
+.export-chapter input { grid-row: 1 / 3; width: auto; }
+.export-chapter-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.export-chapter-meta { font-size: 11px; opacity: 0.55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.export-formats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.settings-section label.export-format { display: flex; align-items: flex-start; justify-content: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--toolbar-border); border-radius: 6px; cursor: pointer; }
+.export-format input { width: auto; margin-top: 3px; }
+.export-format span { display: flex; flex-direction: column; gap: 2px; }
+.export-format small { font-size: 11px; opacity: 0.65; line-height: 1.35; }
+.settings-section label.export-format:has(input:checked) { border-color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, transparent); }
+.export-pdf-options { display: flex; gap: 16px; margin-top: 10px; }
+.export-pdf-options[hidden] { display: none; }
+.settings-section .export-pdf-options label { flex-direction: column; align-items: stretch; gap: 4px; flex: 1; }
+.export-error { color: #e74c3c; font-size: 12px; }

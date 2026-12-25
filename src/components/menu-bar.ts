@@ -67,6 +67,7 @@ function refresh(container: HTMLElement): void {
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="save">${t("menu.save")}<span class="menu-shortcut">⌘S</span></div>
           <div class="menu-item" data-action="save-as">${t("menu.saveAs")}<span class="menu-shortcut">⇧⌘S</span></div>
+          <div class="menu-item" data-action="export">${t("menu.export")}<span class="menu-shortcut">⇧⌘E</span></div>
           <div class="menu-separator"></div>
           <div class="menu-item-label">${t("menu.recentFiles")}</div>
           ${recentItems}
