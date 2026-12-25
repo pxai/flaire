@@ -861,12 +861,11 @@ test("a new book keeps a history: each save is listed in Changes with its differ
 
 test("deleted files can be recovered from Changes", async ({ page }) => {
   await createBook(page);
-  let message = "";
-  page.once("dialog", d => { message = d.message(); d.accept(); });
   await page.locator('.sidebar-entry[data-name="chapter002.md"]').hover();
   await page.locator('.sidebar-entry[data-name="chapter002.md"] .sidebar-delete').click();
+  await expect(page.locator(".explorer-confirm p")).toHaveText("Delete “chapter002.md”? You can get it back from Changes.");
+  await page.locator('.explorer-confirm [data-action="confirm"]').click();
   await expect(page.locator('.sidebar-entry[data-name="chapter002.md"]')).toHaveCount(0);
-  expect(message).toBe("Delete “chapter002.md”? You can get it back from Changes.");
 
   await openChanges(page);
   await expect(page.locator(".change-summary").first()).toHaveText("Deleted chapter002.md");
@@ -900,8 +899,9 @@ test("renames are recorded, and a folder that isn't a book can start a history",
   await expect(page.locator(".change-summary")).toHaveText(["Started keeping history"]);
 
   await page.locator('.left-tab[data-pane="explorer"]').click();
-  page.once("dialog", d => d.accept("plot-ideas.md"));
   await page.locator('.sidebar-entry[data-name="ideas.md"]').dblclick();
+  await page.locator(".sidebar-name-input").fill("plot-ideas.md");
+  await page.locator(".sidebar-name-input").press("Enter");
   await expect(page.locator('.sidebar-entry[data-name="plot-ideas.md"]')).toBeVisible();
   await openChanges(page);
   await expect(page.locator(".change-summary").first()).toHaveText("Renamed ideas.md to plot-ideas.md");
@@ -1442,6 +1442,88 @@ test("files can be dragged into another folder, and open tabs follow them", asyn
   expect(saved.old).toBe(false);
   await openChanges(page);
   await expect(page.locator(".change-summary").nth(1)).toHaveText("Moved chapter001.md to Plot");
+});
+
+test("the explorer adds, renames, moves and deletes files and folders without browser dialogs", async ({ page }) => {
+  await createBook(page);
+  // The desktop app's web view never shows these, so the explorer must not need them
+  page.on("dialog", d => { throw new Error(`unexpected browser dialog: ${d.message()}`); });
+  const entry = (path) => page.locator(`.sidebar-entry[data-path="/books/My Novel/${path}"]`);
+  const box = page.locator(".sidebar-name-input");
+
+  // New folder from the header, typed in place
+  await page.locator(".sidebar-root").click();
+  await page.locator(".sidebar-new-dir").click();
+  await expect(box).toBeFocused();
+  await box.fill("Research");
+  await box.press("Enter");
+  await expect(entry("Research")).toBeVisible();
+
+  // New file inside it from the right-click menu; no extension → Markdown, and it opens
+  await entry("Research").click({ button: "right" });
+  await page.locator('.explorer-menu-item[data-action="new-file"]').click();
+  await box.fill("Lighthouses");
+  await box.press("Enter");
+  await expect(entry("Research/Lighthouses.md")).toBeVisible();
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("Lighthouses.md");
+  await page.locator(".cm-content").click();
+  await page.keyboard.insertText("Fresnel lenses.");
+  await page.keyboard.press("ControlOrMeta+s");
+
+  // A name that's taken is refused in the tree
+  await entry("Research").click({ button: "right" });
+  await page.locator('.explorer-menu-item[data-action="new-file"]').click();
+  await box.fill("lighthouses.md");
+  await box.press("Enter");
+  await expect(page.locator(".sidebar-name-error")).toHaveText("There's already a “lighthouses.md” here.");
+  await box.press("Escape");
+  await expect(box).toHaveCount(0);
+
+  // Rename the file with F2; its tab follows
+  await entry("Research/Lighthouses.md").focus();
+  await page.keyboard.press("F2");
+  await expect(box).toHaveValue("Lighthouses.md");
+  await page.keyboard.type("Lamps"); // replaces the selected name, keeps .md
+  await page.keyboard.press("Enter");
+  await expect(entry("Research/Lamps.md")).toBeVisible();
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("Lamps.md");
+
+  // Rename the folder from the ⋯ button
+  await entry("Research").hover();
+  await entry("Research").locator(".sidebar-more").click();
+  await page.locator('.explorer-menu-item[data-action="rename"]').click();
+  await box.fill("Notes on lights");
+  await box.press("Enter");
+  await expect(entry("Notes on lights/Lamps.md")).toBeVisible();
+
+  // Move the folder into Plot with Move to…
+  await entry("Notes on lights").click({ button: "right" });
+  await page.locator('.explorer-menu-item[data-action="move"]').click();
+  const picker = page.locator(".explorer-move");
+  await expect(picker.locator(".explorer-move-folder").first()).toHaveText("My Novel");
+  await expect(picker.locator(".explorer-move-folder").first()).toBeDisabled();
+  await picker.locator('.explorer-move-folder[data-path="/books/My Novel/Plot"]').click();
+  await picker.locator('[data-action="move"]').click();
+  await expect(entry("Plot/Notes on lights")).toBeVisible();
+  const fs = await page.evaluate(() => ({
+    lamps: window.__fakeFs.files.get("/books/My Novel/Plot/Notes on lights/Lamps.md"),
+    old: window.__fakeFs.dirs.has("/books/My Novel/Research"),
+  }));
+  expect(fs.lamps).toContain("Fresnel lenses.");
+  expect(fs.old).toBe(false);
+
+  // Delete the folder: asks first, Cancel keeps it, Delete removes it and closes its tab
+  await entry("Plot/Notes on lights").click({ button: "right" });
+  await page.locator('.explorer-menu-item[data-action="delete"]').click();
+  await expect(page.locator(".explorer-confirm h2")).toHaveText("Delete folder");
+  await page.keyboard.press("Escape");
+  await expect(entry("Plot/Notes on lights")).toBeVisible();
+  await entry("Plot/Notes on lights").focus();
+  await page.keyboard.press("Delete");
+  await page.locator('.explorer-confirm [data-action="confirm"]').click();
+  await expect(entry("Plot/Notes on lights")).toHaveCount(0);
+  await expect(page.locator(".tab-title", { hasText: "Lamps.md" })).toHaveCount(0);
+  expect(await page.evaluate(() => window.__fakeFs.dirs.has("/books/My Novel/Plot/Notes on lights"))).toBe(false);
 });
 
 test("opening a file inside a book shows the whole book in the explorer", async ({ page }) => {
