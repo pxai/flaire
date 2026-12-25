@@ -53,6 +53,8 @@ import { openForest } from "./forest-page";
 import { activityTracker } from "../productivity/activity";
 import { recordActivity, hasActivity, takeDailyGreeting } from "../productivity/stats";
 import { startPomodoro, stopPomodoro, getPomodoro, formatRemaining, onPomodoroTick, onPomodoroFinished, chime, TOMATO_ICON } from "../productivity/pomodoro";
+import { openSounds, SOUNDS_ICON } from "./sounds-panel";
+import { getMixer } from "../sounds/mixer";
 import { listen } from "@tauri-apps/api/event";
 import { AI_PROMPTS } from "../data/ai-prompts";
 import {
@@ -148,6 +150,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       </div>
     </div>
     <div class="status-bar">
+      <button class="sounds-status" id="sounds-status" title="${t("status.soundsPlaying")}" aria-label="${t("status.soundsPlaying")}" hidden>${SOUNDS_ICON}</button>
       <button class="pomodoro-timer" id="pomodoro-timer" title="${t("status.pomodoroStop")}" aria-label="${t("status.pomodoroStop")}" hidden></button>
       <span class="word-count" id="word-count">${t("status.words", { count: 0 })}</span>
     </div>
@@ -341,6 +344,8 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       case "open-forest": showForest(); break;
       case "open-tasks": void showTasks(); break;
       case "pomodoro-settings": handleSettings(); break;
+      case "open-sounds": openSounds(); break;
+      case "pause-sounds": getMixer().pause(); break;
       case "open": handleOpen(); break;
       case "open-folder": handleOpenFolder(); break;
       case "new-project": handleNewProject(); break;
@@ -450,6 +455,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
   });
 
   setupPomodoro(root);
+  setupSounds(root);
 
   // A new interface language: re-render the parts that don't follow it on their own
   onLocaleChange(() => {
@@ -461,6 +467,9 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
     const timer = root.querySelector("#pomodoro-timer") as HTMLElement;
     timer.title = t("status.pomodoroStop");
     timer.setAttribute("aria-label", t("status.pomodoroStop"));
+    const sounds = root.querySelector("#sounds-status") as HTMLElement;
+    sounds.title = t("status.soundsPlaying");
+    sounds.setAttribute("aria-label", t("status.soundsPlaying"));
     if (editorView) {
       refreshEditorPhrases(editorView);
       recheckSpelling(editorView); // the messages are translated too
@@ -957,6 +966,16 @@ function setupPomodoro(root: HTMLElement): void {
   });
   const p = getPomodoro();
   timerEl.hidden = !p.running;
+}
+
+/** While background sounds play: a speaker in the status bar that opens the mixer */
+function setupSounds(root: HTMLElement): void {
+  const button = root.querySelector("#sounds-status") as HTMLButtonElement;
+  button.addEventListener("click", () => openSounds());
+  getMixer().onPlayingChange(playing => {
+    button.hidden = !playing;
+    if (menuBarEl) refreshMenuBar(menuBarEl);
+  });
 }
 
 /** The book in the explorer, or the one the file being edited belongs to. */

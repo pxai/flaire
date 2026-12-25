@@ -163,6 +163,8 @@
     .site-themes-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 48px; }
     .tasks-section { padding: 0 0 96px; }
     .tasks-section .showcase { margin-top: 0; }
+    .sounds-section { padding: 0 0 96px; }
+    .sounds-section .showcase { margin-top: 0; }
     .site-theme { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
     .tp { display: flex; flex-direction: column; height: 132px; border-radius: 8px; overflow: hidden; border: 1px solid var(--tp-border); background: var(--tp-bar); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
     .tp-bar { display: flex; align-items: center; gap: 4px; height: 14px; padding: 0 8px; border-bottom: 1px solid var(--tp-border); }
@@ -483,6 +485,34 @@
       </div>
     </section>
 
+    <section class="sounds-section" id="sounds">
+      <div class="wrap">
+        <div class="showcase">
+          <div class="showcase-text">
+            <span class="eyebrow" data-i18n="sd.eyebrow">Background sounds</span>
+            <h3 data-i18n="sd.title">Rain on the window while you write</h3>
+            <p data-i18n="sd.text">Shut out the room with sounds made for writing. Open <strong>Tools → Background Sounds…</strong>, turn on a few and set each one's volume. They keep playing while you work.</p>
+            <ul class="ticks">
+              <li data-i18n="sd.li1"><strong>16 sounds</strong>: rain, thunderstorm, waves, wind, a stream, birds, crickets, a fireplace, a train and a fan</li>
+              <li data-i18n="sd.li2">White, pink and brown noise, and <strong>binaural beats</strong> for headphones</li>
+              <li data-i18n="sd.li3">Mix them yourself, or start from a ready-made mix such as <em>Rainy study</em> or <em>Night train</em></li>
+              <li data-i18n="sd.li4">Made on your computer as they play: nothing to download, works offline, and never the same loop twice</li>
+            </ul>
+          </div>
+          <figure class="showcase-shot">
+            <div class="frame">
+              <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+              <picture>
+                <source srcset="assets/sounds-dark.png" media="(prefers-color-scheme: dark)" data-dark>
+                <img src="assets/sounds-light.png" width="2560" height="1600" loading="lazy"
+                     data-i18n-alt="sd.alt" alt="The Background Sounds mixer over a chapter: Rain and Fireplace are on, each with its volume slider, beside tiles for waves, wind, birds, the train, noise colours and binaural beats, and mixes such as Rainy study.">
+              </picture>
+            </div>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <section class="features" id="features">
       <div class="wrap">
         <h2 data-i18n="ft.title">Everything a manuscript needs</h2>
@@ -517,6 +547,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 7v7"/><path d="M12 7v3"/><path d="M16 7v9"/></svg>
             <h3 data-i18n="ft.tasks.title">A task board for each book</h3>
             <p data-i18n="ft.tasks.text">Keep track of what the book still needs on a small board with Todo, Doing and Done. Cards have a description and a checklist, and they take your theme’s colours.</p>
+          </article>
+          <article class="feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+            <h3 data-i18n="ft.sounds.title">Background sounds</h3>
+            <p data-i18n="ft.sounds.text">Mix rain, waves, a fireplace, a train, noise colours and binaural beats, each at its own volume. Made live on your computer, so they work offline.</p>
           </article>
           <article class="feature">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>

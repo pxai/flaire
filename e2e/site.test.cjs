@@ -40,7 +40,7 @@ async function open(page) {
 // The screenshot each <picture> shows, and the page's background colour
 const shownScreenshots = page => page.locator("picture img").evaluateAll(imgs => imgs.map(img => img.currentSrc.split("/").pop()));
 const pageBackground = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const LIGHT_SHOTS = ["screenshot-light.png", "ai-review-light.png", "grammar-light.png", "themes-light.png", "tasks-light.png"];
+const LIGHT_SHOTS = ["screenshot-light.png", "ai-review-light.png", "grammar-light.png", "themes-light.png", "tasks-light.png", "sounds-light.png"];
 const DARK_SHOTS = LIGHT_SHOTS.map(name => name.replace("-light", "-dark"));
 const LIGHT_DESK = "rgb(241, 239, 226)";
 const DARK_DESK = "rgb(17, 17, 17)";
@@ -155,6 +155,20 @@ test.describe("homepage content", () => {
     const shot = section.locator(".showcase img");
     await expect(shot).toHaveAttribute("src", "assets/tasks-light.png");
     await expect(section.locator('.showcase source[srcset="assets/tasks-dark.png"]')).toHaveCount(1);
+    await shot.scrollIntoViewIfNeeded();
+    await expect.poll(() => shot.evaluate(i => i.complete && i.naturalWidth === 2560)).toBe(true);
+  });
+
+  test("shows the background sounds with a screenshot", async ({ page }) => {
+    await page.goto(PAGE);
+    const section = page.locator("#sounds");
+    await expect(section.locator("h3")).toHaveText("Rain on the window while you write");
+    await expect(section).toContainText("Tools → Background Sounds…");
+    await expect(section.locator(".ticks li")).toHaveCount(4);
+    await expect(page.locator("#features .feature h3", { hasText: "Background sounds" })).toBeVisible();
+    const shot = section.locator(".showcase img");
+    await expect(shot).toHaveAttribute("src", "assets/sounds-light.png");
+    await expect(section.locator('.showcase source[srcset="assets/sounds-dark.png"]')).toHaveCount(1);
     await shot.scrollIntoViewIfNeeded();
     await expect.poll(() => shot.evaluate(i => i.complete && i.naturalWidth === 2560)).toBe(true);
   });

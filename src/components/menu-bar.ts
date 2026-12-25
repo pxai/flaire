@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { isFullScreen } from "./full-screen";
 import { isSidebarOpen } from "../state/sidebar";
 import { getPomodoro, formatRemaining } from "../productivity/pomodoro";
+import { getMixer } from "../sounds/mixer";
 import { getBookRoot } from "../state/book";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getResolvedTheme } from "../state/settings";
@@ -208,6 +209,9 @@ function toolsItems(): string {
           ${item("start-pomodoro", t("tools.startPomodoro"), !p.running, t("tools.minutes", { n: settings.pomodoroMinutes }))}
           ${item("stop-pomodoro", t("tools.stopPomodoro"), p.running, p.running ? t("tools.left", { time: formatRemaining(p.remaining) }) : "")}
           <div class="menu-item" data-action="pomodoro-settings">${t("tools.pomodoroSettings")}</div>
+          <div class="menu-separator"></div>
+          ${item("open-sounds", t("tools.sounds"), true, getMixer().isPlaying() ? t("tools.soundsOn") : "")}
+          ${getMixer().isPlaying() ? item("pause-sounds", t("tools.pauseSounds"), true) : ""}
           <div class="menu-separator"></div>
           <div class="menu-item" data-action="open-forest">${t("tools.forest")}</div>
           ${item("open-tasks", t("tools.tasks"), !!getBookRoot(), getBookRoot() ? "" : t("tools.booksOnly"))}
