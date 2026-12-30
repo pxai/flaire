@@ -185,6 +185,11 @@ test.describe("homepage content", () => {
     await expect(page.locator(".hero #hero-download")).toBeVisible();
   });
 
+  test("serves the Google Search Console verification file from the site root", () => {
+    const name = "google81e01eb8e5a97f07.html";
+    expect(fs.readFileSync(path.join(ROOT, "docs", name), "utf8").trim()).toBe(`google-site-verification: ${name}`);
+  });
+
   test("every local image, font and icon exists", async () => {
     const html = fs.readFileSync(path.join(ROOT, "docs/index.html"), "utf8");
     const refs = [...html.matchAll(/(?:src|href|srcset)="(assets\/[^"]+)"|url\((assets\/[^)]+)\)/g)].map(m => m[1] || m[2]);
