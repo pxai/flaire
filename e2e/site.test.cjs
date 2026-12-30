@@ -191,6 +191,30 @@ test.describe("homepage content", () => {
     expect(refs.length).toBeGreaterThan(5);
     for (const ref of refs) expect(fs.existsSync(path.join(ROOT, "docs", ref)), ref).toBe(true);
   });
+
+  test("publishes the images to share, in English and Spanish, at the sizes the README gives", () => {
+    const sizes = { portrait: [2160, 2700], wide: [2400, 1350] };
+    for (const [shape, [w, h]] of Object.entries(sizes)) {
+      for (const lang of ["en", "es"]) {
+        const name = `flaire-${shape}-${lang}.png`;
+        const file = path.join(ROOT, "docs/assets/promo", name);
+        expect(fs.existsSync(file), name).toBe(true);
+        const head = fs.readFileSync(file).subarray(0, 24);
+        expect(head.subarray(1, 4).toString(), name).toBe("PNG");
+        expect([head.readUInt32BE(16), head.readUInt32BE(20)], name).toEqual([w, h]);
+        expect(fs.readFileSync(path.join(ROOT, "README.md"), "utf8")).toContain(`https://pxai.github.io/flaire/assets/promo/${name}`);
+      }
+    }
+  });
+
+  test("the MIT licence the footer mentions is in the repository", () => {
+    const licence = fs.readFileSync(path.join(ROOT, "LICENSE"), "utf8");
+    expect(licence.split("\n")[0]).toBe("MIT License");
+    expect(licence).toMatch(/Copyright \(c\) \d{4} /);
+    expect(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).license).toBe("MIT");
+    expect(fs.readFileSync(path.join(ROOT, "src-tauri/Cargo.toml"), "utf8")).toMatch(/^license = "MIT"$/m);
+    expect(fs.readFileSync(path.join(ROOT, "docs/index.html"), "utf8")).toContain("open source under the MIT licence");
+  });
 });
 
 test.describe("download links", () => {

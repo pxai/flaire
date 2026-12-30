@@ -219,6 +219,18 @@ e2e/              # Playwright end-to-end tests
 docs/             # The homepage, served with GitHub Pages
 ```
 
+## Images to share
+
+Ready-made images with the main features, the site link and an invitation to try Flaire and
+send feedback. They are published with the homepage, so they can be linked from anywhere:
+
+| | English | Spanish |
+|---|---|---|
+| Portrait (4:5, 2160 × 2700) | [flaire-portrait-en.png](https://pxai.github.io/flaire/assets/promo/flaire-portrait-en.png) | [flaire-portrait-es.png](https://pxai.github.io/flaire/assets/promo/flaire-portrait-es.png) |
+| Wide (16:9, 2400 × 1350) | [flaire-wide-en.png](https://pxai.github.io/flaire/assets/promo/flaire-wide-en.png) | [flaire-wide-es.png](https://pxai.github.io/flaire/assets/promo/flaire-wide-es.png) |
+
+The files live in `docs/assets/promo/`.
+
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
