@@ -197,10 +197,10 @@ test.describe("homepage content", () => {
     for (const ref of refs) expect(fs.existsSync(path.join(ROOT, "docs", ref)), ref).toBe(true);
   });
 
-  test("publishes the images to share, in English and Spanish, at the sizes the README gives", () => {
+  test("publishes the images to share in every interface language, at the sizes the README gives", () => {
     const sizes = { portrait: [2160, 2700], wide: [2400, 1350] };
     for (const [shape, [w, h]] of Object.entries(sizes)) {
-      for (const lang of ["en", "es"]) {
+      for (const lang of fs.readdirSync(path.join(ROOT, "src/i18n/locales")).map(f => f.replace(/\.ts$/, ""))) {
         const name = `flaire-${shape}-${lang}.png`;
         const file = path.join(ROOT, "docs/assets/promo", name);
         expect(fs.existsSync(file), name).toBe(true);
