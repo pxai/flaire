@@ -231,6 +231,12 @@ send feedback. They are published with the homepage, so they can be linked from 
 
 The files live in `docs/assets/promo/`.
 
+## Support Flaire
+
+Flaire is free and always will be. If it helps you write, you can buy me a coffee:
+
+<a href="https://buymeacoffee.com/pelloxabier"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=pelloxabier&button_colour=5F7FFF&font_colour=ffffff&font_family=Cookie&outline_colour=000000&coffee_colour=FFDD00" alt="Buy me a coffee" height="48"></a>
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
