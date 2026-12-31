@@ -18,9 +18,11 @@ const UA = {
   iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
 };
 
-// Tests never send analytics: Google Tag Manager is blocked, and the page must work without it
+// Tests never send analytics nor load the Buy Me a Coffee widget: both are blocked, and the
+// page must work without them
 test.beforeEach(async ({ page }) => {
   await page.route("https://www.googletagmanager.com/**", r => r.abort());
+  await page.route("https://*.buymeacoffee.com/**", r => r.abort());
 });
 
 test("loads Google Tag Manager for analytics", async ({ page }) => {
@@ -29,6 +31,32 @@ test("loads Google Tag Manager for analytics", async ({ page }) => {
   await page.goto(PAGE);
   await expect.poll(() => requested).toContain("https://www.googletagmanager.com/gtm.js?id=GTM-TPG6PVRB");
   expect(await page.evaluate(() => Array.isArray(window.dataLayer) && window.dataLayer.length > 0)).toBe(true);
+});
+
+const COFFEE = "https://buymeacoffee.com/pelloxabier";
+
+test("loads the Buy Me a Coffee button for pelloxabier", async ({ page }) => {
+  const requested = [];
+  await page.route("https://cdnjs.buymeacoffee.com/**", r => { requested.push(r.request().url()); return r.abort(); });
+  await page.goto(PAGE);
+  await expect.poll(() => requested).toContain("https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js");
+  const widget = page.locator('script[data-name="BMC-Widget"]');
+  await expect(widget).toHaveAttribute("data-id", "pelloxabier");
+  await expect(widget).toHaveAttribute("data-position", "Right");
+});
+
+test("the footer links to Buy Me a Coffee in every language, and so do the README and GitHub", async ({ page }) => {
+  await page.route("https://api.github.com/**", r => r.abort());
+  await page.goto(PAGE);
+  const link = page.locator("footer a", { hasText: "Buy me a coffee" });
+  await expect(link).toHaveAttribute("href", COFFEE);
+  await page.goto(PAGE + "?lang=es");
+  await expect(page.locator(`footer a[href="${COFFEE}"]`)).toHaveText("Invítame a un café");
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  expect(readme).toContain("## Support Flaire");
+  expect(readme).toContain(`<a href="${COFFEE}">`);
+  const funding = fs.readFileSync(path.join(ROOT, ".github/FUNDING.yml"), "utf8");
+  expect(funding.trim()).toBe("buy_me_a_coffee: pelloxabier");
 });
 
 async function open(page) {
