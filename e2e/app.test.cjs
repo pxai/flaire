@@ -1,4 +1,5 @@
 const { test, expect } = require("@playwright/test");
+const { startGitServer } = require("./git-server.cjs");
 
 test("app loads and shows editor", async ({ page }) => {
   await page.goto("/");
@@ -857,6 +858,87 @@ test("a new book keeps a history: each save is listed in Changes with its differ
   await expect(page.locator(".diff-overlay")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.locator(".change-summary")).toHaveCount(4);
+});
+
+// ── US-021: a git remote for the book ──
+
+/** Send https://git.example.test/… to a real local git server, as a remote host would answer. */
+async function routeGitHost(page, server) {
+  const target = new URL(server.url).origin;
+  const cors = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type, accept, git-protocol, user-agent",
+    "access-control-expose-headers": "*",
+  };
+  await page.route("https://git.example.test/**", async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const url = new URL(request.url());
+    const response = await route.fetch({ url: target + url.pathname.replace(/^\/me/, "") + url.search });
+    return route.fulfill({ response, headers: { ...response.headers(), ...cors } });
+  });
+}
+
+test("a book's history can be pushed to a remote set at the bottom of Changes", async ({ page }) => {
+  const server = await startGitServer({ username: "writer", password: "tok3n" });
+  try {
+    await routeGitHost(page, server);
+    await createBook(page);
+    await openChanges(page);
+    const bar = page.locator(".changes-remote");
+    await expect(bar.locator(".changes-remote-url")).toHaveText("No remote");
+    await expect(bar.locator(".changes-push")).toBeDisabled();
+    await expect(bar.locator(".changes-push")).toHaveAttribute("title", "Set a remote to push the history");
+
+    await bar.locator(".changes-remote-edit").click();
+    const dialog = page.locator(".remote-dialog");
+    await expect(dialog.locator("h2")).toHaveText("Remote repository");
+    await dialog.locator("#remote-url").fill("git@git.example.test:me/book.git");
+    await dialog.locator('[data-action="save"]').click();
+    await expect(dialog.locator(".remote-error")).toContainText("SSH addresses (git@…) can't be used");
+    await dialog.locator("#remote-url").fill("https://git.example.test/me/book.git");
+    await dialog.locator("#remote-username").fill("writer");
+    await dialog.locator("#remote-token").fill("wrong");
+    await dialog.locator("#remote-token").press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(bar.locator(".changes-remote-url")).toHaveText("git.example.test/me/book");
+    await expect(page.locator("#word-count")).toHaveText("Remote set to git.example.test/me/book");
+    // The address is in the book's git config; the token stays in Flaire's settings
+    const config = await page.evaluate(() => window.__fakeFs.files.get("/books/My Novel/.git/config"));
+    expect(config).toContain("url = https://git.example.test/me/book.git");
+    expect(config).not.toContain("wrong");
+
+    await bar.locator(".changes-push").click();
+    await expect(page.locator("#word-count")).toHaveText("git.example.test/me/book refused the username or token. Check them in the remote settings.");
+    await expect(page.locator("#word-count")).toHaveClass(/error/);
+    expect(server.head()).toBeNull();
+
+    await bar.locator(".changes-remote-edit").click();
+    await expect(dialog.locator("#remote-username")).toHaveValue("writer");
+    await dialog.locator("#remote-token").fill("tok3n");
+    await dialog.locator('[data-action="save"]').click();
+    await bar.locator(".changes-push").click();
+    await expect(page.locator("#word-count")).toHaveText("Pushed the history to git.example.test/me/book");
+    const local = await page.evaluate(() => window.__fakeFs.files.get("/books/My Novel/.git/refs/heads/main"));
+    expect(server.head()).toBe(String(local).trim());
+    expect(server.lastMessage()).toMatch(/· Started the book$/);
+
+    // Later saves go up with the next push
+    await typeInEditor(page, "# Chapter 1\n\nThe storm came.\n");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.locator(".change-summary").first()).toHaveText("Saved chapter001.md");
+    await bar.locator(".changes-push").click();
+    await expect.poll(() => server.lastMessage()).toMatch(/· Saved Chapters\/chapter001\.md$/);
+
+    // Removing the remote turns Push off again
+    await bar.locator(".changes-remote-edit").click();
+    await dialog.locator('[data-action="remove"]').click();
+    await expect(bar.locator(".changes-remote-url")).toHaveText("No remote");
+    await expect(bar.locator(".changes-push")).toBeDisabled();
+  } finally {
+    await server.close();
+  }
 });
 
 test("deleted files can be recovered from Changes", async ({ page }) => {

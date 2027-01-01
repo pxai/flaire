@@ -1,7 +1,12 @@
 import { t, tn, formatDate, onLocaleChange } from "../i18n";
 import {
   findHistoryRoot, getRepoState, getHistory, getChanges, getVersions, onHistoryChange, turnOnHistory, isHistoryEnabled,
+  getRemote, setRemote, pushProject,
 } from "../history/service";
+import { shortRemote } from "../history/remote-url";
+import type { PushFailure } from "../history/remote";
+import { getGitCredentials, setGitCredentials } from "../state/settings";
+import { openRemoteDialog } from "./remote-dialog";
 import type { FileChange, HistoryEntry, RepoState } from "../history/git";
 import { openDiffViewer } from "./diff-viewer";
 import { putBack, type DiffBlock } from "../history/diff";
@@ -34,10 +39,14 @@ interface PanelState {
   changes: Map<string, FileChange[]>;
   loading: boolean;
   error: string | null;
+  /** The remote repository's address, or null */
+  remote: string | null;
+  pushing: boolean;
 }
 
 const state: PanelState = {
   folder: null, root: null, repo: null, entries: [], depth: PAGE, expanded: null, changes: new Map(), loading: false, error: null,
+  remote: null, pushing: false,
 };
 
 let container: HTMLElement | null = null;
@@ -72,7 +81,7 @@ async function load(): Promise<void> {
   const folder = host!.getFolder();
   const root = folder ? await findHistoryRoot(folder) : null;
   if (root !== state.root) {
-    Object.assign(state, { entries: [], depth: PAGE, expanded: null, changes: new Map(), error: null });
+    Object.assign(state, { entries: [], depth: PAGE, expanded: null, changes: new Map(), error: null, remote: null });
   }
   state.folder = folder;
   state.root = root;
@@ -85,6 +94,7 @@ async function load(): Promise<void> {
   render();
   try {
     state.repo = await getRepoState(root);
+    state.remote = state.repo === "none" ? null : await getRemote(root);
     if (state.repo === "none") {
       state.entries = [];
     } else if (state.entries.length) {
@@ -136,7 +146,25 @@ function render(): void {
       <span class="changes-project-name" title="${escapeAttr(state.root ?? "")}">${state.root ? `${escapeHtml(folderName)}${versions}` : t("settings.history")}</span>
       <button class="changes-refresh" data-changes-action="refresh" title="${t("history.refresh")}">↻</button>
     </div>
-    <div class="changes-body">${body}</div>`;
+    <div class="changes-body">${body}</div>
+    ${renderRemote()}`;
+}
+
+/** The remote bar at the bottom: where the history is pushed, and the Push button. */
+function renderRemote(): string {
+  if (!isHistoryEnabled() || !state.root || state.loading || !state.repo || state.repo === "none") return "";
+  const remote = state.remote;
+  const where = remote
+    ? `<span class="changes-remote-url" data-label="${t("remote.label")}" title="${escapeAttr(remote)}">${escapeHtml(shortRemote(remote))}</span>`
+    : `<span class="changes-remote-url changes-remote-none" data-label="${t("remote.label")}">${t("remote.none")}</span>`;
+  const push = remote
+    ? t("remote.pushTitle", { remote: escapeAttr(shortRemote(remote)) })
+    : t("remote.pushNeedsRemote");
+  return `<div class="changes-remote" aria-label="${t("remote.label")}">
+      ${where}
+      <button class="changes-remote-edit" data-changes-action="remote" title="${t(remote ? "remote.editTitle" : "remote.title")}">${t(remote ? "remote.edit" : "remote.set")}</button>
+      <button class="changes-push" data-changes-action="push" title="${push}" ${!remote || state.pushing ? "disabled" : ""}>${t(state.pushing ? "remote.pushing" : "remote.push")}</button>
+    </div>`;
 }
 
 function renderEntries(): string {
@@ -230,6 +258,66 @@ async function onClick(ev: Event): Promise<void> {
     case "recover":
       if (oid && path) await recover(oid, path);
       break;
+    case "remote":
+      await editRemote();
+      break;
+    case "push":
+      await push();
+      break;
+  }
+}
+
+async function editRemote(): Promise<void> {
+  const root = state.root;
+  if (!root) return;
+  const old = state.remote;
+  const choice = await openRemoteDialog(old ? { url: old, ...getGitCredentials(old) } : null);
+  if (!choice) return;
+  try {
+    if (choice.action === "remove") {
+      await setRemote(root, null);
+      if (old) setGitCredentials(old, null);
+      state.remote = null;
+      host!.notify(t("remote.removed"));
+    } else {
+      const { url, username, token } = choice.details;
+      await setRemote(root, url);
+      if (old && old !== url) setGitCredentials(old, null);
+      setGitCredentials(url, { username, token });
+      state.remote = url;
+      host!.notify(t("remote.saved", { remote: shortRemote(url) }));
+    }
+  } catch (e) {
+    host!.notify(t("remote.errorOther", { remote: shortRemote(old ?? ""), error: String(e) }), true);
+  }
+  render();
+}
+
+const PUSH_ERROR: Record<PushFailure, Parameters<typeof t>[0]> = {
+  auth: "remote.errorAuth",
+  rejected: "remote.errorRejected",
+  "not-found": "remote.errorNotFound",
+  network: "remote.errorNetwork",
+  "no-commits": "remote.errorNoCommits",
+  other: "remote.errorOther",
+};
+
+async function push(): Promise<void> {
+  const root = state.root;
+  const remote = state.remote;
+  if (!root || !remote || state.pushing) return;
+  state.pushing = true;
+  render();
+  try {
+    const outcome = await pushProject(root);
+    const where = shortRemote(remote);
+    if (outcome.ok) host!.notify(t("remote.pushed", { remote: where }));
+    else host!.notify(t(PUSH_ERROR[outcome.reason], { remote: where, error: outcome.detail }), true);
+  } catch (e) {
+    host!.notify(t("remote.errorOther", { remote: shortRemote(remote), error: String(e) }), true);
+  } finally {
+    state.pushing = false;
+    render();
   }
 }
 
@@ -346,7 +434,10 @@ function escapeAttr(s: string): string {
 
 /** For tests */
 export function resetChangesPanel(): void {
-  Object.assign(state, { folder: null, root: null, repo: null, entries: [], depth: PAGE, expanded: null, changes: new Map(), loading: false, error: null });
+  Object.assign(state, {
+    folder: null, root: null, repo: null, entries: [], depth: PAGE, expanded: null, changes: new Map(), loading: false, error: null,
+    remote: null, pushing: false,
+  });
   visible = false;
   container = null;
   host = null;

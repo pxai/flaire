@@ -50,6 +50,8 @@ export interface Settings {
   ltLanguage: string;
   /** Keep a git history of book projects, committed on every save, rename and delete */
   historyEnabled: boolean;
+  /** Username and token for each git remote, by its address (kept here, not in the book folder) */
+  gitCredentials: Record<string, { username: string; token: string }>;
   /** Interface language, or "auto" for the system's */
   uiLanguage: UiLanguage;
   /** Length of a pomodoro in minutes */
@@ -83,6 +85,7 @@ const DEFAULTS: Settings = {
   ltApiKey: "",
   ltLanguage: "auto",
   historyEnabled: true,
+  gitCredentials: {},
   uiLanguage: "auto",
   pomodoroMinutes: 25,
   forestOnStart: true,
@@ -296,6 +299,20 @@ export function setLanguageToolConfig(cfg: { url: string; username: string; apiK
   current.ltApiKey = cfg.apiKey.trim();
   current.ltLanguage = cfg.language || "auto";
   save();
+}
+
+/** Remember the username and token for a git remote; null forgets them. */
+export function setGitCredentials(url: string, creds: { username: string; token: string } | null): void {
+  const all = { ...current.gitCredentials };
+  const key = url.trim();
+  if (creds && (creds.username.trim() || creds.token)) all[key] = { username: creds.username.trim(), token: creds.token };
+  else delete all[key];
+  current.gitCredentials = all;
+  save();
+}
+
+export function getGitCredentials(url: string): { username: string; token: string } {
+  return current.gitCredentials?.[url.trim()] ?? { username: "", token: "" };
 }
 
 export function setAiModel(model: string): void {

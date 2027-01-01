@@ -203,7 +203,7 @@ src/              # Frontend (TypeScript)
   demo/           # The online demo: an in-memory disk and the sample book
   editor/         # CodeMirror setup and extensions
   export/         # Export to PDF, EPUB, Word, HTML, RTF and MOBI
-  history/        # The book's history (isomorphic-git) and diffs
+  history/        # The book's history (isomorphic-git), diffs and pushing to a remote
   i18n/           # Interface languages
   languagetool/   # LanguageTool client and underlines
   productivity/   # Pomodoro timer and writing stats
