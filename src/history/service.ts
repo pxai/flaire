@@ -1,10 +1,23 @@
 import { createGitFs } from "./fs-adapter";
 import type { AnyFs, FileChange, HistoryEntry, RepoState } from "./git";
 import { PROJECT_DIR } from "../spellcheck/dictionaries";
-import { getSettings } from "../state/settings";
+import { getSettings, getGitCredentials } from "../state/settings";
+import { isTauri } from "@tauri-apps/api/core";
+import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import type { PushOutcome } from "./remote";
 
 // isomorphic-git is loaded only when a book's history is first needed
 const loadGit = () => import("./git");
+const loadRemote = () => import("./remote");
+
+type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: Uint8Array }) => Promise<Response>;
+/** In the app, pushes go through Tauri's HTTP plugin: git servers don't allow browser origins. */
+let pushFetch: FetchLike | null = null;
+/** Use another fetch for pushes (tests). */
+export function setPushFetch(next: FetchLike | null): void {
+  pushFetch = next;
+}
+const fetchForPush = (): FetchLike => pushFetch ?? (isTauri() ? tauriFetch as FetchLike : globalThis.fetch.bind(globalThis) as FetchLike);
 
 let fs: AnyFs = createGitFs();
 /** Use another fs (tests use Node's). */
@@ -164,6 +177,27 @@ export async function getVersions(root: string, oid: string, filepath: string): 
       after: await git.readFileAt(repo, oid, filepath),
     };
   });
+}
+
+/** The address of the project's remote repository, or null. */
+export async function getRemote(root: string): Promise<string | null> {
+  const remote = await loadRemote();
+  return enqueue(root, () => remote.getRemoteUrl({ fs, dir: root }));
+}
+
+/** Set (or, with null, remove) the project's remote repository. */
+export async function setRemote(root: string, url: string | null): Promise<void> {
+  const remote = await loadRemote();
+  await enqueue(root, () => remote.setRemoteUrl({ fs, dir: root }, url));
+  notify(root);
+}
+
+/** Push the project's history to its remote, with the username and token remembered for it. */
+export async function pushProject(root: string): Promise<PushOutcome> {
+  const remote = await loadRemote();
+  const url = await getRemote(root);
+  if (!url) return { ok: false, reason: "other", detail: "no remote" };
+  return enqueue(root, () => remote.pushRepo({ fs, dir: root }, getGitCredentials(url), fetchForPush()));
 }
 
 /**

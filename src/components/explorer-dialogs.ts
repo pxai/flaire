@@ -12,7 +12,7 @@ function escapeHtml(str: string): string {
 }
 
 /** Open a modal; `close(value)` removes it and gives focus back to where it was. */
-function modal<T>(className: string, html: string, onCancel: T, setup: (el: HTMLElement, close: (v: T) => void) => void): Promise<T> {
+export function modal<T>(className: string, html: string, onCancel: T, setup: (el: HTMLElement, close: (v: T) => void) => void): Promise<T> {
   return new Promise(resolve => {
     const back = document.activeElement as HTMLElement | null;
     const overlay = document.createElement("div");
