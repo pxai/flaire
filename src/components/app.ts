@@ -22,7 +22,7 @@ import { getBookRoot, updateBookRoot, onBookChange } from "../state/book";
 import { openTasks } from "./tasks-board";
 import { readProjectInfo } from "../utils/book-project";
 import { renderTabBar, refresh as refreshTabBar, closeTabNow } from "./tab-bar";
-import { renderSidebar, onEntryMoved, onEntryDeleted, notifyMoved, reloadProjectInfo } from "./sidebar";
+import { renderSidebar, onEntryMoved, onEntryDeleted, notifyMoved, reloadProjectInfo, chapterTextChanged, recountChapters } from "./sidebar";
 import { openConvertModal, isPlainFolder } from "./convert-modal";
 import { listDirectory } from "../utils/directory-commands";
 import { isSidebarOpen, toggleSidebar, navigateTo, loadLastFolder, getCurrentDir, refreshCurrentDir, getLeftPane, setLeftPane, onChange as onSidebarChange, setActiveFile, revealPath, isInTree, type LeftPane } from "../state/sidebar";
@@ -43,6 +43,8 @@ import { openAppearanceModal } from "./appearance-modal";
 import { openThemesModal } from "./themes-modal";
 import { openExportModal } from "./export-modal";
 import { collectBook } from "../export/book";
+import { textStats } from "../utils/text-stats";
+import { openStatsModal } from "./stats-modal";
 import { applyFormat, activeFormats, isFormat } from "../editor/markdown-format";
 import { setLivePreview } from "../editor/live-preview";
 import { installFullScreen, toggleFullScreen, onFullScreenChange } from "./full-screen";
@@ -81,9 +83,12 @@ let menuBarEl: HTMLElement | null = null;
 
 function updateWordCount(text: string): void {
   if (!wordCountEl) return;
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-
-  let status = t("status.words", { count: formatNumber(words) });
+  const stats = textStats(text);
+  let status = [
+    t("status.characters", { count: formatNumber(stats.characters) }),
+    t("status.words", { count: formatNumber(stats.words) }),
+    t("status.paragraphs", { count: formatNumber(stats.paragraphs) }),
+  ].join(" · ");
   if (editorView) {
     const { line, column } = getLineColumn(editorView);
     status += ` — ${t("status.position", { line, column })}`;
@@ -184,7 +189,12 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
     onChange: () => {
       clearStatus();
       syncTabContent();
-      if (editorView) updateWordCount(getEditorContent(editorView));
+      if (editorView) {
+        const text = getEditorContent(editorView);
+        updateWordCount(text);
+        const path = getActiveTab()?.filePath;
+        if (path) chapterTextChanged(path, text);
+      }
       refreshTabBar();
     },
   };
@@ -256,10 +266,11 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       const tab = getActiveTab();
       if (tab && tab.id !== loadedTabId) loadTabIntoEditor(tab);
       else refreshAiReview(getTabs().map(t => t.id));
+      recountChapters(); // a closed tab's unsaved words no longer count
     },
   );
 
-  renderSidebar(explorerEl, (path: string) => { void openFileInTab(path); });
+  renderSidebar(explorerEl, (path: string) => { void openFileInTab(path); }, () => { void openStatsModal(); });
   // Open tabs follow their files when they are renamed or moved in the explorer
   onEntryMoved((from, to) => {
     for (const tab of getTabs()) {
@@ -349,6 +360,7 @@ export function createApp(root: HTMLElement, options: AppOptions = {}): void {
       case "new": handleNew(); break;
       case "start-pomodoro": handleStartPomodoro(); break;
       case "stop-pomodoro": stopPomodoro(); break;
+      case "open-stats": void openStatsModal(); break;
       case "open-forest": showForest(); break;
       case "open-tasks": void showTasks(); break;
       case "pomodoro-settings": handleSettings(); break;

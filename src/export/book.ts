@@ -36,7 +36,7 @@ const dirOf = (path: string) => path.replace(/[\\/][^\\/]*$/, "") || "/";
 const nameOf = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path;
 
 /** Text files in a folder, sorted naturally (chapter2 before chapter10), subfolders after. */
-async function textFiles(dir: string, deep: boolean): Promise<string[]> {
+export async function textFiles(dir: string, deep: boolean): Promise<string[]> {
   const listing = await listDirectory(dir);
   if (!listing.ok) return [];
   const visible = listing.entries.filter(e => !e.name.startsWith("."));
@@ -46,7 +46,8 @@ async function textFiles(dir: string, deep: boolean): Promise<string[]> {
   return files;
 }
 
-async function read(path: string): Promise<string | null> {
+/** A file as it is on screen if a tab has it open, else as saved. */
+export async function readChapter(path: string): Promise<string | null> {
   const open = getTabs().find(t => t.filePath === path);
   if (open) return open.editorContent;
   try {
@@ -72,7 +73,7 @@ export async function collectBook(): Promise<BookSource> {
 
   const chapters: ChapterSource[] = [];
   for (const path of paths) {
-    const text = await read(path);
+    const text = await readChapter(path);
     if (text !== null) chapters.push({ path, label: root ? path.slice(root.length).replace(/^[\\/]/, "") : nameOf(path), text });
   }
   // Nothing in the folder: the active tab alone

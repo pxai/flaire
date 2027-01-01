@@ -213,6 +213,7 @@ function toolsItems(): string {
           ${item("open-sounds", t("tools.sounds"), true, getMixer().isPlaying() ? t("tools.soundsOn") : "")}
           ${getMixer().isPlaying() ? item("pause-sounds", t("tools.pauseSounds"), true) : ""}
           <div class="menu-separator"></div>
+          <div class="menu-item" data-action="open-stats">${t("tools.stats")}</div>
           <div class="menu-item" data-action="open-forest">${t("tools.forest")}</div>
           ${item("open-tasks", t("tools.tasks"), !!getBookRoot(), getBookRoot() ? "" : t("tools.booksOnly"))}
           <div class="menu-separator"></div>

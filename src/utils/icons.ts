@@ -1,4 +1,4 @@
-import { createIcons, Bot, PenLine, BookOpen, UserRound, Sparkles, MessageCircle, Gauge, Palette, Menu, Folder, FileText, File, FolderUp, FilePlus, FolderPlus, FolderOpen, ChevronRight, Users, ScrollText, MapPin, Archive, BookMarked, Ellipsis } from "lucide";
+import { createIcons, Bot, PenLine, BookOpen, UserRound, Sparkles, MessageCircle, Gauge, Palette, Menu, Folder, FileText, File, FolderUp, FilePlus, FolderPlus, FolderOpen, ChevronRight, Users, ScrollText, MapPin, Archive, BookMarked, Ellipsis, ChartColumn } from "lucide";
 
 export function refreshIcons(): void {
   createIcons({
@@ -6,7 +6,7 @@ export function refreshIcons(): void {
       Bot, PenLine, BookOpen, UserRound, Sparkles,
       MessageCircle, Gauge, Palette, Menu,
       Folder, FileText, File, FolderUp, FilePlus, FolderPlus,
-      FolderOpen, ChevronRight, Users, ScrollText, MapPin, Archive, BookMarked, Ellipsis,
+      FolderOpen, ChevronRight, Users, ScrollText, MapPin, Archive, BookMarked, Ellipsis, ChartColumn,
     },
   });
 }
