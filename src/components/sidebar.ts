@@ -12,7 +12,7 @@ import {
   isInTree,
   onChange,
 } from "../state/sidebar";
-import { t, onLocaleChange } from "../i18n";
+import { t, tn, formatNumber, onLocaleChange } from "../i18n";
 import { createFile, createDirectory, renameEntry, deleteEntry, listDirectory, type DirEntry } from "../utils/directory-commands";
 import { checkName, stemLength, parentOf, baseName, joinPath, isWithin } from "../utils/entry-names";
 import { confirmDialog, showMessage, chooseFolder } from "./explorer-dialogs";
@@ -23,6 +23,7 @@ import { refreshIcons } from "../utils/icons";
 import { recordChange, findHistoryRoot, isHistoryEnabled, relativeTo } from "../history/service";
 import { BOOK_SECTIONS, readProjectInfo, type ProjectInfo } from "../utils/book-project";
 import { exists } from "@tauri-apps/plugin-fs";
+import { loadChapterCounts, noteChapterText, wordsIn } from "../state/chapter-counts";
 
 /**
  * The explorer: the opened folder as a tree. A book shows its title at the top and its
@@ -122,6 +123,14 @@ function newEntryRow(edit: Editing, depth: number): string {
       </div>${nameErrorRow(edit, depth)}`;
 }
 
+/** Words in a chapter, or in a folder of chapters, of a book. */
+function wordCount(entry: DirEntry): string {
+  const words = project && (entry.isDirectory || isOpenableFile(entry.name)) ? wordsIn(entry.path, entry.isDirectory) : null;
+  if (words === null) return "";
+  const label = escapeAttr(tn("explorer.words", words));
+  return `<span class="sidebar-count" title="${label}" aria-label="${label}">${formatNumber(words)}</span>`;
+}
+
 function renderRows(entries: DirEntry[], depth: number, dir: string): string {
   const sorted = sortEntries(visible(entries), depth === 1 && !!project);
   let html = editing && editing.kind !== "rename" && editing.dir === dir ? newEntryRow(editing, depth) : "";
@@ -140,7 +149,7 @@ function renderRows(entries: DirEntry[], depth: number, dir: string): string {
         <span class="sidebar-icon">${entryIcon(entry, depth, open)}</span>
         ${renaming
           ? nameInput(renaming, t("explorer.renameLabel", { name: entry.name }))
-          : `<span class="sidebar-name">${escapeHtml(entry.name)}</span>
+          : `<span class="sidebar-name">${escapeHtml(entry.name)}</span>${wordCount(entry)}
         <button class="sidebar-action sidebar-more" title="${t("explorer.actions")}" aria-label="${escapeAttr(t("explorer.actionsFor", { name: entry.name }))}" aria-haspopup="menu" tabindex="-1">${icon("ellipsis")}</button>
         <button class="sidebar-action sidebar-delete" title="${t("explorer.delete")}" aria-label="${escapeAttr(t("explorer.deleteNamed", { name: entry.name }))}" tabindex="-1">×</button>`}
       </div>${renaming ? nameErrorRow(renaming, depth) : ""}`;
@@ -164,6 +173,7 @@ function renderTree(): string {
     <div class="sidebar-root${project ? " is-book" : ""}" data-path="${escapeAttr(root)}" data-root="true" title="${escapeAttr(root)}">
       <span class="sidebar-icon">${icon(project ? "book-marked" : "folder-open")}</span>
       <span class="sidebar-path">${escapeHtml(name)}</span>
+      ${project ? `<button class="sidebar-stats" title="${t("stats.open")}" aria-label="${t("stats.open")}">${icon("chart-column")}</button>` : ""}
     </div>
     <div class="sidebar-tree" role="tree" aria-label="${escapeAttr(name)}">
       ${visible(entries).length || (editing && editing.kind !== "rename" && editing.dir === root) ? renderRows(entries, 1, root) : `<div class="sidebar-empty">${t("explorer.empty")}</div>`}
@@ -195,6 +205,7 @@ export function notifyMoved(from: string, to: string): void {
 export function renderSidebar(
   container: HTMLElement,
   openFileCb: (path: string) => void,
+  showStatsCb: () => void = () => {},
 ): void {
   onOpenFile = openFileCb;
 
@@ -206,8 +217,9 @@ export function renderSidebar(
       project = null;
       selected = null;
       editing = null;
+      scheduleCounts();
       if (root) void readProjectInfo(root).then(info => {
-        if (getCurrentDir() === root) { project = info; refresh(); }
+        if (getCurrentDir() === root) { project = info; refresh(); scheduleCounts(); }
       });
     }
     const header = `
@@ -303,6 +315,7 @@ export function renderSidebar(
     if (target.closest(".sidebar-name-input, .sidebar-name-error, .sidebar-new-entry")) return;
     if (target.closest(".sidebar-new-file")) return void startCreate("file");
     if (target.closest(".sidebar-new-dir")) return void startCreate("dir");
+    if (target.closest(".sidebar-stats")) return showStatsCb();
     const row = target.closest<HTMLElement>(".sidebar-entry[data-path], .sidebar-root");
     if (!row) return;
     const { path, name } = row.dataset as { path: string; name: string };
@@ -399,13 +412,41 @@ export function renderSidebar(
     void moveEntry(from, row.dataset.path!);
   });
 
-  onChange(refresh);
+  onChange(() => { refresh(); scheduleCounts(); });
   onLocaleChange(refresh);
   refresh();
 }
 
 let dragging: string | null = null;
 let refreshSidebar: () => void = () => {};
+
+/** The book's Chapters folder, the one whose words the explorer counts. */
+function chaptersPath(): string | null {
+  if (!project || getCurrentDir() !== projectFor) return null;
+  return getEntries().find(e => e.isDirectory && e.name.toLowerCase() === "chapters")?.path ?? null;
+}
+
+let countTimer: ReturnType<typeof setTimeout> | undefined;
+/** Count the chapters' words again, soon: files come and go, and tabs save. */
+function scheduleCounts(): void {
+  clearTimeout(countTimer);
+  countTimer = setTimeout(() => {
+    void loadChapterCounts(chaptersPath()).then(changed => { if (changed) refreshSidebar(); });
+  }, 150);
+}
+
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+/** The text of an open file changed: its count (and its folders') follow as you type. */
+export function chapterTextChanged(path: string, text: string): void {
+  if (!noteChapterText(path, text)) return;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => refreshSidebar(), 300);
+}
+
+/** Count again, e.g. after a save or a closed tab. */
+export function recountChapters(): void {
+  scheduleCounts();
+}
 
 /** Read the book's title again, e.g. after the folder became a book. */
 export function reloadProjectInfo(): void {

@@ -409,6 +409,52 @@ test("File → New Book Project creates the book layout and opens chapter 1", as
   await expect(page.locator(".sidebar-entry[data-name=\"Plot\"]")).toBeVisible();
 });
 
+test("characters, words and paragraphs are counted in the status bar, the explorer and Tools → Stats", async ({ page }) => {
+  await page.addInitScript(installFakeTauri);
+  await page.goto("/");
+  await page.locator(".menu-trigger[data-menu=\"file\"]").click();
+  await page.locator("[data-action=\"new-project\"]").click();
+  await page.locator("#project-title").fill("Counted");
+  await page.locator(".new-project-modal [data-action=\"browse\"]").click();
+  await page.locator(".new-project-modal [data-action=\"create\"]").click();
+  await expect(page.locator(".tab.active .tab-title")).toHaveText("chapter001.md");
+
+  // Each new chapter is "# Chapter N": the # isn't a word
+  const count = name => page.locator(`.sidebar-entry[data-name="${name}"] .sidebar-count`);
+  await expect(count("Chapters")).toHaveText("6");
+  await expect(count("chapter001.md")).toHaveText("2");
+  await expect(count("chapter001.md")).toHaveAttribute("title", "2 words");
+  await expect(page.locator(".sidebar-entry[data-name=\"Characters\"] .sidebar-count")).toHaveCount(0);
+
+  // Typing updates the status bar, the chapter and its folder
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("The keeper climbed the stairs.");
+  await expect(page.locator("#word-count")).toContainText("Characters: 39 · Words: 7 · Paragraphs: 2");
+  await expect(count("chapter001.md")).toHaveText("7");
+  await expect(count("Chapters")).toHaveText("11");
+
+  // The chart button by the book's title opens the stats, unsaved text included
+  await page.locator(".sidebar-root .sidebar-stats").click();
+  const dialog = page.locator(".stats-modal");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("h2")).toHaveText("Stats: Counted");
+  await expect(dialog.locator(".stats-value")).toHaveText(["57", "11", "4"]);
+  await expect(dialog.locator("tbody tr")).toHaveCount(3);
+  await expect(dialog.locator("tbody tr").first()).toContainText("Chapter 1");
+  await expect(dialog.locator("tbody tr").first().locator("td")).toHaveText(["39", "7", "2"]);
+  await expect(dialog.locator("tfoot td")).toHaveText(["57", "11", "4"]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // And from the Tools menu
+  await page.locator(".menu-trigger[data-menu=\"tools\"]").click();
+  await page.locator("[data-action=\"open-stats\"]").click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator("[data-action=close]").click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test("New Book Project refuses to overwrite an existing folder", async ({ page }) => {
   await page.addInitScript(installFakeTauri);
   await page.addInitScript(() => window.__fakeFs.dirs.add("/books/Taken"));
@@ -1127,7 +1173,7 @@ test("a pomodoro runs from the Tools menu, with a tomato while it runs", async (
   const toolItems = page.locator('[data-panel="tools"] .menu-item');
 
   await tools();
-  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Background Sounds…", "Writing Forest & Stats", "Tasks…books only", "Advanced Formatting", "Show Markdown Source"]);
+  await expect(toolItems).toHaveText(["Start Pomodoro25 min", "Stop Pomodoro", "Pomodoro Settings…", "Background Sounds…", "Stats…", "Writing Forest & Stats", "Tasks…books only", "Advanced Formatting", "Show Markdown Source"]);
   await expect(toolItems.nth(1)).toHaveClass(/menu-item-muted/);
   await expect(page.locator("#pomodoro-timer")).toBeHidden();
   await toolItems.nth(0).click();

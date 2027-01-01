@@ -1390,3 +1390,52 @@ body.full-screen .editor-container { --page-margin: 56px; }
 }
 .status-bar .sounds-status:hover { border-color: var(--accent-color); color: var(--accent-color); }
 .status-bar .sounds-status[hidden] { display: none; }
+
+/* ── Counting (US-034) ── */
+.sidebar-count {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 11px;
+  opacity: 0.5;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.sidebar-entry:hover .sidebar-count, .sidebar-entry:focus-within .sidebar-count { display: none; }
+.sidebar-stats {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 3px;
+  border-radius: 3px;
+  opacity: 0.6;
+  line-height: 0;
+  flex-shrink: 0;
+}
+.sidebar-stats:hover, .sidebar-stats:focus-visible { opacity: 1; background: rgba(128, 128, 128, 0.2); }
+
+.stats-modal { min-width: 440px; max-width: 620px; }
+.stats-modal h2 { margin: 0 0 14px; font-size: 18px; overflow-wrap: anywhere; }
+.stats-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.stats-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+}
+.stats-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stats-label { font-size: 12px; opacity: 0.65; }
+.stats-table-wrap { max-height: 45vh; overflow: auto; margin-bottom: 12px; border: 1px solid var(--toolbar-border); border-radius: 6px; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stats-table th, .stats-table td { padding: 6px 10px; border-bottom: 1px solid var(--toolbar-border); }
+.stats-table thead th { position: sticky; top: 0; background: var(--bg-color); font-size: 12px; font-weight: 600; opacity: 0.85; text-align: right; }
+.stats-table thead th:first-child, .stats-table tbody th, .stats-table tfoot th { text-align: left; }
+.stats-table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-table tbody th { font-weight: normal; }
+.stats-chapter-title { display: block; }
+.stats-chapter-file { display: block; font-size: 11px; opacity: 0.55; overflow-wrap: anywhere; }
+.stats-table tfoot th, .stats-table tfoot td { font-weight: 600; border-bottom: none; position: sticky; bottom: 0; background: var(--bg-color); }
+.modal .stats-hint { font-size: 12px; opacity: 0.65; margin-bottom: 14px; }

@@ -193,7 +193,8 @@ describe("App — Open File", () => {
 
     await vi.waitFor(() => {
       const wc = root.querySelector("#word-count");
-      expect(wc?.textContent).toContain("Words: 5");
+      // The heading's # isn't a word
+      expect(wc?.textContent).toContain("Characters: 27 · Words: 4 · Paragraphs: 2");
     });
   });
 
