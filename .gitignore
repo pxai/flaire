@@ -33,3 +33,6 @@ playwright-report/
 
 # Installers collected by scripts/collect-artifacts.sh
 release-assets/
+
+
+PROMOTION.md

@@ -243,7 +243,45 @@ The feedback should be asked to be formatted so the editor can show issues with 
 ### US-020 Add grammarly account/integration
 The editor should have inside settings and option to configure grammarly on the editor so we can apply it while editing. Grammarly, once configured should be toggled, and problems should be highlighted on a right sidebar.
 
-> Implemented with **LanguageTool** instead: Grammarly shut down its developer SDK on 10 January 2024 and offers no public text-checking API. LanguageTool works without an account (free service), with a Premium account (username + API key) or with a self-hosted server.
+### US-021 Integrated GIT
+Every project integrates GIT support that will save and commit everything with date and hour commit mesage everytime the editor closes or clicks on save button, or renames, updates, deletes a file. Use isomorphic-git or any similar tiny library. There should be a Changes sidebar that opens on the left with the history of changes and when you click on them you can see the changes on files and differences.
+For deleted files there should be a recover file option. Same for deleted contents.
 
-### US-xxx i18n for editor and website
+### US-022 Full screen mode
+Add a full screen mode that gets all screen, just the editor screen so the user just sees the page and the background. Use ESC to escape.
 
+
+### US-023 Try online
+Add the editor available to use online, withouth saving pages, so people can try features before downloading it. The demo editor should have some chapters, characters, plots, scenarios and archive files.
+
+### US-224 Productivity tools
+Add a pomodoro timer on the tools menu. Default to 25, but make it changeable. Also, when you open the editor, show a page with growinf trees depending on editor usage (tree) and added lines (tree branches). Also numeric stats and graps below. Trees shouls simulate simple cute pine trees as in trees productivity app.
+
+### US-025 i18n for editor and website
+We should also apply grammar checks in all the languages that the library supports, and editor UI should have i18n in those languages.
+
+### US-026 UI improvements
+We shoould have a dialog for UI settings, where we set page color, bg color, font size, font family (including system fonts if possible).
+Also we should add basic font changes on the menu bar (can be toggled), to set header (3 sizes), italic, bold, . Add tool menu to show advanced format, all of them must be markdown based. We do not show the source, just how it looks. Option in tools to toggle to source.
+
+### US-027 Project explorar
+The project explorar should show a tree with the dirs and files inside (chapters, characters, etc). Also The editor needs to add some .flaire hidden dir inside project dirs or something so the editor can recognize that its a flaire project. Also, if the user selects a folder to open, it should open a dialog and offer to convert to a flaire project, adding directories and letting the user to move files inside those dirs. Add small icons to represent chapters, characters, plots instead of just dir icon. Also, the editor should treat equally files with txt and md, markdown on .txt file should be visualized as markdown on the editor.
+
+### US-028 Themes
+Inside view, offer a themes options that offers several themes. Use well-known themes present in code editors, and show them with a small preview. Add a feature in the website explaining themes.
+
+### US-029 Export
+Inside file menu offer export that opens a dialog. This should offer several options to export to. First, the list of chapters that you can select/unselect then the format: pdf, html, mobi, epub, doc. Do not implement untill you check the size this formats would require.
+
+### US-030 Tasks. Mini Trello
+Inside tools we add a button that opens a mini trello for the project where user can set columns, by default will be Todo, Doing, Done,
+with cute rounded cards where each card has title, description and checkboxlist. Task cards have the same size and text collapses ifi its too big. Colors can be customized with the themes. Trello exists if a project exists.
+
+### US-031 Support for Basque
+We need to add support for basque language on the UI, on the web and specially for grammar correction. If the grammar correction is not available with the current library, then suggest alternatives.
+
+### US-032 Background noises
+A new tool for background noise generation. Autogenerate synthetic sounds like brown, white, etc, special frequency sounds. Also add sounds from open api or generate sample sounds as in noises.online, ambient sounds that you can combine.
+
+### US-033 Explorer functions
+The explorar file operations should work. You should be able to add dirs, rename them, remove them (with confirmation), same with files. You should be able to add, rename, move, delete them.
