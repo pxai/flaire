@@ -8,7 +8,7 @@ import { getBookRoot } from "../state/book";
 import { isAiSidebarOpen } from "../state/ai-sidebar";
 import { getSettings, getResolvedTheme } from "../state/settings";
 import { FONT_FAMILIES, BACKGROUNDS, PAGE_WIDTHS } from "../themes/presets";
-import { BASIC_FORMATS, ADVANCED_FORMATS, FORMAT_SHORTCUTS, type Format } from "../editor/markdown-format";
+import { BASIC_FORMATS, CHARACTER_FORMATS, ADVANCED_FORMATS, FORMAT_SHORTCUTS, type Format } from "../editor/markdown-format";
 
 let onAction: ((action: string, payload?: string) => void) | null = null;
 let statusBarVisible = true;
@@ -234,6 +234,7 @@ const FORMAT_ICONS: Record<Format, string> = {
   numbered: svg('<path d="M4 5h1.5v4"/><path d="M4 9h3"/><path d="M4 14.5c0-.8.7-1.5 1.5-1.5S7 13.7 7 14.5c0 .9-3 2-3 3.5h3"/><path d="M11 7h9M11 12h9M11 17h9"/>'),
   link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   "scene-break": "⁂",
+  "em-dash": "—",
 };
 
 function svg(paths: string): string {
@@ -244,17 +245,20 @@ function formatBar(advanced: boolean): string {
   const button = (f: Format) => {
     const shortcut = FORMAT_SHORTCUTS[f];
     const label = t(`format.${f}` as "format.bold");
-    return `<button type="button" class="format-button" data-format="${f}" aria-pressed="false" aria-label="${label}" title="${label}${shortcut ? ` (${shortcut})` : ""}">${FORMAT_ICONS[f]}</button>`;
+    // A character is typed, not switched on and off, so it has no pressed state
+    const pressed = CHARACTER_FORMATS.includes(f) ? "" : ` aria-pressed="false"`;
+    return `<button type="button" class="format-button" data-format="${f}"${pressed} aria-label="${label}" title="${label}${shortcut ? ` (${shortcut})` : ""}">${FORMAT_ICONS[f]}</button>`;
   };
   return `
       <div class="format-bar" role="toolbar" aria-label="${t("format.toolbar")}">
         ${BASIC_FORMATS.map(button).join("")}
+        <span class="format-separator" aria-hidden="true"></span>${CHARACTER_FORMATS.map(button).join("")}
         ${advanced ? `<span class="format-separator" aria-hidden="true"></span>${ADVANCED_FORMATS.map(button).join("")}` : ""}
       </div>`;
 }
 
 function showActiveFormats(container: ParentNode): void {
-  container.querySelectorAll<HTMLButtonElement>(".format-button").forEach(b => {
+  container.querySelectorAll<HTMLButtonElement>(".format-button[aria-pressed]").forEach(b => {
     b.setAttribute("aria-pressed", String(activeFormats.has(b.dataset.format ?? "")));
   });
 }

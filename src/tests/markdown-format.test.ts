@@ -71,6 +71,11 @@ describe("format commands write Markdown", () => {
     expect(format("See [the l|og](https://x.org) now", "link")).toBe("See the l|og now");
   });
 
+  it("the em dash is typed at the cursor, or over the selection", () => {
+    expect(format("|Who's there? he asked.", "em-dash")).toBe("—|Who's there? he asked.");
+    expect(format("Who's there? [-] he asked.", "em-dash")).toBe("Who's there? —| he asked.");
+  });
+
   it("a scene break goes on its own line with blank lines around it", () => {
     expect(format("The end.|", "scene-break")).toBe("The end.\n\n* * *\n\n|");
     expect(format("Para.\n|", "scene-break")).toBe("Para.\n\n* * *\n\n|");

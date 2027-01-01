@@ -226,6 +226,7 @@ const it: Messages = {
   "format.bold": "Grassetto",
   "format.bullet": "Elenco puntato",
   "format.code": "Codice",
+  "format.em-dash": "Lineetta, per i dialoghi",
   "format.h1": "Titolo 1",
   "format.h2": "Titolo 2",
   "format.h3": "Titolo 3",

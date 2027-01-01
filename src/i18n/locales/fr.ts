@@ -226,6 +226,7 @@ const fr: Messages = {
   "format.bold": "Gras",
   "format.bullet": "Liste à puces",
   "format.code": "Code",
+  "format.em-dash": "Tiret cadratin, pour les dialogues",
   "format.h1": "Titre 1",
   "format.h2": "Titre 2",
   "format.h3": "Titre 3",

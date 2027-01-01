@@ -224,6 +224,7 @@ const en = {
   "format.bold": "Bold",
   "format.bullet": "Bulleted list",
   "format.code": "Code",
+  "format.em-dash": "Em dash, for dialogue",
   "format.h1": "Heading 1",
   "format.h2": "Heading 2",
   "format.h3": "Heading 3",

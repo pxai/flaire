@@ -1245,9 +1245,27 @@ test("every background sound renders: not silent, not clipping, and about as lou
 });
 
 // US-026: formatting and appearance
+test("the format bar has an em dash button for dialogue", async ({ page }) => {
+  await page.goto("/");
+  const dash = page.locator('.format-button[data-format="em-dash"]');
+  await expect(dash).toHaveText("—");
+  await expect(dash).toHaveAttribute("title", "Em dash, for dialogue");
+  await expect(dash).not.toHaveAttribute("aria-pressed", /.*/);
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await dash.click();
+  await page.keyboard.insertText("Who's there? ");
+  await dash.click();
+  await page.keyboard.insertText("she asked.");
+  await expect(page.locator(".cm-content")).toContainText("—Who's there? —she asked.");
+  // The text keeps the focus, so typing goes on
+  await expect(page.locator(".cm-content")).toBeFocused();
+});
+
 test("the format bar writes Markdown and the page shows it formatted", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".format-bar .format-button")).toHaveCount(5);
+  await expect(page.locator(".format-bar .format-button")).toHaveCount(6);
   // (Keys that move the cursor the same way on macOS, Windows and Linux)
   await typeInEditor(page, "Chapter one\n\nThe storm");
 
@@ -1284,7 +1302,7 @@ test("advanced formatting adds quote, lists, link and scene break to the bar", a
   await page.goto("/");
   await page.locator('.menu-trigger[data-menu="tools"]').click();
   await page.locator('[data-action="toggle-advanced-format"]').click();
-  await expect(page.locator(".format-bar .format-button")).toHaveCount(12);
+  await expect(page.locator(".format-bar .format-button")).toHaveCount(13);
 
   await typeInEditor(page, "Keep the light burning.");
   await page.locator('.format-button[data-format="quote"]').click();
