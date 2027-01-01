@@ -226,6 +226,7 @@ const pt: Messages = {
   "format.bold": "Negrito",
   "format.bullet": "Lista com marcadores",
   "format.code": "Código",
+  "format.em-dash": "Travessão, para o diálogo",
   "format.h1": "Título 1",
   "format.h2": "Título 2",
   "format.h3": "Título 3",

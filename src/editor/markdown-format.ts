@@ -9,9 +9,11 @@ import type { SyntaxNode } from "@lezer/common";
  */
 export type InlineFormat = "bold" | "italic" | "strike" | "code";
 export type BlockFormat = "h1" | "h2" | "h3" | "quote" | "bullet" | "numbered";
-export type Format = InlineFormat | BlockFormat | "link" | "scene-break";
+export type Format = InlineFormat | BlockFormat | "link" | "scene-break" | "em-dash";
 
 export const BASIC_FORMATS: Format[] = ["h1", "h2", "h3", "bold", "italic"];
+/** Characters a keyboard doesn't have, always on the bar: the em dash that opens dialogue. */
+export const CHARACTER_FORMATS: Format[] = ["em-dash"];
 export const ADVANCED_FORMATS: Format[] = ["strike", "quote", "bullet", "numbered", "link", "code", "scene-break"];
 
 const INLINE: Record<InlineFormat, { node: string; mark: string }> = {
@@ -191,6 +193,12 @@ const insertSceneBreak: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
+/** Type a character in place of the selection, e.g. the em dash for dialogue. */
+const insertCharacter = (char: string): StateCommand => ({ state, dispatch }) => {
+  dispatch(state.update(state.replaceSelection(char), { scrollIntoView: true, userEvent: "input.type" }));
+  return true;
+};
+
 export const FORMAT_COMMANDS: Record<Format, StateCommand> = {
   bold: toggleInline("bold"),
   italic: toggleInline("italic"),
@@ -204,6 +212,7 @@ export const FORMAT_COMMANDS: Record<Format, StateCommand> = {
   numbered: toggleNumbered,
   link: toggleLink,
   "scene-break": insertSceneBreak,
+  "em-dash": insertCharacter("—"),
 };
 
 export function isFormat(name: string | undefined): name is Format {

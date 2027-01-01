@@ -226,6 +226,7 @@ const de: Messages = {
   "format.bold": "Fett",
   "format.bullet": "Aufzählung",
   "format.code": "Code",
+  "format.em-dash": "Geviertstrich, für Dialoge",
   "format.h1": "Überschrift 1",
   "format.h2": "Überschrift 2",
   "format.h3": "Überschrift 3",

@@ -226,6 +226,7 @@ const eu: Messages = {
   "format.bold": "Lodia",
   "format.bullet": "Buletdun zerrenda",
   "format.code": "Kodea",
+  "format.em-dash": "Marra luzea, elkarrizketetarako",
   "format.h1": "1. izenburua",
   "format.h2": "2. izenburua",
   "format.h3": "3. izenburua",

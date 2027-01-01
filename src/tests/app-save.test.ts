@@ -35,8 +35,9 @@ vi.mock("../editor/markdown-format", () => ({
   formatKeymap: [],
   applyFormat: vi.fn(),
   activeFormats: () => new Set(),
-  isFormat: (f: string) => ["h1", "h2", "h3", "bold", "italic", "strike", "quote", "bullet", "numbered", "link", "code", "scene-break"].includes(f),
+  isFormat: (f: string) => ["h1", "h2", "h3", "bold", "italic", "strike", "quote", "bullet", "numbered", "link", "code", "scene-break", "em-dash"].includes(f),
   BASIC_FORMATS: ["h1", "h2", "h3", "bold", "italic"],
+  CHARACTER_FORMATS: ["em-dash"],
   ADVANCED_FORMATS: ["strike", "quote", "bullet", "numbered", "link", "code", "scene-break"],
   FORMAT_SHORTCUTS: {},
 }));
